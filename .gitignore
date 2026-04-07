@@ -1,0 +1,25 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build outputs
+dist/
+build/
+*.tar.gz
+*.zip
+
+# Node.js (se usado em scripts de automação)
+node_modules/
+npm-debug.log*
+
+# Python (se usado em scripts de automação)
+__pycache__/
+*.pyc
+.venv/

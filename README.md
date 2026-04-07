@@ -1,57 +1,93 @@
 # Engineering SDLC Governance
 
-Central repository owned by Engineering for SDLC governance, development standards, reusable instructions, agents, hooks, templates, examples, and enterprise skills.
+Repositório central de governança SDLC mantido por Engineering. Define padrões, instruções, agents, hooks, skills e templates que orientam como times projetam, constroem, testam, protegem, liberam e operam software.
 
-## Purpose
+**Versão**: 0.5.0 | **Stacks**: Java 17+/21, Node.js 18+, Python 3.11+, React 18+, Angular 19+, Flutter 3.x | **Conteúdo**: Português
 
-This repository is the source of truth for how Engineering standardizes software delivery across the SDLC. It centralizes reusable guidance and automation assets that can be distributed to squad repositories and templates.
+---
 
-## Scope
+## Quick Start
 
-- SDLC governance model
-- Engineering standards and principles
-- Reusable instructions by stack and concern
-- Agents for review, architecture, testing, security, and release
-- Hooks for repeatable validations and policy checks
-- Skills organized by SDLC phase
-- Templates and examples for service bootstrap
+1. Clone o repositório
+2. Consulte o `CATALOG.md` para inventário completo de assets
+3. Leia `governance/operating-model.md` para entender o modelo operacional
+4. Distribua assets para repos de produto via `scripts/sync-to-template.sh`
 
-## Structure
+## Quality Gates obrigatórios
 
-- `governance/`: operating model, lifecycle, approvals, review checklists, and adoption metrics
-- `standards/`: engineering principles and enterprise delivery standards
-- `instructions/`: reusable instructions for languages, frameworks, infrastructure, testing, and compliance
-- `agents/`: role-based agent definitions
-- `hooks/`: reusable automation entry points for validation and readiness checks
-- `skills/`: task-oriented assets grouped by SDLC phase
-- `templates/`: baseline assets for new repositories and service archetypes
-- `examples/`: examples of how to apply the governance assets
-- `scripts/`: helper scripts for validation, packaging, and sync workflows
+| Gate | Meta | Enforcement |
+|------|------|-------------|
+| Cobertura de testes | ≥ 90% (70% unit, 20% integração, 10% e2e) | `hooks/coverage-gate.sh` |
+| Fortify SAST/SCA | 0 findings Crítico/Alto/Médio | `hooks/fortify-gate.sh` |
+| SonarQube | Quality gate passed | CI pipeline |
+| Complexidade ciclomática | ≤ 10 por método | SonarQube |
+| Duplicação de código | ≤ 3% | SonarQube |
+| Code review | ≥ 1 approval (2 para mudança crítica) | GitLab MR settings |
+| OpenAPI spec | Válida e atualizada (APIs REST) | `hooks/openapi-validate.sh` |
+| Documentação | README + changelog atualizados | `hooks/pre-pr-check.sh` |
 
-## Operating model
+## Estrutura
 
-1. This repository is the central definition of approved SDLC assets.
-2. Enterprise templates consume approved subsets from this catalog.
-3. Squad repositories inherit or sync only what they need.
-4. Local squad customization is allowed when it does not conflict with enterprise standards.
-5. Security-sensitive and architecture-impacting assets require explicit review.
+```
+├── governance/          Modelo operacional, métricas, processos, exceções
+├── standards/           Padrões obrigatórios (quality gates, guardrails, API, testes, segurança)
+├── instructions/        Instruções por stack e concern (20 arquivos)
+├── agents/              Agents de AI (architect, reviewer, tester, security, release-manager, design-system)
+├── hooks/               Scripts de validação para CI/CD (15 hooks)
+├── skills/              Skills por fase SDLC (50+ skills em 7 categorias)
+│   ├── discovery/       PRD, stories, acceptance criteria, NFRs, tech debt, spike
+│   ├── design/          ADR, API contract, resiliência, threat model, OpenAPI, tokens, componentes
+│   ├── build/           Java, Node.js, Python, Docker, GitLab CI, OpenShift, React, Angular, Flutter, AI, SBOM
+│   ├── test/            Unitários, integração, contrato, cobertura, quality gate, frontend, a11y
+│   ├── security/        Dependências, authz, logging, PCI, Fortify, frontend
+│   ├── release-ops/     PR review, release readiness, rollback, incidentes, postmortem, hotfix, risk assessment
+│   └── ops/             SLO design, runbook generator
+├── templates/           Templates para novos serviços (backend Java, React, Angular, Flutter, ADR)
+├── examples/            Exemplos de aplicação dos assets
+└── scripts/             Automações (sync, validação, DORA metrics)
+```
+
+## Fluxo operacional
+
+```
+┌──────────┐    ┌───────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│ Discovery│───▶│   Design  │───▶│   Build  │───▶│   Test   │───▶│ Security │───▶│ Release  │
+│          │    │           │    │          │    │          │    │          │    │          │
+│ PRD      │    │ ADR       │    │ Code     │    │ Unit     │    │ SAST     │    │ Readiness│
+│ Stories  │    │ API spec  │    │ Standards│    │ Integr.  │    │ SCA      │    │ Rollback │
+│ NFRs     │    │ Resilience│    │ Pipeline │    │ Contract │    │ PCI      │    │ Go/No-Go │
+│ AC       │    │ Threat    │    │ Docker   │    │ Coverage │    │ Logging  │    │ Postmort.│
+└──────────┘    └───────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
+     │               │               │               │               │               │
+     ▼               ▼               ▼               ▼               ▼               ▼
+  4 skills        6 skills        9 skills        6 skills        5 skills        5 skills
+```
+
+## Agents
+
+| Agent | Função | Skills principais |
+|-------|--------|-------------------|
+| `architect` | Decisões estruturais, ADRs, resiliência | adr-generator, api-contract-review, resilience-pattern-checker |
+| `reviewer` | Code review, qualidade, padrões | pr-review-corporate, quality-gate-readiness |
+| `tester` | Testes, cobertura ≥ 90%, estratégia | unit-test-generator, integration-test-planner, coverage-enforcement |
+| `security` | OWASP, Fortify, compliance, PCI | api-authz-review, dependency-risk-review, fortify-remediation |
+| `release-manager` | Release readiness, go/no-go | release-readiness, rollback-checklist, change-risk-assessment |
+| `design-system` | Design system, frontend, a11y, tokens | design-token-review, component-api-review, accessibility-testing |
 
 ## Ownership
 
-- Engineering Enablement: content curation and lifecycle
-- Platform Engineering: automation, rollout, and repository sync
-- DevSecOps: security and compliance review
-- Architecture: approval of structural and design guidance
+| Área | Responsabilidade |
+|------|-----------------|
+| Engineering Enablement | Curadoria de conteúdo (skills, instructions, standards) |
+| Platform Engineering | Automação, hooks, scripts, templates |
+| DevSecOps | Aprovação de assets de segurança |
+| Architecture | Aprovação de orientações estruturais e design |
 
-## Core conventions
+## Referências
 
-- Every skill must include `SKILL.md`
-- Every instruction, agent, and hook must have a documented purpose
-- Security and compliance guidance must avoid exposing secrets or sensitive data
-- Changes to enterprise assets must be versioned and traceable
-
-## Suggested next steps
-
-- Integrate the approved baseline into the enterprise service template
-- Add sync automation to open pull requests in squad repositories
-- Define adoption dashboards per SDLC phase, product, and squad
+- [CATALOG.md](CATALOG.md) — inventário completo de assets
+- [CHANGELOG.md](CHANGELOG.md) — histórico de mudanças
+- [OWNERS.md](OWNERS.md) — ownership por domínio
+- [governance/operating-model.md](governance/operating-model.md) — modelo operacional
+- [standards/quality-gates.md](standards/quality-gates.md) — quality gates
+- [standards/guardrails.md](standards/guardrails.md) — regras invioláveis
