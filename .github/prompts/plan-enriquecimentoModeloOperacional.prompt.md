@@ -32,21 +32,21 @@ O repositório está hoje ~35% completo: tem boa estrutura organizacional mas os
 12. **Definir novo padrão de SKILL.md** — Frontmatter expandido (name, description, category, severity, appliesTo, version), instruções detalhadas (5-10 passos específicos), checklist mínimo 5 items, exemplos concretos (bom vs ruim), referências a standards, escalation criteria
 13. **Enriquecer 30 skills existentes** seguindo o novo padrão — todos os 6 de build, 5 de design, 4 de discovery, 5 de release-ops, 5 de security, 5 de test
 14. **Criar 6 skills novos** para cobrir gaps:
-    - `skills/build/nodejs-service-standards/SKILL.md`
-    - `skills/build/python-service-standards/SKILL.md`
-    - `skills/build/docker-best-practices/SKILL.md`
-    - `skills/design/openapi-design/SKILL.md`
-    - `skills/security/fortify-remediation/SKILL.md`
-    - `skills/test/coverage-enforcement/SKILL.md`
+    - `.github/skills/nodejs-service-standards/SKILL.md`
+    - `.github/skills/python-service-standards/SKILL.md`
+    - `.github/skills/docker-best-practices/SKILL.md`
+    - `.github/skills/openapi-design/SKILL.md`
+    - `.github/skills/fortify-remediation/SKILL.md`
+    - `.github/skills/coverage-enforcement/SKILL.md`
 
 ---
 
 ## Fase 4: Hooks — Enforcement Automatizado *(paralela após Fase 1)*
 
-15. **Enriquecer** `hooks/pre-pr-check.sh` — Adicionar lint, execução de testes, verificação de cobertura ≥ 90%, check de findings Fortify
-16. **Enriquecer** `hooks/release-readiness-check.sh` — Adicionar check de spec OpenAPI, ADR, runbook, relatório de cobertura
+15. **Enriquecer** `ci-hooks/pre-pr-check.sh` — Adicionar lint, execução de testes, verificação de cobertura ≥ 90%, check de findings Fortify
+16. **Enriquecer** `ci-hooks/release-readiness-check.sh` — Adicionar check de spec OpenAPI, ADR, runbook, relatório de cobertura
 17. **Criar 6 novos hooks**: `coverage-gate.sh`, `fortify-gate.sh`, `openapi-validate.sh`, `secret-scan.sh`, `lint-check.sh`, `pr-description-check.sh`
-18. **Atualizar** `hooks/readme.md` — Documentação completa com tabela de hooks por momento (pre-commit, pre-PR, merge-gate, release-gate)
+18. **Atualizar** `ci-hooks/readme.md` — Documentação completa com tabela de hooks por momento (pre-commit, pre-PR, merge-gate, release-gate)
 
 ---
 
@@ -89,7 +89,7 @@ O repositório está hoje ~35% completo: tem boa estrutura organizacional mas os
 1. Executar `scripts/validate-skills.sh` — todos os novos skills com SKILL.md
 2. Verificar que todo skill novo está listado no CATALOG.md
 3. Verificar cross-references: quality-gates.md referenciado por hooks, skills e agents
-4. Executar cada hook em bash para validar sintaxe (`bash -n hooks/*.sh`)
+4. Executar cada hook em bash para validar sintaxe (`bash -n ci-hooks/*.sh`)
 5. Confirmar que cada guardrail tem enforcement documentado
 6. Grep "90%" nos 5 arquivos esperados (quality-gates, testing-strategy, quality-gate-readiness/SKILL, coverage-enforcement/SKILL, coverage-gate.sh)
 7. Grep "zero críticas" nos 4 arquivos esperados (quality-gates, secure-coding, fortify-remediation/SKILL, fortify-gate.sh)

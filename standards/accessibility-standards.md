@@ -229,4 +229,4 @@ Ao criar ou revisar um componente do design system, verificar:
 - [WAI-ARIA Authoring Practices (APG)](https://www.w3.org/WAI/ARIA/apg/)
 - `standards/design-system-standards.md` — tokens de foco, contraste, cores
 - `standards/frontend-standards.md` — quality gates
-- `instructions/accessibility.instructions.md` — guia de implementação
+- `.github/instructions/accessibility.instructions.md` — guia de implementação

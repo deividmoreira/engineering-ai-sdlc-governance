@@ -71,12 +71,12 @@ Draft ──▶ Pilot ──▶ Approved ──▶ Deprecated ──▶ Retired
 
 | Categoria | Diretório | Fase SDLC |
 |-----------|-----------|-----------|
-| Discovery | `skills/discovery/` | Refinamento, user stories |
-| Design | `skills/design/` | Arquitetura, API, ADR |
-| Build | `skills/build/` | Codificação, frameworks |
-| Test | `skills/test/` | Testes, cobertura, qualidade |
-| Security | `skills/security/` | SAST, SCA, compliance |
-| Release-ops | `skills/release-ops/` | Release, rollback, incidentes |
+| Discovery | `.github/skills/discovery/` | Refinamento, user stories |
+| Design | `.github/skills/design/` | Arquitetura, API, ADR |
+| Build | `.github/skills/build/` | Codificação, frameworks |
+| Test | `.github/skills/test/` | Testes, cobertura, qualidade |
+| Security | `.github/skills/security/` | SAST, SCA, compliance |
+| Release-ops | `.github/skills/release-ops/` | Release, rollback, incidentes |
 
 ## SLAs
 

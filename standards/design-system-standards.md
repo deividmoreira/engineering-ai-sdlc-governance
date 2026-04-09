@@ -325,6 +325,6 @@ BasePreset (tokens agnósticos de marca)
 
 - `standards/frontend-standards.md` — standards de código frontend
 - `standards/accessibility-standards.md` — WCAG 2.1 AA
-- `instructions/design-tokens.instructions.md` — guia de consumo de tokens
-- `instructions/storybook.instructions.md` — guia de documentação Storybook
+- `.github/instructions/design-tokens.instructions.md` — guia de consumo de tokens
+- `.github/instructions/storybook.instructions.md` — guia de documentação Storybook
 - `standards/guardrails.md` — guardrails GR-FDS

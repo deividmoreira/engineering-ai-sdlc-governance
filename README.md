@@ -1,8 +1,8 @@
 # Engineering SDLC Governance
 
-Repositório central de governança SDLC mantido por Engineering. Define padrões, instruções, agents, hooks, skills e templates que orientam como times projetam, constroem, testam, protegem, liberam e operam software.
+Repositório central de governança SDLC mantido por Engineering. Mantém conteúdo canônico de governança na raiz, assets ativos de runtime em `.github/` e automações de validação em `ci-hooks/`.
 
-**Versão**: 0.5.0 | **Stacks**: Java 17+/21, Node.js 18+, Python 3.11+, React 18+, Angular 19+, Flutter 3.x | **Conteúdo**: Português
+**Versão**: 0.5.2 | **Stacks**: Java 17+/21, Node.js 18+, Python 3.11+, React 18+, Angular 19+, Flutter 3.x | **Conteúdo**: Português
 
 ---
 
@@ -17,34 +17,29 @@ Repositório central de governança SDLC mantido por Engineering. Define padrõe
 
 | Gate | Meta | Enforcement |
 |------|------|-------------|
-| Cobertura de testes | ≥ 90% (70% unit, 20% integração, 10% e2e) | `hooks/coverage-gate.sh` |
-| Fortify SAST/SCA | 0 findings Crítico/Alto/Médio | `hooks/fortify-gate.sh` |
+| Cobertura de testes | ≥ 90% (70% unit, 20% integração, 10% e2e) | `ci-hooks/coverage-gate.sh` |
+| Fortify SAST/SCA | 0 findings Crítico/Alto/Médio | `ci-hooks/fortify-gate.sh` |
 | SonarQube | Quality gate passed | CI pipeline |
 | Complexidade ciclomática | ≤ 10 por método | SonarQube |
 | Duplicação de código | ≤ 3% | SonarQube |
 | Code review | ≥ 1 approval (2 para mudança crítica) | GitLab MR settings |
-| OpenAPI spec | Válida e atualizada (APIs REST) | `hooks/openapi-validate.sh` |
-| Documentação | README + changelog atualizados | `hooks/pre-pr-check.sh` |
+| OpenAPI spec | Válida e atualizada (APIs REST) | `ci-hooks/openapi-validate.sh` |
+| Documentação | README + changelog atualizados | `ci-hooks/pre-pr-check.sh` |
 
 ## Estrutura
 
 ```
 ├── governance/          Modelo operacional, métricas, processos, exceções
 ├── standards/           Padrões obrigatórios (quality gates, guardrails, API, testes, segurança)
-├── instructions/        Instruções por stack e concern (20 arquivos)
-├── agents/              Agents de AI (architect, reviewer, tester, security, release-manager, design-system)
-├── hooks/               Scripts de validação para CI/CD (15 hooks)
-├── skills/              Skills por fase SDLC (50+ skills em 7 categorias)
-│   ├── discovery/       PRD, stories, acceptance criteria, NFRs, tech debt, spike
-│   ├── design/          ADR, API contract, resiliência, threat model, OpenAPI, tokens, componentes
-│   ├── build/           Java, Node.js, Python, Docker, GitLab CI, OpenShift, React, Angular, Flutter, AI, SBOM
-│   ├── test/            Unitários, integração, contrato, cobertura, quality gate, frontend, a11y
-│   ├── security/        Dependências, authz, logging, PCI, Fortify, frontend
-│   ├── release-ops/     PR review, release readiness, rollback, incidentes, postmortem, hotfix, risk assessment
-│   └── ops/             SLO design, runbook generator
+├── ci-hooks/            Scripts de validação para CI/CD e automação local
+├── scripts/             Automações de sync, validação e métricas DORA
 ├── templates/           Templates para novos serviços (backend Java, React, Angular, Flutter, ADR)
-├── examples/            Exemplos de aplicação dos assets
-└── scripts/             Automações (sync, validação, DORA metrics)
+└── .github/
+  ├── agents/          Agents de AI ativos no workspace
+  ├── hooks/           Hooks nativos do workspace/Copilot
+  ├── instructions/    Instruções por stack e concern
+  ├── prompts/         Prompts e artefatos auxiliares
+  └── skills/          Skills task-oriented consumidas pelos agents
 ```
 
 ## Fluxo operacional

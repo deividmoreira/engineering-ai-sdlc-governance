@@ -119,7 +119,7 @@ Referência: `standards/guardrails.md` GR-SEC-05
 
 ### Hook de verificação
 
-O hook `hooks/sbom-check.sh` verifica:
+O hook `ci-hooks/sbom-check.sh` verifica:
 - Existência do SBOM antes de release
 - CVEs críticos/altos pendentes
 - Dependências sem versão fixada (npm `^`,`~`)
@@ -141,7 +141,7 @@ O hook `hooks/sbom-check.sh` verifica:
 | Proprietária / EULA | ⚠️ Aprovação jurídica | Avaliar caso a caso |
 | Unlicensed / sem licença | 🚫 Proibida | Sem garantias de uso |
 
-Hook de verificação: `hooks/dependency-license-check.sh`
+Hook de verificação: `ci-hooks/dependency-license-check.sh`
 
 ---
 

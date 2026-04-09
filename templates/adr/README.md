@@ -179,7 +179,7 @@ Rejeitado              Deprecado ──▶ Supersedido por ADR-XXXX
 
 ## Templates relacionados
 
-- `skills/design/adr-generator/` — skill para gerar ADR via AI com contexto de codebase
+- `.github/skills/adr-generator/` — skill para gerar ADR via AI com contexto de codebase
 - `standards/documentation-standards.md` — padrões gerais de documentação
 
 ---

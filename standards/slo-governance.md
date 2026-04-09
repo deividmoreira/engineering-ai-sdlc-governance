@@ -181,7 +181,7 @@ Alertas de burn rate são mais eficazes que alertas de threshold:
 - **GR-OPS-03**: Runbook obrigatório — complementar ao SLO (o que fazer quando SLO breaches)
 - **GR-OPS-04**: Rollback plan — acionado quando error budget critica
 
-Hook de validação: `hooks/slo-definition-check.sh`
+Hook de validação: `ci-hooks/slo-definition-check.sh`
 
 ---
 

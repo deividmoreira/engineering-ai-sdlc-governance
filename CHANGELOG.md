@@ -2,18 +2,61 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## 0.6.0
+
+### Adicionado
+- `standards/observability.md` — 3 novas seções: **Splunk — Formato e boas práticas** (source type, campos CIM, JSON single-line, taxonomia de eventos, anti-patterns), **Dynatrace — Integração e context propagation** (OneAgent auto-instrumentation, campos dt.trace_id/dt.span_id, context por stack, métricas, anti-patterns), **Correlação Splunk ↔ Dynatrace** (mapeamento cross-platform, exemplos SPL e DQL)
+- `standards/guardrails.md` — novo guardrail **GR-OPS-07: Logging padronizado Splunk/Dynatrace** — JSON single-line com campos Splunk CIM + Dynatrace context propagation obrigatório
+- `standards/quality-gates.md` — nova seção **Logging e Observabilidade** com 9 quality gates (JSON estruturado, campos Splunk CIM, Dynatrace context, zero console.log/System.out/print, Dynatrace RUM frontend)
+- `.github/skills/structured-logging-standards/` — skill completo de validação de logging por stack (Java, Node.js, Python, Angular, React, Flutter) com checklists backend/frontend, exemplos bom/ruim e referências cruzadas
+- `.github/hooks/logging-guard.json` — workspace hook com 2 PreToolUse (config de logging + código com console.log/print) e SessionStart que injeta política Splunk/Dynatrace
+- `ci-hooks/logging-standards-check.sh` — CI hook que detecta System.out.println (Java), console.log (TS/JS), print() (Python), print/debugPrint (Dart) e verifica configuração de logger JSON
+
+### Alterado
+- `ci-hooks/pre-pr-check.sh` — fluxo expandido de 8 para 9 etapas com execução bloqueante de `logging-standards-check.sh` antes da validação OpenAPI
+- `ci-hooks/readme.md` — inventário, fluxo e exemplo GitLab CI atualizados para incluir o gate de logging Splunk/Dynatrace
+- `.github/instructions/java.instructions.md` — seção Logging expandida: MDC obrigatório (traceId, dt.trace_id, service, environment), JSON single-line Splunk, sanitização anti-Log Forging, taxonomia de eventos
+- `.github/instructions/springboot.instructions.md` — nova subseção **Logging — Splunk/Dynatrace**: logback-spring.xml com Splunk CIM, Micrometer Dynatrace registry, W3C propagation, MDC filter dt.trace_id
+- `.github/instructions/quarkus.instructions.md` — nova subseção **Logging — Splunk/Dynatrace**: quarkus-logging-json, additional-field Splunk CIM, OpenTelemetry Dynatrace exporter
+- `.github/instructions/nodejs.instructions.md` — seção Logging expandida + nova subseção **Splunk/Dynatrace**: Pino com campos Splunk CIM, AsyncLocalStorage, middleware trace context, @dynatrace/oneagent-sdk
+- `.github/instructions/python.instructions.md` — seção Logging expandida + nova subseção **Splunk/Dynatrace**: structlog com processors Splunk CIM, contextvars, FastAPI middleware, OpenTelemetry Dynatrace exporter
+- `.github/instructions/angular.instructions.md` — nova seção **Logging e Monitoramento**: LoggingService centralizado, HttpInterceptor com tracing, ErrorHandler global, Dynatrace RUM (@dynatrace/dtrum-api-types)
+- `.github/instructions/react.instructions.md` — nova seção **Logging e Monitoramento**: logger utility, Error Boundary com logging, hooks useLogger/useErrorTracking/usePerformanceMark, Dynatrace RUM, web-vitals
+- `.github/instructions/flutter.instructions.md` — nova seção **Logging e Monitoramento**: AppLogger centralizado, error handling global (FlutterError.onError, PlatformDispatcher, runZonedGuarded), Dynatrace Mobile Agent (dynatrace_flutter_plugin)
+- `.github/skills/logging-sensitive-data-check/SKILL.md` — adicionadas referências cruzadas para GR-OPS-07, observability.md seções Splunk/Dynatrace e skill structured-logging-standards
+
+## 0.5.3
+
+### Adicionado
+- `.github/hooks/coverage-guard.json` — workspace hook que alerta ao editar código-fonte sem considerar cobertura ≥ 90% (GR-QUA-01); injeta política de coverage na sessão
+- `.github/hooks/lint-guard.json` — workspace hook que alerta ao editar código para garantir 0 violações de lint; injeta padrões de lint por stack na sessão
+- `.github/hooks/api-docs-guard.json` — workspace hook que alerta ao editar controllers/routes/specs para manter OpenAPI 3.0+ atualizada; injeta política contract-first na sessão
+- `.github/hooks/resilience-guard.json` — workspace hook que alerta ao editar código de integração (clients, gateways, adapters) para garantir timeout, retry, circuit breaker, fallback e bulkhead
+- `.github/hooks/code-review-guard.json` — workspace hook que injeta as 6 dimensões de code review (design, segurança, testes, performance, legibilidade, operabilidade) e critérios de blocking
+
+### Alterado
+- `.github/hooks/governance-guard.json` — expandido filePathPattern para proteger também arquivos `.json` em `.github/hooks/` (além de `.md`)
+- `CATALOG.md` — adicionados 5 novos workspace hooks na seção Workspace Hooks
+
+## 0.5.2
+
+### Alterado
+- Conteúdo canônico movido de `.github/repository/` para a raiz do repositório: `governance/`, `standards/`, `scripts/`, `templates/`, `CATALOG.md`, `CHANGELOG.md`, `OWNERS.md`, `README.md` e `VERSION`
+- Diretório de hooks de automação renomeado de `hooks/` para `ci-hooks/` para separar claramente scripts de CI/CD dos hooks nativos do workspace em `.github/hooks/`
+- Referências internas atualizadas para o novo padrão: raiz para conteúdo canônico, `.github/` para assets ativos de runtime e `ci-hooks/` para validações automatizadas
+
 ## 0.5.1
 
 ### Adicionado
-- `agents/task-reviewer.agent.md` — agent orquestrador de Definition of Done: sequência tester→security→architect(condicional)→reviewer, emite Relatório DoD com decisão APROVADO/BLOQUEADO
-- `instructions/task-definition-of-done.instructions.md` — instrução passiva com `applyTo: **/*.java, **/*.ts, **/*.py, **/*.dart`; 5 critérios DoD com checklist para PR
+- `.github/agents/task-reviewer.agent.md` — agent orquestrador de Definition of Done: sequência tester→security→architect(condicional)→reviewer, emite Relatório DoD com decisão APROVADO/BLOQUEADO
+- `.github/instructions/task-definition-of-done.instructions.md` — instrução passiva com `applyTo: **/*.java, **/*.ts, **/*.py, **/*.dart`; 5 critérios DoD com checklist para PR
 
 ### Alterado
-- `hooks/pre-pr-check.sh` — expandido de 5 para 8 steps: adicionados [6/8] coverage-gate.sh, [7/8] openapi-validate.sh (condicional), [8/8] ai-tool-check.sh
-- `instructions/springboot.instructions.md` — adicionado `applyTo: **/*.java, **/pom.xml, **/application.yml, **/application*.properties`
-- `instructions/java.instructions.md` — adicionado `applyTo: **/*.java`
-- `instructions/testing.instructions.md` — adicionado `applyTo` para arquivos de teste por stack (Java/TS/Python/Dart)
-- `instructions/code-review.instructions.md` — adicionado `applyTo: "**"` para auto-injeção universal
+- `ci-hooks/pre-pr-check.sh` — expandido de 5 para 8 steps: adicionados [6/8] coverage-gate.sh, [7/8] openapi-validate.sh (condicional), [8/8] ai-tool-check.sh
+- `.github/instructions/springboot.instructions.md` — adicionado `applyTo: **/*.java, **/pom.xml, **/application.yml, **/application*.properties`
+- `.github/instructions/java.instructions.md` — adicionado `applyTo: **/*.java`
+- `.github/instructions/testing.instructions.md` — adicionado `applyTo` para arquivos de teste por stack (Java/TS/Python/Dart)
+- `.github/instructions/code-review.instructions.md` — adicionado `applyTo: "**"` para auto-injeção universal
 
 ## 0.5.0
 
@@ -22,9 +65,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `governance/metrics-framework.md` — catálogo completo de métricas: DORA 5, qualidade, uso de IA, processo, frontend, governança, segurança
 - `governance/dora-baselines.md` — definições DORA adaptadas ao contexto Fiserv com coleta via GitLab API
 - `standards/ai-usage-policy.md` — regras técnicas por stack (Java/TS/Python/Flutter), checklist L2, template de PR, config VS Code
-- `skills/build/ai-assisted-development/SKILL.md` — skill de desenvolvimento assistido por IA com anti-padrões por stack
-- `hooks/ai-tool-check.sh` — hook de verificação de ferramentas de IA aprovadas (extensões, npm deps, config dirs)
-- `hooks/collect-metrics.sh` — hook de coleta de métricas DORA via GitLab API (Deployment Frequency, Lead Time, CFR)
+- `.github/skills/ai-assisted-development/SKILL.md` — skill de desenvolvimento assistido por IA com anti-padrões por stack
+- `ci-hooks/ai-tool-check.sh` — hook de verificação de ferramentas de IA aprovadas (extensões, npm deps, config dirs)
+- `ci-hooks/collect-metrics.sh` — hook de coleta de métricas DORA via GitLab API (Deployment Frequency, Lead Time, CFR)
 
 ### Alterado
 - `standards/guardrails.md` — adicionado domínio IA (GR-AI-01 a GR-AI-04) e linhas no resumo de enforcement
@@ -33,17 +76,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `CATALOG.md` — registro de 10 novos assets (fase 1)
 - `standards/slo-governance.md` — política de SLO: SLIs obrigatórios, error budget, alertas de burn rate, process
 - `standards/supply-chain-security.md` — SBOM obrigatório, CVE policy, licenças, registros privados, integridade
-- `skills/ops/slo-design/SKILL.md` — skill de design de SLOs (derivar SLIs, metas, error budget, alertas)
-- `skills/build/sbom-generator/SKILL.md` — skill de geração de SBOM por stack (Maven/npm/pip/Flutter)
-- `hooks/slo-definition-check.sh` — hook verificação de docs/slo.md antes de release
-- `hooks/sbom-check.sh` — hook verificação de SBOM e CVEs críticos/altos
-- `hooks/dependency-license-check.sh` — hook verificação de licenças de dependências
+- `.github/skills/slo-design/SKILL.md` — skill de design de SLOs (derivar SLIs, metas, error budget, alertas)
+- `.github/skills/sbom-generator/SKILL.md` — skill de geração de SBOM por stack (Maven/npm/pip/Flutter)
+- `ci-hooks/slo-definition-check.sh` — hook verificação de docs/slo.md antes de release
+- `ci-hooks/sbom-check.sh` — hook verificação de SBOM e CVEs críticos/altos
+- `ci-hooks/dependency-license-check.sh` — hook verificação de licenças de dependências
 - `scripts/collect-dora-metrics.sh` — script de coleta DORA consolidada de múltiplos projetos GitLab
-- `skills/ops/runbook-generator/SKILL.md` — skill geração de runbooks operacionais estruturados
-- `skills/release-ops/hotfix-process/SKILL.md` — skill de processo de hotfix com checklist e merge-back
-- `skills/release-ops/change-risk-assessment/SKILL.md` — skill de avaliação de risco de mudança (Risk Score 0-100)
-- `skills/discovery/technical-debt-mapper/SKILL.md` — skill mapeamento e priorização de dívida técnica
-- `skills/discovery/spike-documentation/SKILL.md` — skill documentação de spikes técnicos
+- `.github/skills/runbook-generator/SKILL.md` — skill geração de runbooks operacionais estruturados
+- `.github/skills/hotfix-process/SKILL.md` — skill de processo de hotfix com checklist e merge-back
+- `.github/skills/change-risk-assessment/SKILL.md` — skill de avaliação de risco de mudança (Risk Score 0-100)
+- `.github/skills/technical-debt-mapper/SKILL.md` — skill mapeamento e priorização de dívida técnica
+- `.github/skills/spike-documentation/SKILL.md` — skill documentação de spikes técnicos
 - `templates/adr/README.md` — template de Architecture Decision Record com ciclo de vida
 
 ### Alterado (fase 3)
@@ -61,29 +104,29 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `standards/design-system-standards.md` — padrão de design system (tokens, cores, tipografia, espaçamento, componentes, Storybook)
 - `standards/frontend-standards.md` — padrão de frontend (atomic design, estado, performance, CSS, i18n)
 - `standards/accessibility-standards.md` — padrão de acessibilidade WCAG 2.1 AA
-- `instructions/react.instructions.md` — instruções React 18+ / TypeScript / Vite / Zustand / Storybook
-- `instructions/angular.instructions.md` — instruções Angular 19+ / PrimeNG / Tailwind / Signals
-- `instructions/flutter.instructions.md` — instruções Flutter 3.x / Riverpod / Material 3
-- `instructions/design-tokens.instructions.md` — instruções de consumo de design tokens cross-framework
-- `instructions/storybook.instructions.md` — instruções Storybook CSF 3.0 / Chromatic
-- `instructions/accessibility.instructions.md` — instruções práticas de acessibilidade por framework
-- `agents/design-system.agent.md` — agent guardião de design system (tokens, a11y, Storybook, paridade, release)
-- `skills/design/design-token-review/` — skill validação de design tokens
-- `skills/design/component-api-review/` — skill revisão de API de componentes
-- `skills/design/responsive-layout-review/` — skill revisão de layouts responsivos
-- `skills/build/react-component-standards/` — skill padrões de componentes React
-- `skills/build/angular-component-standards/` — skill padrões de componentes Angular
-- `skills/build/flutter-widget-standards/` — skill padrões de widgets Flutter
-- `skills/build/storybook-documentation/` — skill documentação Storybook
-- `skills/test/frontend-test-generator/` — skill geração de testes frontend
-- `skills/test/visual-regression-testing/` — skill testes de regressão visual (Chromatic/golden)
-- `skills/test/accessibility-testing/` — skill testes de acessibilidade
-- `skills/security/frontend-security-review/` — skill revisão de segurança frontend
-- `skills/release-ops/design-system-release/` — skill release de design system
-- `hooks/design-token-check.sh` — hook detecção de tokens hardcoded
-- `hooks/accessibility-check.sh` — hook validação de acessibilidade (axe-core)
-- `hooks/storybook-check.sh` — hook validação de cobertura Storybook
-- `hooks/frontend-performance-check.sh` — hook validação de performance frontend
+- `.github/instructions/react.instructions.md` — instruções React 18+ / TypeScript / Vite / Zustand / Storybook
+- `.github/instructions/angular.instructions.md` — instruções Angular 19+ / PrimeNG / Tailwind / Signals
+- `.github/instructions/flutter.instructions.md` — instruções Flutter 3.x / Riverpod / Material 3
+- `.github/instructions/design-tokens.instructions.md` — instruções de consumo de design tokens cross-framework
+- `.github/instructions/storybook.instructions.md` — instruções Storybook CSF 3.0 / Chromatic
+- `.github/instructions/accessibility.instructions.md` — instruções práticas de acessibilidade por framework
+- `.github/agents/design-system.agent.md` — agent guardião de design system (tokens, a11y, Storybook, paridade, release)
+- `.github/skills/design-token-review/` — skill validação de design tokens
+- `.github/skills/component-api-review/` — skill revisão de API de componentes
+- `.github/skills/responsive-layout-review/` — skill revisão de layouts responsivos
+- `.github/skills/react-component-standards/` — skill padrões de componentes React
+- `.github/skills/angular-component-standards/` — skill padrões de componentes Angular
+- `.github/skills/flutter-widget-standards/` — skill padrões de widgets Flutter
+- `.github/skills/storybook-documentation/` — skill documentação Storybook
+- `.github/skills/frontend-test-generator/` — skill geração de testes frontend
+- `.github/skills/visual-regression-testing/` — skill testes de regressão visual (Chromatic/golden)
+- `.github/skills/accessibility-testing/` — skill testes de acessibilidade
+- `.github/skills/frontend-security-review/` — skill revisão de segurança frontend
+- `.github/skills/design-system-release/` — skill release de design system
+- `ci-hooks/design-token-check.sh` — hook detecção de tokens hardcoded
+- `ci-hooks/accessibility-check.sh` — hook validação de acessibilidade (axe-core)
+- `ci-hooks/storybook-check.sh` — hook validação de cobertura Storybook
+- `ci-hooks/frontend-performance-check.sh` — hook validação de performance frontend
 - `templates/frontend-react-app/` — template de aplicação React
 - `templates/frontend-angular-app/` — template de aplicação Angular
 - `templates/flutter-app/` — template de aplicação Flutter
@@ -92,7 +135,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `standards/guardrails.md` — adicionado domínio Frontend/Design System (GR-FDS-01 a GR-FDS-05)
 - `standards/quality-gates.md` — adicionadas quality gates de frontend
 - `standards/AGENTS.md` — adicionadas referências a frontend e design system
-- `hooks/readme.md` — adicionados 4 novos hooks ao inventário
+- `ci-hooks/readme.md` — adicionados 4 novos hooks ao inventário
 - `CATALOG.md` — registro de 29 novos assets
 
 ## 0.3.0
@@ -102,23 +145,23 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `standards/guardrails.md` — 15 guardrails invioláveis (GR-SEC, GR-QUA, GR-OPS)
 - `standards/code-review-standards.md` — padrão de code review com 6 dimensões
 - `standards/documentation-standards.md` — padrões de documentação (README, ADR, runbook, changelog)
-- `instructions/nodejs.instructions.md` — instruções Node.js/TypeScript
-- `instructions/python.instructions.md` — instruções Python/FastAPI
-- `instructions/openapi.instructions.md` — instruções OpenAPI/Swagger
-- `instructions/docker.instructions.md` — instruções Docker/container
-- `instructions/code-review.instructions.md` — instruções de code review
-- `instructions/fortify.instructions.md` — instruções Fortify SAST/SCA
-- `skills/build/nodejs-service-standards/` — skill Node.js service standards
-- `skills/build/python-service-standards/` — skill Python service standards
-- `skills/build/docker-best-practices/` — skill Docker best practices
-- `skills/design/openapi-design/` — skill OpenAPI design
-- `skills/security/fortify-remediation/` — skill Fortify remediation
-- `skills/test/coverage-enforcement/` — skill coverage enforcement
-- `hooks/coverage-gate.sh` — gate de cobertura multi-stack
-- `hooks/fortify-gate.sh` — gate Fortify (0 C/H/M)
-- `hooks/openapi-validate.sh` — validação OpenAPI
-- `hooks/lint-check.sh` — lint multi-stack
-- `hooks/pr-description-check.sh` — validação de descrição de PR
+- `.github/instructions/nodejs.instructions.md` — instruções Node.js/TypeScript
+- `.github/instructions/python.instructions.md` — instruções Python/FastAPI
+- `.github/instructions/openapi.instructions.md` — instruções OpenAPI/Swagger
+- `.github/instructions/docker.instructions.md` — instruções Docker/container
+- `.github/instructions/code-review.instructions.md` — instruções de code review
+- `.github/instructions/fortify.instructions.md` — instruções Fortify SAST/SCA
+- `.github/skills/nodejs-service-standards/` — skill Node.js service standards
+- `.github/skills/python-service-standards/` — skill Python service standards
+- `.github/skills/docker-best-practices/` — skill Docker best practices
+- `.github/skills/openapi-design/` — skill OpenAPI design
+- `.github/skills/fortify-remediation/` — skill Fortify remediation
+- `.github/skills/coverage-enforcement/` — skill coverage enforcement
+- `ci-hooks/coverage-gate.sh` — gate de cobertura multi-stack
+- `ci-hooks/fortify-gate.sh` — gate Fortify (0 C/H/M)
+- `ci-hooks/openapi-validate.sh` — validação OpenAPI
+- `ci-hooks/lint-check.sh` — lint multi-stack
+- `ci-hooks/pr-description-check.sh` — validação de descrição de PR
 - `governance/exception-process.md` — processo de exceção/waiver de guardrails
 
 ### Alterado

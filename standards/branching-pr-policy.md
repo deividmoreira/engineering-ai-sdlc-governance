@@ -96,4 +96,4 @@ O merge só é permitido quando todos os gates abaixo passam:
 - `standards/quality-gates.md` — metas numéricas e definição de mudança crítica
 - `standards/code-review-standards.md` — padrão de code review
 - `standards/guardrails.md` — GR-QUA-04 (code review obrigatório)
-- `hooks/pr-description-check.sh` — validação de PR description
+- `ci-hooks/pr-description-check.sh` — validação de PR description

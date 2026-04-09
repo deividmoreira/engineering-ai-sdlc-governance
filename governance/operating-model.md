@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este repositório centraliza assets de governança de SDLC mantidos por Engineering. Define padrões, instruções reutilizáveis, agents, hooks, templates e skills que orientam como times projetam, constroem, testam, protegem, liberam e operam software.
+Este repositório centraliza assets de governança de SDLC mantidos por Engineering. Conteúdo canônico fica na raiz, assets ativos de runtime ficam em `.github/` e automações reutilizáveis de validação ficam em `ci-hooks/`.
 
 ---
 
@@ -28,10 +28,11 @@ Este repositório centraliza assets de governança de SDLC mantidos por Engineer
 | Tipo | Descrição | Diretório | Governança |
 |------|-----------|-----------|------------|
 | Standards | Regras e princípios obrigatórios de engenharia | `standards/` | Architecture + Eng Enablement |
-| Instructions | Orientações reutilizáveis por stack e concern | `instructions/` | Engineering Enablement |
-| Agents | Papéis focados (arquitetura, review, testes, segurança, release) | `agents/` | Eng Enablement + Architecture |
-| Hooks | Automações de validação e policy checks | `hooks/` | Platform Eng + Eng Enablement |
-| Skills | Orientações task-oriented organizadas por fase SDLC | `skills/` | Eng Enablement |
+| Instructions | Orientações reutilizáveis por stack e concern | `.github/instructions/` | Engineering Enablement |
+| Agents | Papéis focados (arquitetura, review, testes, segurança, release) | `.github/agents/` | Eng Enablement + Architecture |
+| Workspace Hooks | Hooks nativos do workspace/Copilot | `.github/hooks/` | Eng Enablement |
+| CI Hooks | Automações de validação e policy checks | `ci-hooks/` | Platform Eng + Eng Enablement |
+| Skills | Orientações task-oriented organizadas por fase SDLC | `.github/skills/` | Eng Enablement |
 | Templates | Assets bootstrap para novos serviços e repositórios | `templates/` | Platform Engineering |
 | Governance | Modelo operacional, métricas, processos | `governance/` | Eng Enablement |
 | Scripts | Automações de empacotamento, sync e validação | `scripts/` | Platform Engineering |
@@ -69,12 +70,12 @@ Este repositório centraliza assets de governança de SDLC mantidos por Engineer
 
 | Gate | Meta | Enforcement |
 |------|------|-------------|
-| Cobertura de testes | ≥ 90% | `coverage-gate.sh` + CI |
-| Fortify C/H/M | 0 findings | `fortify-gate.sh` + CI |
+| Cobertura de testes | ≥ 90% | `ci-hooks/coverage-gate.sh` + CI |
+| Fortify C/H/M | 0 findings | `ci-hooks/fortify-gate.sh` + CI |
 | SonarQube quality gate | Passed | CI pipeline |
 | Code review | ≥ 1 approval (2 para crítico) | GitLab MR settings |
-| OpenAPI spec | Válida e atualizada | `openapi-validate.sh` + CI |
-| Documentação | README + changelog | `pre-pr-check.sh` |
+| OpenAPI spec | Válida e atualizada | `ci-hooks/openapi-validate.sh` + CI |
+| Documentação | README + changelog | `ci-hooks/pre-pr-check.sh` |
 
 ---
 

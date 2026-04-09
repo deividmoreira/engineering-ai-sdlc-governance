@@ -96,6 +96,20 @@ build → lint → test → coverage-gate → fortify-gate → sonar-gate → re
 - Toda exceção requer aprovação de Engineering Enablement + DevSecOps
 - Exceções têm validade máxima de 30 dias e devem ser reavaliadas
 
+## Logging e Observabilidade
+
+| Requisito | Meta | Enforcement |
+|-----------|------|-------------|
+| Formato JSON estruturado (single-line) | 100% dos logs | Hook `logging-standards-check.sh` — bloqueante |
+| Campos Splunk CIM presentes | timestamp, level, service, traceId, environment | Hook `logging-standards-check.sh` — bloqueante |
+| Dynatrace context propagation | `dt.trace_id` presente nos logs | Code review — bloqueante |
+| Sem `System.out.println` / `console.log` / `print()` | 0 ocorrências em código de produção | Lint + Hook `logging-standards-check.sh` — bloqueante |
+| Sem dados sensíveis em logs | 0 ocorrências (PII, PCI, tokens, senhas) | Fortify + skill `logging-sensitive-data-check` — bloqueante |
+| Taxonomia de eventos | `event.category` em logs de negócio | Code review — recomendado |
+| Tamanho por evento | ≤ 10 KB | Code review — recomendado |
+| Frontend — Dynatrace RUM | Habilitado em aplicações web/mobile | Code review — bloqueante |
+| Frontend — Error tracking | Erros capturados e enviados para Dynatrace | Code review — bloqueante |
+
 ## Frontend — Quality Gates
 
 ### Performance

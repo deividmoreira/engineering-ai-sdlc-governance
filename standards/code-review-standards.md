@@ -132,4 +132,4 @@ Cada comentário de review deve ser classificado:
 - `standards/quality-gates.md` — gates de merge
 - `standards/branching-pr-policy.md` — regras de PR e aprovações
 - `standards/guardrails.md` — GR-QUA-04 (code review obrigatório)
-- `instructions/code-review.instructions.md` — instruções para agentes AI em review
+- `.github/instructions/code-review.instructions.md` — instruções para agentes AI em review

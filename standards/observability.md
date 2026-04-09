@@ -97,6 +97,148 @@ Todo serviço deve expor métricas RED (Rate, Error, Duration):
 - Integração com OpenTelemetry recomendada
 - Trace ID deve aparecer em logs, métricas e spans
 
+## Splunk — Formato e boas práticas
+
+### Source type e naming
+
+Todo serviço deve seguir a convenção de source type para ingestão no Splunk via Universal Forwarder:
+
+```
+sourcetype = app:<service-name>:<environment>
+source     = /var/log/<service-name>/<service-name>.log
+host       = <hostname-ou-pod-name>
+index      = idx_app_<domain>
+```
+
+### Campos Splunk CIM obrigatórios
+
+Além dos campos obrigatórios gerais (seção acima), logs devem incluir campos compatíveis com o [Splunk Common Information Model (CIM)](https://docs.splunk.com/Documentation/CIM):
+
+| Campo CIM | Campo no log | Exemplo | Obrigatório |
+|-----------|-------------|---------|-------------|
+| `_time` | `timestamp` | `2026-04-09T10:30:00.000Z` | Sim |
+| `host` | `host` | `payment-service-pod-7b8c` | Sim (auto) |
+| `source` | `source` | `/var/log/payment-service/app.log` | Sim (auto) |
+| `sourcetype` | `sourcetype` | `app:payment-service:prod` | Sim (auto) |
+| `severity` | `level` | `INFO` | Sim |
+| `app` | `service` | `payment-service` | Sim |
+| `dest` | `environment` | `prod` | Sim |
+| `transaction_id` | `traceId` | `abc-123-def-456` | Sim |
+| `category` | `event.category` | `application` | Recomendado |
+| `action` | `event.action` | `payment.processed` | Recomendado |
+
+### Formato de saída para Universal Forwarder
+
+```json
+{"timestamp":"2026-04-09T10:30:00.000Z","level":"INFO","service":"payment-service","environment":"prod","traceId":"abc-123-def-456","spanId":"span-789","dt.trace_id":"abc123def456","requestId":"req-012","event.category":"application","event.action":"payment.processed","message":"Pagamento processado com sucesso","context":{"orderId":"ORD-001","amount":150.00}}
+```
+
+**Regras de formato:**
+- **JSON single-line** obrigatório — Universal Forwarder não interpreta JSON multi-line corretamente
+- **Field naming em camelCase** — manter consistência entre logs e queries Splunk
+- **Tamanho máximo: 10 KB por evento** — Splunk trunca eventos maiores por padrão
+- **Sem newlines em valores** — sanitizar input antes de logar (prevenir Log Forging — CWE-117)
+- **Timestamp ISO 8601 com timezone UTC** — nunca usar formato local
+
+### Taxonomia de eventos
+
+| `event.category` | Quando usar | Exemplos |
+|-------------------|-------------|----------|
+| `application` | Eventos de lógica de negócio | Pagamento processado, pedido criado |
+| `security` | Eventos de auth, autorização, violations | Login, logout, acesso negado |
+| `audit` | Eventos de compliance e trilha de auditoria | Alteração de dados sensíveis, export |
+| `performance` | Eventos de performance e SLO | Timeout, circuit breaker open, slow query |
+
+### Anti-patterns Splunk
+
+- ❌ Logs multi-line sem delimitador (stack traces devem ser inline ou no campo `error`)
+- ❌ Campos com cardinalidade extrema como indexed fields (ex: `userId` — usar como search-time field)
+- ❌ Timestamps em formato local (ex: `dd/MM/yyyy HH:mm:ss`) — sempre ISO 8601 UTC
+- ❌ Eventos maiores que 10 KB — quebrar em eventos menores ou mover payload para storage
+- ❌ Source type genérico (ex: `json`) — sempre usar `app:<service>:<env>`
+
+## Dynatrace — Integração e context propagation
+
+### OneAgent auto-instrumentation
+
+Dynatrace OneAgent está ativo em produção e injeta automaticamente:
+- **W3C Trace Context**: headers `traceparent` e `tracestate` em chamadas HTTP/gRPC
+- **Campos automáticos nos spans**: `dt.trace_id`, `dt.span_id`, `dt.entity.service`
+- **PurePaths**: distributed traces end-to-end
+
+**Regra fundamental: nunca sobrescrever o trace context injetado pelo OneAgent.** Usar o `dt.trace_id` do OneAgent como valor do campo `traceId` nos logs para garantir correlação.
+
+### Campos Dynatrace em logs
+
+| Campo | Fonte | Descrição |
+|-------|-------|-----------|
+| `dt.trace_id` | OneAgent (via MDC/context) | ID do distributed trace — usar para correlação com Splunk |
+| `dt.span_id` | OneAgent (via MDC/context) | ID do span atual |
+| `dt.entity.service` | Dynatrace auto-discovery | Entity ID do serviço no Dynatrace |
+
+### Context propagation por stack
+
+| Stack | Mecanismo | Biblioteca |
+|-------|-----------|------------|
+| Java (Spring Boot) | MDC + `TracingFilter` | Micrometer Tracing + Dynatrace OpenTelemetry |
+| Java (Quarkus) | MDC + RESTEasy filter | `quarkus-opentelemetry` + Dynatrace exporter |
+| Node.js | `AsyncLocalStorage` | `@dynatrace/oneagent-sdk` ou `@opentelemetry/api` |
+| Python | `contextvars` | `opentelemetry-api` + `opentelemetry-sdk` |
+| Angular | Dynatrace RUM JS snippet | `@dynatrace/dtrum-api-types` |
+| React | Dynatrace RUM JS snippet | `@dynatrace/dtrum-api-types` |
+| Flutter | Dynatrace Mobile Agent | `dynatrace_flutter_plugin` |
+
+### Métricas para Dynatrace
+
+- **Backend**: Micrometer com Dynatrace registry (`micrometer-registry-dynatrace`) ou OpenTelemetry OTLP exporter
+- **Frontend**: Dynatrace RUM coleta automaticamente web-vitals (LCP, FID, CLS), user actions e erros JS
+- **Custom metrics**: `Span.setAttribute("custom.key", value)` para enriquecer traces com dados de negócio
+- **Entity tagging**: variáveis de ambiente `DT_CUSTOM_PROP` e `DT_TAGS` para metadata nos process groups
+
+### Anti-patterns Dynatrace
+
+- ❌ Sobrescrever `traceparent`/`tracestate` headers injetados pelo OneAgent
+- ❌ Custom metrics com alta cardinalidade (ex: `orderId` como dimensão)
+- ❌ Spans manuais sem fechar (`span.end()` faltando)
+- ❌ Ignorar `dt.trace_id` nos logs — quebra correlação PurePath ↔ Splunk
+- ❌ Desabilitar OneAgent via flags sem aprovação de SRE
+
+## Correlação Splunk ↔ Dynatrace
+
+### Princípio
+
+O campo `traceId` nos logs (Splunk) deve ser idêntico ao `dt.trace_id` (Dynatrace). Isso permite:
+1. **Splunk → Dynatrace**: pesquisar `traceId=X` no Splunk, abrir PurePath no Dynatrace com mesmo ID
+2. **Dynatrace → Splunk**: no PurePath, copiar `dt.trace_id`, pesquisar `traceId=X` no Splunk para logs detalhados
+
+### Tabela de mapeamento cross-platform
+
+| Conceito | Campo no Log (Splunk) | Atributo Dynatrace | OTel Semantic Convention |
+|----------|----------------------|-------------------|--------------------------|
+| Trace ID | `traceId` | `dt.trace_id` | `trace_id` |
+| Span ID | `spanId` | `dt.span_id` | `span_id` |
+| Serviço | `service` | `dt.entity.service` | `service.name` |
+| Ambiente | `environment` | Tag via `DT_CUSTOM_PROP` | `deployment.environment` |
+| Request ID | `requestId` | Custom attribute | N/A |
+| Nível de log | `level` | Log level | `severity_text` |
+| Timestamp | `timestamp` | Timestamp do log | `Timestamp` |
+| Categoria | `event.category` | Custom attribute | N/A |
+
+### Exemplo de query correlacionada
+
+**Splunk SPL:**
+```spl
+index=idx_app_payments sourcetype="app:payment-service:prod" traceId="abc-123-def-456"
+| table timestamp, level, message, event.action, context.*
+```
+
+**Dynatrace DQL:**
+```dql
+fetch logs
+| filter dt.trace_id == "abc-123-def-456"
+| fields timestamp, loglevel, content
+```
+
 ## Health checks
 
 | Endpoint | Propósito | Resposta |
@@ -123,7 +265,9 @@ Todo serviço deve expor métricas RED (Rate, Error, Duration):
 
 ## Referências
 
-- `standards/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-03 (runbook obrigatório)
-- `standards/quality-gates.md` — gates de deploy
-- `skills/release-ops/release-readiness/SKILL.md` — checklist de release
-- `instructions/openshift.instructions.md` — probes e health checks
+- `standards/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-03 (runbook obrigatório), GR-OPS-07 (logging padronizado Splunk/Dynatrace)
+- `standards/quality-gates.md` — gates de deploy e logging
+- `.github/skills/structured-logging-standards/SKILL.md` — skill de validação de logging por stack
+- `.github/skills/logging-sensitive-data-check/SKILL.md` — prevenção de dados sensíveis em logs
+- `.github/skills/release-readiness/SKILL.md` — checklist de release
+- `.github/instructions/openshift.instructions.md` — probes e health checks

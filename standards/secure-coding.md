@@ -112,6 +112,6 @@
 
 - `standards/quality-gates.md` — metas e SLAs
 - `standards/guardrails.md` — guardrails de segurança (GR-SEC-01 a GR-SEC-05)
-- `skills/security/` — skills de revisão de segurança
-- `skills/security/fortify-remediation/SKILL.md` — remediação de findings Fortify
-- `instructions/fortify.instructions.md` — instruções para interpretação de findings
+- `.github/skills/security/` — skills de revisão de segurança
+- `.github/skills/fortify-remediation/SKILL.md` — remediação de findings Fortify
+- `.github/instructions/fortify.instructions.md` — instruções para interpretação de findings

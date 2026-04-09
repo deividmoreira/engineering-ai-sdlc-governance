@@ -91,8 +91,8 @@ stages:
 
 validate:
   script:
-    - bash hooks/design-token-check.sh
-    - bash hooks/storybook-check.sh
+    - bash ci-hooks/design-token-check.sh
+    - bash ci-hooks/storybook-check.sh
 
 build:
   script:
@@ -103,8 +103,8 @@ build:
 quality:
   script:
     - npx ng test --watch=false --code-coverage
-    - bash hooks/accessibility-check.sh
-    - bash hooks/frontend-performance-check.sh
+    - bash ci-hooks/accessibility-check.sh
+    - bash ci-hooks/frontend-performance-check.sh
     - npx chromatic --project-token=$CHROMATIC_TOKEN
 
 publish:
@@ -116,10 +116,10 @@ publish:
 
 | Hook | Gate |
 |------|------|
-| `design-token-check.sh` | Pre-PR — detecta valores hardcoded |
-| `accessibility-check.sh` | CI — axe-core 0 violações AA |
-| `storybook-check.sh` | Pre-PR — cobertura de stories |
-| `frontend-performance-check.sh` | CI — bundle ≤200KB, Lighthouse ≥90 |
+| `ci-hooks/design-token-check.sh` | Pre-PR — detecta valores hardcoded |
+| `ci-hooks/accessibility-check.sh` | CI — axe-core 0 violações AA |
+| `ci-hooks/storybook-check.sh` | Pre-PR — cobertura de stories |
+| `ci-hooks/frontend-performance-check.sh` | CI — bundle ≤200KB, Lighthouse ≥90 |
 
 ## Quality gates
 
@@ -139,7 +139,7 @@ publish:
 - `standards/design-system-standards.md`
 - `standards/frontend-standards.md`
 - `standards/accessibility-standards.md`
-- `instructions/angular.instructions.md`
-- `instructions/design-tokens.instructions.md`
-- `instructions/storybook.instructions.md`
+- `.github/instructions/angular.instructions.md`
+- `.github/instructions/design-tokens.instructions.md`
+- `.github/instructions/storybook.instructions.md`
 - Implementação de referência: `fiserv-design-system-angular`

@@ -90,7 +90,7 @@ Política corporativa para uso de IA no ciclo de desenvolvimento de software (SD
 - [ ] Verifiquei que nenhum token/secret foi gerado hardcoded
 - [ ] A lógica de negócio está correta, não apenas sintaticamente válida
 - [ ] Não há dependências novas adicionadas silenciosamente
-- [ ] O código segue os padrões do `instructions/` aplicável à stack
+- [ ] O código segue os padrões do `.github/instructions/` aplicável à stack
 
 ---
 
@@ -119,7 +119,7 @@ Sinais de alerta:
 
 ### Coleta de métricas de uso
 
-O script `hooks/collect-metrics.sh` agrega métricas de uso de AI via GitLab API. Métricas coletadas:
+O script `ci-hooks/collect-metrics.sh` agrega métricas de uso de AI via GitLab API. Métricas coletadas:
 - Taxa de aceitação de sugestões (se telemetria disponível)
 - PR lead time (proxy de eficiência com AI)
 - Hook bypass rate (indica complacência ou atrito)
@@ -158,6 +158,6 @@ Métricas detalhadas em `governance/metrics-framework.md`.
 - `standards/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
 - `governance/metrics-framework.md` — métricas de uso de AI
 - `governance/exception-process.md` — processo para tools fora do catálogo
-- `skills/build/ai-assisted-development/` — guia de desenvolvimento com AI
+- `.github/skills/ai-assisted-development/` — guia de desenvolvimento com AI
 - ThoughtWorks Radar Vol.33: "Complacency with AI-generated code"
 - DORA AI Capabilities Model (2025): "Clear + communicated AI stance"

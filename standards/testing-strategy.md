@@ -83,5 +83,5 @@ Exceções devem ser configuradas explicitamente no `sonar-project.properties` o
 
 - `standards/quality-gates.md` — metas numéricas e gates de CI
 - `standards/guardrails.md` — GR-QUA-01 (cobertura) e GR-QUA-02 (testes obrigatórios)
-- `skills/test/unit-test-generator/SKILL.md` — geração de testes unitários
-- `skills/test/coverage-enforcement/SKILL.md` — enforcement de cobertura
+- `.github/skills/unit-test-generator/SKILL.md` — geração de testes unitários
+- `.github/skills/coverage-enforcement/SKILL.md` — enforcement de cobertura

@@ -95,7 +95,7 @@ analyze:
   script:
     - flutter analyze --fatal-infos
     - dart format --set-exit-if-changed lib/ test/
-    - bash hooks/design-token-check.sh
+    - bash ci-hooks/design-token-check.sh
 
 test:
   script:
@@ -119,7 +119,7 @@ build-ios:
 
 | Hook | Gate |
 |------|------|
-| `design-token-check.sh` | Pre-PR — detecta Color(), EdgeInsets() hardcoded em Dart |
+| `ci-hooks/design-token-check.sh` | Pre-PR — detecta Color(), EdgeInsets() hardcoded em Dart |
 
 > **Nota**: Flutter não usa Storybook. Visual regression é via golden tests.
 > Acessibilidade é verificada via `meetsGuideline()` nos widget tests e Accessibility Scanner.
@@ -140,5 +140,5 @@ build-ios:
 - `standards/design-system-standards.md`
 - `standards/frontend-standards.md`
 - `standards/accessibility-standards.md`
-- `instructions/flutter.instructions.md`
-- `instructions/design-tokens.instructions.md`
+- `.github/instructions/flutter.instructions.md`
+- `.github/instructions/design-tokens.instructions.md`

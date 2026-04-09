@@ -1,0 +1,24 @@
+{
+  "hooks": [
+    {
+      "event": "PreToolUse",
+      "description": "Enforce code review dimensions when editing any source or config file",
+      "matcher": {
+        "tool": "apply_patch|replace_string_in_file|multi_replace_string_in_file|create_file",
+        "filePathPattern": "\\.(java|ts|tsx|js|jsx|py|dart|yml|yaml|json|xml|gradle|properties|toml|cfg)$"
+      },
+      "action": {
+        "type": "warn",
+        "message": "⚠️ CODE REVIEW GUARD: Before finalizing this change, self-review across the 6 quality dimensions.\n\n🔎 Review Dimensions (standards/code-review-standards.md):\n1. 🏗️ DESIGN — Solução simples? Segue padrões de arquitetura? Sem acoplamento desnecessário?\n2. 🔒 SEGURANÇA — Sem secrets hardcoded? Validação de input? Auth explícita? Sem dados sensíveis em logs?\n3. 🧪 TESTES — Testes correspondentes? Cenários positivos, negativos e edge cases? Delta coverage ≥ 90%?\n4. ⚡ PERFORMANCE — Sem N+1? Sem I/O em loop? Paginação presente? Cache onde aplicável?\n5. 📖 LEGIBILIDADE — Naming claro? Complexidade ≤ 10? Sem duplicação? Comentários explicam \"por quê\"?\n6. ⚙️ OPERABILIDADE — Logs nos pontos críticos? Health checks? Config externalizada? Feature flag para rollback?\n\n🚨 Blocking criteria (impede merge):\n- Vulnerabilidade de segurança (injection, auth bypass, data exposure)\n- Violação de guardrail documentado (standards/guardrails.md)\n- Bug evidente (null pointer, race condition, resource leak)\n- Ausência de testes para lógica de negócio crítica\n- Breaking change não documentado\n\nReference: standards/code-review-standards.md\nSkill: .github/skills/pr-review-corporate/"
+      }
+    },
+    {
+      "event": "SessionStart",
+      "description": "Inject code review culture at session start",
+      "action": {
+        "type": "inject",
+        "prompt": "CODE REVIEW POLICY: All changes are subject to review across 6 dimensions: design, security, tests, performance, readability, operability. Classify findings as [BLOCKING] (must fix: security, bugs, guardrail violations, missing tests), [SUGGESTION] (recommended: simplification, design improvement), or [NIT] (style preference). Guardrails are inviolable — see standards/guardrails.md. Code review requires ≥ 1 approval for normal changes, ≥ 2 for critical changes (PCI, auth, infra, core banking, >500 lines, >3 services). SLA: ≤ 4h normal, ≤ 1h hotfix. Reference: standards/code-review-standards.md, standards/branching-pr-policy.md."
+      }
+    }
+  ]
+}

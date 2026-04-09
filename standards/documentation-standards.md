@@ -187,5 +187,5 @@ Armazenar em `docs/runbooks/`:
 
 - `standards/guardrails.md` — GR-OPS-03 (runbook), GR-OPS-05 (README)
 - `standards/api-standards.md` — padrão OpenAPI detalhado
-- `skills/design/adr-generator/SKILL.md` — geração de ADRs
-- `skills/release-ops/postmortem-generator/SKILL.md` — geração de postmortems
+- `.github/skills/adr-generator/SKILL.md` — geração de ADRs
+- `.github/skills/postmortem-generator/SKILL.md` — geração de postmortems

@@ -134,6 +134,13 @@ Regras invioláveis do modelo operacional. Cada guardrail possui descrição, ju
 - **Enforcement**: Hook `slo-definition-check.sh` (alerta antes de release) + code review de `docs/slo.md`
 - **Exceção**: Serviços em fase piloto (máximo 60 dias) ou internal tools sem SLA de produto
 
+### GR-OPS-07: Logging padronizado Splunk/Dynatrace
+
+- **Descrição**: Todo serviço deve usar structured logging JSON single-line com campos compatíveis Splunk CIM (timestamp ISO 8601 UTC, level, service, environment, traceId, event.category) e Dynatrace context propagation (dt.trace_id, dt.span_id via OneAgent). Frontend deve integrar Dynatrace RUM para monitoramento client-side
+- **Justificativa**: Logs não padronizados impossibilitam correlação entre Splunk (busca/alerta) e Dynatrace (tracing/APM), aumentam MTTR em incidentes e inviabilizam dashboards cross-service
+- **Enforcement**: Hook `logging-standards-check.sh` (CI pipeline — bloqueante) + workspace hook `logging-guard.json` + code review
+- **Exceção**: CLIs, scripts utilitários e batch jobs sem deploy em produção. Requer registro via `governance/exception-process.md`
+
 ## Frontend / Design System
 
 ### GR-FDS-01: Design tokens obrigatórios — sem valores hardcoded

@@ -1,0 +1,36 @@
+{
+  "hooks": [
+    {
+      "event": "PreToolUse",
+      "description": "Warn when editing logging configuration files to ensure Splunk CIM and Dynatrace compatibility",
+      "matcher": {
+        "tool": "apply_patch|replace_string_in_file|multi_replace_string_in_file|create_file",
+        "filePathPattern": "(logback|log4j2|pino|structlog|logger|logging|LoggingService|AppLogger).*\\.(xml|json|ts|py|dart|java|yml|yaml)$"
+      },
+      "action": {
+        "type": "warn",
+        "message": "⚠️ LOGGING GUARD: You are editing a logging configuration or logger implementation.\n\n📋 Splunk CIM — Campos obrigatórios no output JSON:\n- timestamp (ISO 8601 UTC), level, service, environment\n- traceId, spanId, dt.trace_id, message\n- event.category e event.action (recomendados para eventos de negócio)\n\n🔗 Dynatrace — Context propagation:\n- dt.trace_id e dt.span_id via MDC/AsyncLocalStorage/contextvars\n- Nunca sobrescrever traceparent/tracestate do OneAgent\n- W3C Trace Context ativo por padrão via OneAgent\n\n📏 Formato:\n- JSON single-line (Universal Forwarder não suporta multi-line)\n- Tamanho máximo: 10 KB por evento\n- Log level em produção: INFO (não DEBUG)\n\nGuardrail: GR-OPS-07 (standards/guardrails.md)\nReferência completa: standards/observability.md seções Splunk, Dynatrace e Correlação"
+      }
+    },
+    {
+      "event": "PreToolUse",
+      "description": "Warn when source code uses direct console/print output instead of structured logger",
+      "matcher": {
+        "tool": "apply_patch|replace_string_in_file|multi_replace_string_in_file|create_file",
+        "filePathPattern": "\\.(java|ts|tsx|js|jsx|py|dart)$"
+      },
+      "action": {
+        "type": "warn",
+        "message": "⚠️ LOGGING GUARD: Verifique que este código NÃO usa output direto em produção.\n\n🚫 Proibido:\n- Java: System.out.println(), System.err.println()\n- TypeScript/JS: console.log(), console.error(), console.warn()\n- Python: print(), logging.basicConfig() sem JSON formatter\n- Dart/Flutter: print(), debugPrint()\n\n✅ Usar:\n- Java: SLF4J (log.info/warn/error) com MDC + Logback JSON\n- Node.js: Pino com campos Splunk CIM + AsyncLocalStorage\n- Python: structlog com JSONRenderer + contextvars\n- Angular/React: LoggingService/logger utility → backend collector\n- Flutter: AppLogger → backend collector + Dynatrace Mobile Agent\n\nGuardrail: GR-OPS-07 — Logging padronizado Splunk/Dynatrace"
+      }
+    },
+    {
+      "event": "SessionStart",
+      "description": "Inject logging standards policy at session start",
+      "action": {
+        "type": "inject",
+        "prompt": "LOGGING POLICY: All services must use structured JSON logging (single-line) compatible with Splunk CIM and Dynatrace context propagation. Required fields: timestamp (ISO 8601 UTC), level, service, environment, traceId, spanId, dt.trace_id, message. Recommended: event.category, event.action. Never use System.out/console.log/print in production — always use structured logger. Frontend must integrate Dynatrace RUM and send logs to backend collector (never direct to Splunk). Max event size: 10KB. Guardrail: GR-OPS-07. Reference: standards/observability.md, .github/skills/structured-logging-standards/."
+      }
+    }
+  ]
+}

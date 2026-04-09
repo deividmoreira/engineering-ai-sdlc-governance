@@ -162,6 +162,6 @@ components:
 
 - `standards/quality-gates.md` — gates de documentação de API
 - `standards/guardrails.md` — GR-OPS-01 (OpenAPI obrigatória)
-- `skills/design/api-contract-review/SKILL.md` — review de contratos de API
-- `skills/design/openapi-design/SKILL.md` — design de APIs com OpenAPI
-- `instructions/openapi.instructions.md` — instruções de uso OpenAPI
+- `.github/skills/api-contract-review/SKILL.md` — review de contratos de API
+- `.github/skills/openapi-design/SKILL.md` — design de APIs com OpenAPI
+- `.github/instructions/openapi.instructions.md` — instruções de uso OpenAPI

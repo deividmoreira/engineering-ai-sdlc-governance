@@ -59,7 +59,7 @@ Medir a adoção e eficácia dos assets de governança (skills, agents, hooks, s
 | Failed Deployment Recovery Time | ≤ 24h | ≤ 1h | Mensal | GitLab Deployments + Issues |
 | Deployment Rework Rate | ≤ 10% | ≤ 2% | Mensal | Commits em hotfix branches |
 
-**Coleta automatizada**: `hooks/collect-metrics.sh` via GitLab API
+**Coleta automatizada**: `ci-hooks/collect-metrics.sh` via GitLab API
 
 ## Métricas de uso de IA
 
@@ -95,7 +95,7 @@ Medir a adoção e eficácia dos assets de governança (skills, agents, hooks, s
 | SonarQube | Complexidade, duplicação, code smells |
 | GitLab MR Analytics | PR lead time, review cycles |
 | Pipeline CI/CD logs | Execução de hooks, override rate |
-| `hooks/collect-metrics.sh` | DORA via GitLab API (automático) |
+| `ci-hooks/collect-metrics.sh` | DORA via GitLab API (automático) |
 | GitHub Copilot telemetria | Aceitação de sugestões, uso por developer |
 | Lighthouse CI | Performance score, Core Web Vitals |
 | Chromatic | Regressões visuais do design system |

@@ -135,7 +135,7 @@ Adicionar na descrição do MR:
 
 ## Auditoria e compliance
 
-### O que o hook `hooks/ai-tool-check.sh` verifica
+### O que o hook `ci-hooks/ai-tool-check.sh` verifica
 
 - Extensões de AI não aprovadas instaladas (via extensions.json do workspace)
 - Dependências de AI no `package.json` devDependencies fora do catálogo
@@ -145,7 +145,7 @@ Adicionar na descrição do MR:
 
 - Violations do `ai-tool-check.sh` são registradas nos logs do CI pipeline
 - Bypass do hook (`--no-verify`) é auditado pelo Git server e contabilizado na métrica `hook_bypass_rate` (meta ≤ 2%)
-- Metrics coletadas por `hooks/collect-metrics.sh` incluem dados de compliance de AI
+- Metrics coletadas por `ci-hooks/collect-metrics.sh` incluem dados de compliance de AI
 
 ---
 
@@ -176,7 +176,7 @@ Esta política é revisada semestralmente ou imediatamente após:
 - `governance/ai-governance.md` — política completa: princípios, catálogo, casos de uso
 - `standards/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
 - `governance/metrics-framework.md` — métricas de uso de AI
-- `skills/build/ai-assisted-development/` — skill de desenvolvimento com AI
-- `hooks/ai-tool-check.sh` — hook de verificação de ferramentas
+- `.github/skills/ai-assisted-development/` — skill de desenvolvimento com AI
+- `ci-hooks/ai-tool-check.sh` — hook de verificação de ferramentas
 - `standards/secure-coding.md` — práticas de codificação segura
 - `governance/exception-process.md` — processo para ferramentas fora do catálogo
