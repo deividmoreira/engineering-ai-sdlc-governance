@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../devsecops/Fiserv-Gitlab-CI"
+		},
+		{
+			"path": "../../platform-engineering/software-templates"
+		},
+		{
+			"path": "../context-engineering"
+		},
+		{
+			"path": "../fiserv-design-system-angular"
+		}
+	],
+	"settings": {}
+}
