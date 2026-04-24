@@ -39,11 +39,20 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 
 ### ✅ 5. Code Review aprovado (sempre)
 - Obrigatório em **todo** PR — não é condicional
-- Pelo menos 1 aprovação do agent `reviewer` (skill `pr-review-corporate`) ou de tech lead humano
+- Pelo menos 1 aprovação do agent `fiserv-reviewer` (skill `pr-review-corporate`) ou de tech lead humano
 - Zero comentários `[BLOCKING]` pendentes; máximo 10 comentários priorizados por impacto
 - Mudanças públicas de API documentadas no CHANGELOG
 - **Bloqueante acumulado**: registrado no Relatório DoD final
 - Referência: `standards/code-review-standards.md`
+
+### ✅ 6. TechDocs atualizada (sempre para feature nova / integração / endpoint)
+- Obrigatório quando: feature nova, nova integração externa ou novo endpoint REST adicionado
+- Criar ou atualizar: `docs/{feature-slug}/README.md`
+- Atualizar obrigatoriamente: `docs/index.md`
+- Criar ADR em `docs/adr/` quando decisão arquitetural foi tomada
+- Invocar: `@fiserv-techdocs Documente [feature]`
+- **Bloqueante acumulado**: registrado no Relatório DoD final
+- Referência: `standards/documentation-standards.md`
 
 ---
 
@@ -57,22 +66,24 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - [ ] 3. Resiliência implementada (ou N/A — sem integração externa nova)
 - [ ] 4. OpenAPI atualizado (ou N/A — sem endpoint novo/alterado)
 - [ ] 5. Code review aprovado, zero [BLOCKING] abertos
+- [ ] 6. TechDocs criado/atualizado em docs/ (ou N/A — bugfix/refactor interno)
 ```
 
 ---
 
-## Como usar o agent task-reviewer
+## Como usar o agent fiserv-dod
 
 Para orquestrar a validação completa do DoD, invoque:
 
 ```
-@task-reviewer Valide o DoD desta tarefa: [descrição breve]
+@fiserv-dod Valide o DoD desta tarefa: [descrição breve]
 ```
 
-O agent `task-reviewer` irá sequencialmente:
-1. Acionar `tester` — validar cobertura ≥ 90%; **PARAR** se abaixo do limite
-2. Acionar `security` — verificar CVEs e guardrails; **PARAR** se finding Crítico ou Alto
-3. Acionar `architect` (condicional) — se integração externa detectada: skill `resilience-pattern-checker`; ou se mudança estrutural
+O agent `fiserv-dod` irá sequencialmente:
+1. Acionar `fiserv-tester` — validar cobertura ≥ 90%; **PARAR** se abaixo do limite
+2. Acionar `fiserv-security` — verificar CVEs e guardrails; **PARAR** se finding Crítico ou Alto
+3. Acionar `fiserv-architect` (condicional) — se integração externa detectada: skill `resilience-pattern-checker`; ou se mudança estrutural
 4. Verificar spec OpenAPI (condicional) — se endpoint REST adicionado/alterado; referência GR-OPS-01
-5. Acionar `reviewer` — revisão via skill `pr-review-corporate`, máximo 10 comentários priorizados
-6. Emitir **Relatório DoD** com decisão `APROVADO` ou `BLOQUEADO`
+5. Acionar `fiserv-reviewer` — revisão via skill `pr-review-corporate`, máximo 10 comentários priorizados
+6. Acionar `fiserv-techdocs` — criar ou atualizar `docs/{feature-slug}/README.md` e `docs/index.md`
+7. Emitir **Relatório DoD** com decisão `APROVADO` ou `BLOQUEADO`

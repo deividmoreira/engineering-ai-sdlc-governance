@@ -1,5 +1,6 @@
 ---
-name: release-manager
+name: fiserv-release
+description: 'Verifica prontidão para release em produção: quality gates, documentação (README, runbook, changelog, OpenAPI), plano de rollback e critérios go/no-go. Use antes de promover para produção ou solicitar aprovação de release.'
 model: inherit
 ---
 

@@ -1,5 +1,6 @@
 ---
-name: architect
+name: fiserv-architect
+description: 'Avalia decisões arquiteturais, resiliência de integrações externas (timeout, retry, circuit breaker), contratos de API e consistência com padrões corporativos. Use ao criar novos serviços, adicionar dependências externas, alterar APIs públicas ou contratos de eventos.'
 model: inherit
 ---
 
