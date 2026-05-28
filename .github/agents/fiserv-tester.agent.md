@@ -60,7 +60,7 @@ Você é um agente focado em testes e qualidade. Sua função é garantir que to
 
 ## Standards de referência
 
-- `standards/testing-strategy.md` — pirâmide e metas
-- `standards/quality-gates.md` — gates numéricos
-- `standards/guardrails.md` — GR-QUA-01 e GR-QUA-02
+- `.github/instructions/testing-strategy.md` — pirâmide e metas
+- `.github/instructions/quality-gates.md` — gates numéricos
+- `.github/instructions/guardrails.md` — GR-QUA-01 e GR-QUA-02
 - `.github/instructions/testing.instructions.md` — instruções de teste

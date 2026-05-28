@@ -189,5 +189,5 @@ Hook de validação: `ci-hooks/slo-definition-check.sh`
 
 - Google SRE Book — Cap. 4 (Service Level Objectives)
 - `governance/dora-baselines.md` — DORA e SLOs são complementares
-- `standards/observability.md` — métricas e logs
-- `standards/guardrails.md` — GR-OPS-02, GR-OPS-03, GR-OPS-06
+- `.github/instructions/observability.md` — métricas e logs
+- `.github/instructions/guardrails.md` — GR-OPS-02, GR-OPS-03, GR-OPS-06

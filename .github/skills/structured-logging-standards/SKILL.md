@@ -266,9 +266,9 @@ class AppLogger {
 
 # Referências
 
-- `standards/observability.md` — seções Splunk, Dynatrace e Correlação
-- `standards/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-07 (logging padronizado Splunk/Dynatrace)
-- `standards/quality-gates.md` — quality gate de logging
+- `.github/instructions/observability.md` — seções Splunk, Dynatrace e Correlação
+- `.github/instructions/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-07 (logging padronizado Splunk/Dynatrace)
+- `.github/instructions/quality-gates.md` — quality gate de logging
 - `.github/skills/logging-sensitive-data-check/` — prevenção de dados sensíveis em logs
 - `.github/instructions/java.instructions.md` — seção Logging
 - `.github/instructions/springboot.instructions.md` — seção Logging — Splunk/Dynatrace

@@ -15,7 +15,7 @@ Distribution: >= 70% unit tests, >= 20% integration tests, >= 10% e2e/contract t
 Valid exclusions: pure DTOs, config classes, main class, generated code.
 When generating or modifying code, always consider whether tests need to be created or updated.
 Never use @Disabled / xit / skip without a linked tracking issue.
-Reference: standards/quality-gates.md, standards/guardrails.md.
+Reference: .github/instructions/quality-gates.md, .github/instructions/guardrails.md.
 EOF
 
 exit 0

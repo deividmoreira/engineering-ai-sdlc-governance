@@ -149,5 +149,5 @@ testWidgets('deve chamar onPressed ao tap', (tester) async {
 # Referências
 
 - `.github/instructions/testing.instructions.md` — padrões de testes multi-stack
-- `standards/testing-strategy.md` — pirâmide de testes
-- `standards/frontend-standards.md` — quality gates frontend
+- `.github/instructions/testing-strategy.md` — pirâmide de testes
+- `.github/instructions/frontend-standards.md` — quality gates frontend

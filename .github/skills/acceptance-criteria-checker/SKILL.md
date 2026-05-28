@@ -74,5 +74,5 @@ Então recebe erro 403 com mensagem "Permissão insuficiente"
 # Referências
 
 - `.github/skills/acceptance-criteria-checker/checklist.md`
-- `standards/quality-gates.md`
-- `standards/testing-strategy.md`
+- `.github/instructions/quality-gates.md`
+- `.github/instructions/testing-strategy.md`

@@ -17,7 +17,7 @@ Required in spec: ErrorResponse schema in components, pagination (page/size max 
 security scheme (BearerAuth JWT), unique operationId per endpoint, examples for critical endpoints.
 No breaking changes without deprecation (Deprecation + Sunset headers, min 2 sprints notice).
 When creating or modifying API endpoints, always verify the OpenAPI spec is updated first.
-Reference: standards/api-standards.md, standards/quality-gates.md.
+Reference: .github/instructions/api-standards.md, .github/instructions/quality-gates.md.
 EOF
 
 exit 0

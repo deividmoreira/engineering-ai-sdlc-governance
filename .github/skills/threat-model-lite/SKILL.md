@@ -89,6 +89,6 @@ Realizar análise simplificada de ameaças usando STRIDE para identificar riscos
 
 # Referências
 
-- `standards/secure-coding.md`
-- `standards/guardrails.md`
+- `.github/instructions/secure-coding.md`
+- `.github/instructions/guardrails.md`
 - `.github/instructions/pci-data-handling.instructions.md`

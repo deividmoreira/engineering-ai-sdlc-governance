@@ -25,7 +25,7 @@ Criar um ADR para toda decisão arquitetural que:
 1. Copiar `adr-template.md` para `docs/adr/` no repositório do serviço ou repositório de arquitetura
 2. Nomear como `ADR-[NNNN]-[titulo-slug].md` (ex: `ADR-0001-escolha-de-cache-layer.md`)
 3. Preencher todas as seções
-4. Abrir MR para aprovação (seguir `standards/branching-pr-policy.md`)
+4. Abrir MR para aprovação (seguir `.github/instructions/branching-pr-policy.md`)
 5. Após aprovação, marcar status como "Aceito"
 6. Registrar em `docs/adr/README.md` (índice de ADRs)
 
@@ -180,7 +180,7 @@ Rejeitado              Deprecado ──▶ Supersedido por ADR-XXXX
 ## Templates relacionados
 
 - `.github/skills/adr-generator/` — skill para gerar ADR via AI com contexto de codebase
-- `standards/documentation-standards.md` — padrões gerais de documentação
+- `.github/instructions/documentation-standards.md` — padrões gerais de documentação
 
 ---
 

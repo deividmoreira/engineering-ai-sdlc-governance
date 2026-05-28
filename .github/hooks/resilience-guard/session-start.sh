@@ -18,7 +18,7 @@ RESILIENCE POLICY: Every external dependency (API, database, queue, cache) must 
 Health checks must differentiate liveness from readiness — an unavailable dependency
 affects readiness, not liveness.
 Stack: Java → Resilience4j | Node.js → opossum + axios-retry | Python → tenacity + pybreaker.
-Reference: standards/observability.md. Skill: .github/skills/resilience-pattern-checker/.
+Reference: .github/instructions/observability.md. Skill: .github/skills/resilience-pattern-checker/.
 EOF
 
 exit 0

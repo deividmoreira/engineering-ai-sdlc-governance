@@ -65,6 +65,6 @@ Padronizar decisões e respostas do agente para uso de serviços gerenciados AWS
 - Dashboards por serviço com métricas RED
 
 ## Standards aplicáveis
-- `standards/secure-coding.md` — criptografia e secrets
-- `standards/observability.md` — padrões de observabilidade
-- `standards/guardrails.md` — GR-SEC-01 (secrets), GR-OPS-02 (observabilidade)
+- `.github/instructions/secure-coding.md` — criptografia e secrets
+- `.github/instructions/observability.md` — padrões de observabilidade
+- `.github/instructions/guardrails.md` — GR-SEC-01 (secrets), GR-OPS-02 (observabilidade)

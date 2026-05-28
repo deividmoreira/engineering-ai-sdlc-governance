@@ -30,7 +30,7 @@ Repositório central de governança SDLC mantido por Engineering. Mantém conte�
 
 ```
 ├── governance/          Modelo operacional, métricas, processos, exceções
-├── standards/           Padrões obrigatórios (quality gates, guardrails, API, testes, segurança)
+├── .github/instructions/           Padrões obrigatórios (quality gates, guardrails, API, testes, segurança)
 ├── ci-hooks/            Scripts de validação para CI/CD e automação local
 ├── scripts/             Automações de sync, validação e métricas DORA
 ├── templates/           Templates para novos serviços (backend Java, React, Angular, Flutter, ADR)
@@ -84,5 +84,5 @@ Repositório central de governança SDLC mantido por Engineering. Mantém conte�
 - [CHANGELOG.md](CHANGELOG.md) — histórico de mudanças
 - [OWNERS.md](OWNERS.md) — ownership por domínio
 - [governance/operating-model.md](governance/operating-model.md) — modelo operacional
-- [standards/quality-gates.md](standards/quality-gates.md) — quality gates
-- [standards/guardrails.md](standards/guardrails.md) — regras invioláveis
+- [.github/instructions/quality-gates.md](.github/instructions/quality-gates.md) — quality gates
+- [.github/instructions/guardrails.md](.github/instructions/guardrails.md) — regras invioláveis

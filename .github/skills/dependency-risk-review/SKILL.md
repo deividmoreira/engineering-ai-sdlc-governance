@@ -82,6 +82,6 @@ Analisar riscos em dependências e bibliotecas externas quanto a vulnerabilidade
 
 # Referências
 
-- `standards/quality-gates.md` (gates Fortify)
-- `standards/secure-coding.md`
-- `standards/guardrails.md`
+- `.github/instructions/quality-gates.md` (gates Fortify)
+- `.github/instructions/secure-coding.md`
+- `.github/instructions/guardrails.md`

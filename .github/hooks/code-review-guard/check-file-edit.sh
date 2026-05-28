@@ -35,7 +35,7 @@ fi
 cat << 'EOF'
 ⚠️  CODE REVIEW GUARD: Antes de finalizar esta mudança, faça o auto-review nas 6 dimensões.
 
-🔎 Dimensões de Review (standards/code-review-standards.md):
+🔎 Dimensões de Review (.github/instructions/code-review-standards.md):
   1. 🏗️  DESIGN       — Solução simples? Segue padrões de arquitetura? Sem acoplamento desnecessário?
   2. 🔒  SEGURANÇA    — Sem secrets hardcoded? Validação de input? Auth explícita? PII sem logs?
   3. 🧪  TESTES       — Testes correspondentes? Positivos + negativos + edge cases? Delta ≥ 90%?
@@ -45,12 +45,12 @@ cat << 'EOF'
 
 🚨 Critérios bloqueantes (impedem merge):
   - Vulnerabilidade de segurança (injection, auth bypass, data exposure)
-  - Violação de guardrail documentado (standards/guardrails.md)
+  - Violação de guardrail documentado (.github/instructions/guardrails.md)
   - Bug evidente (null pointer, race condition, resource leak)
   - Ausência de testes para lógica de negócio crítica
   - Breaking change não documentada
 
-Referência: standards/code-review-standards.md | Skill: .github/skills/pr-review-corporate/
+Referência: .github/instructions/code-review-standards.md | Skill: .github/skills/pr-review-corporate/
 EOF
 
 exit 0

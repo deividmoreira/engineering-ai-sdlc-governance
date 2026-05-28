@@ -174,9 +174,9 @@ Esta política é revisada semestralmente ou imediatamente após:
 ## Referências
 
 - `governance/ai-governance.md` — política completa: princípios, catálogo, casos de uso
-- `standards/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
+- `.github/instructions/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
 - `governance/metrics-framework.md` — métricas de uso de AI
 - `.github/skills/ai-assisted-development/` — skill de desenvolvimento com AI
 - `ci-hooks/ai-tool-check.sh` — hook de verificação de ferramentas
-- `standards/secure-coding.md` — práticas de codificação segura
+- `.github/instructions/secure-coding.md` — práticas de codificação segura
 - `governance/exception-process.md` — processo para ferramentas fora do catálogo

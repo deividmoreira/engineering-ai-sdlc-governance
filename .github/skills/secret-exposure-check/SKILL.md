@@ -89,6 +89,6 @@ String jdbcUrl = "jdbc:postgresql://prod-db:5432/payments?password=Sup3rS3cr3t!"
 
 # Referências
 
-- `standards/guardrails.md` (GR-SEC-01)
+- `.github/instructions/guardrails.md` (GR-SEC-01)
 - `ci-hooks/pre-pr-check.sh`
-- `standards/secure-coding.md`
+- `.github/instructions/secure-coding.md`

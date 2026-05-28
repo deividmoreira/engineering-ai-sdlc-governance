@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # design-token-check.sh — Detecta valores visuais hardcoded que deveriam usar design tokens
 # Enforcement: Pre-commit / Pre-PR / CI pipeline (bloqueante)
-# Referência: standards/design-system-standards.md, guardrails GR-FDS-01
+# Referência: .github/instructions/design-system-standards.md, guardrails GR-FDS-01
 
 set -euo pipefail
 
@@ -158,7 +158,7 @@ if [ "$VIOLATIONS" -gt 0 ]; then
   echo "   Flutter:  Theme.of(context).colorScheme.primary"
   echo "   Flutter:  FiservSpacing.md, FiservRadius.lg"
   echo ""
-  echo "📖 Ref: standards/design-system-standards.md"
+  echo "📖 Ref: .github/instructions/design-system-standards.md"
   exit 1
 else
   echo -e "${GREEN}✅ Nenhuma violação de design token encontrada${NC}"

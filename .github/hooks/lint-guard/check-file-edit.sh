@@ -38,7 +38,7 @@ cat << 'EOF'
 🧹 Quality Gate: 0 violações de lint (bloqueante)
 
 📏 Padrões por stack:
-  Java         → Checkstyle / SpotBugs  (standards/secure-coding.md)
+  Java         → Checkstyle / SpotBugs  (.github/instructions/secure-coding.md)
   TypeScript   → ESLint + Prettier      (configurações do projeto)
   Python       → Ruff / Flake8 + Black  (PEP 8 + type hints obrigatórios)
   Dart/Flutter → dart analyze + format  (effective Dart)
@@ -50,7 +50,7 @@ cat << 'EOF'
   3. Sem lint suppressions sem justificativa
   4. Formatação compatível com config do projeto (Prettier / Black / dart format)
 
-Referência: standards/quality-gates.md
+Referência: .github/instructions/quality-gates.md
 EOF
 
 exit 0

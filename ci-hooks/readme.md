@@ -95,6 +95,6 @@ bash ci-hooks/design-token-check.sh  # projetos frontend (React/Angular/Flutter)
 
 ## Referências
 
-- `standards/quality-gates.md` — metas numéricas e gates de CI
-- `standards/guardrails.md` — regras invioláveis e enforcement
-- `standards/branching-pr-policy.md` — template de PR e quality gates
+- `.github/instructions/quality-gates.md` — metas numéricas e gates de CI
+- `.github/instructions/guardrails.md` — regras invioláveis e enforcement
+- `.github/instructions/branching-pr-policy.md` — template de PR e quality gates

@@ -12,7 +12,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill ao definir SLOs para um serviço novo, revisar SLOs existentes, ou ajudar a criar a Error Budget Policy. Referência: `standards/slo-governance.md`.
+Use esta skill ao definir SLOs para um serviço novo, revisar SLOs existentes, ou ajudar a criar a Error Budget Policy. Referência: `.github/instructions/slo-governance.md`.
 
 ---
 
@@ -225,7 +225,7 @@ Exemplo: SLO 99.5% → budget = 0.5%. Se taxa atual de erros = 5%, burn rate = 5
 
 ## Referências
 
-- `standards/slo-governance.md` — política completa
-- `standards/observability.md` — métricas RED e instrumentação
-- `standards/guardrails.md` — GR-OPS-02, GR-OPS-06
+- `.github/instructions/slo-governance.md` — política completa
+- `.github/instructions/observability.md` — métricas RED e instrumentação
+- `.github/instructions/guardrails.md` — GR-OPS-02, GR-OPS-06
 - Google SRE Book — Cap. 4 e 5 (SLOs e Error Budgets)

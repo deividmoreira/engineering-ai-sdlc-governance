@@ -11,7 +11,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill quando a equipe precisa investigar uma incerteza técnica antes de comprometer com uma implementação. Spikes mal documentados geram retrabalho e perda de conhecimento. Referência: `standards/documentation-standards.md`.
+Use esta skill quando a equipe precisa investigar uma incerteza técnica antes de comprometer com uma implementação. Spikes mal documentados geram retrabalho e perda de conhecimento. Referência: `.github/instructions/documentation-standards.md`.
 
 ---
 
@@ -207,7 +207,7 @@ git checkout -b spike/[nome-do-spike]
 
 ## Referências
 
-- `standards/documentation-standards.md` — padrões de documentação
+- `.github/instructions/documentation-standards.md` — padrões de documentação
 - `.github/skills/adr-generator/` — quando o spike resultar em decisão arquitetural, criar ADR
 - `.github/skills/prd-refinement/` — refinamento de stories após spike
 - `governance/skill-lifecycle.md` — spike pode resultar em nova skill se gerar conhecimento reutilizável

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # frontend-performance-check.sh — Verifica bundle size e Lighthouse scores
 # Enforcement: CI pipeline (bloqueante)
-# Referência: standards/frontend-standards.md, guardrails GR-FDS-05
+# Referência: .github/instructions/frontend-standards.md, guardrails GR-FDS-05
 
 set -euo pipefail
 
@@ -197,7 +197,7 @@ if [ "$EXIT_CODE" -ne 0 ]; then
   echo "   - Imagens: WebP/AVIF, lazy loading, srcset"
   echo "   - Fonts: font-display: swap, preload"
   echo ""
-  echo "📖 Ref: standards/frontend-standards.md"
+  echo "📖 Ref: .github/instructions/frontend-standards.md"
   exit 1
 else
   echo -e "${GREEN}✅ Verificação de performance passou${NC}"

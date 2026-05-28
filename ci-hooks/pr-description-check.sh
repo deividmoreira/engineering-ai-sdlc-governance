@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # pr-description-check.sh — Valida que PR description segue template mínimo
 # Momento: pre-PR / merge-gate (CI job no evento merge_request)
-# Referência: standards/branching-pr-policy.md
+# Referência: .github/instructions/branching-pr-policy.md
 # ============================================================================
 
 echo "[hook] Verificando PR description"
@@ -54,7 +54,7 @@ echo ""
 if [ $FAILED -ne 0 ]; then
   echo "[hook] PR description check FALHOU"
   echo ""
-  echo "Template esperado (ref: standards/branching-pr-policy.md):"
+  echo "Template esperado (ref: .github/instructions/branching-pr-policy.md):"
   echo "  ## O que mudou"
   echo "  ## Tipo de mudança"
   echo "  ## Risco"

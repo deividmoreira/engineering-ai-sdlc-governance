@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ai-tool-check.sh — Verifica que ferramentas de AI em uso são do catálogo corporativo aprovado
 # Enforcement: Pre-PR / CI pipeline (alerta bloqueante para ferramentas proibidas)
-# Referência: governance/ai-governance.md, standards/guardrails.md GR-AI-03
+# Referência: governance/ai-governance.md, .github/instructions/guardrails.md GR-AI-03
 
 set -euo pipefail
 
@@ -177,7 +177,7 @@ if [ "$VIOLATIONS" -gt 0 ]; then
   echo "   2. Para aprovação de nova ferramenta: abrir issue de governança"
   echo "   3. Consultar catálogo aprovado: governance/ai-governance.md"
   echo ""
-  echo "📖 Ref: standards/guardrails.md GR-AI-03"
+  echo "📖 Ref: .github/instructions/guardrails.md GR-AI-03"
   exit 1
 elif [ "$WARNINGS" -gt 0 ]; then
   echo -e "${YELLOW}⚠️  $WARNINGS aviso(s) — revisar mas não bloqueante${NC}"

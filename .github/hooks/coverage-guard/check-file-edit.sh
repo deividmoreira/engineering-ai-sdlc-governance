@@ -35,7 +35,7 @@ fi
 cat << 'EOF'
 ⚠️  COVERAGE GUARD: Você está editando código-fonte. Verifique os requisitos de cobertura.
 
-📊 Quality Gates (standards/quality-gates.md):
+📊 Quality Gates (.github/instructions/quality-gates.md):
   Cobertura total       ≥ 90%  (bloqueante)
   Delta coverage        ≥ 90%  para código novo / alterado
   Distribuição mínima:  ≥ 70% unitários  |  ≥ 20% integração  |  ≥ 10% e2e/contrato
@@ -46,7 +46,7 @@ cat << 'EOF'
   3. Sem @Disabled / xit / skip sem issue de rastreamento vinculada
   4. JaCoCo / Istanbul / coverage.py configurados no CI
 
-Guardrail: GR-QUA-01 — Cobertura de testes ≥ 90% (standards/guardrails.md)
+Guardrail: GR-QUA-01 — Cobertura de testes ≥ 90% (.github/instructions/guardrails.md)
 EOF
 
 exit 0

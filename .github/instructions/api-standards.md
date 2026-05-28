@@ -6,7 +6,7 @@
 - Spec deve refletir 100% dos endpoints implementados
 - Spec deve ser versionada junto com o código (contract-first ou code-first com geração automática)
 - Validação de spec no pipeline via hook `openapi-validate.sh`
-- Referência: `standards/guardrails.md` (GR-OPS-01)
+- Referência: `.github/instructions/guardrails.md` (GR-OPS-01)
 
 ## Versionamento
 
@@ -160,8 +160,8 @@ components:
 
 ## Referências
 
-- `standards/quality-gates.md` — gates de documentação de API
-- `standards/guardrails.md` — GR-OPS-01 (OpenAPI obrigatória)
+- `.github/instructions/quality-gates.md` — gates de documentação de API
+- `.github/instructions/guardrails.md` — GR-OPS-01 (OpenAPI obrigatória)
 - `.github/skills/api-contract-review/SKILL.md` — review de contratos de API
 - `.github/skills/openapi-design/SKILL.md` — design de APIs com OpenAPI
 - `.github/instructions/openapi.instructions.md` — instruções de uso OpenAPI

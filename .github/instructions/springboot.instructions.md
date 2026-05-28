@@ -28,7 +28,7 @@ Padronizar decisões e respostas do agente para aplicações Spring Boot 3.x com
 ### Exception handling
 - Usar `@RestControllerAdvice` global para tratamento de exceções
 - Mapear exceções de domínio para códigos HTTP apropriados
-- Estrutura de erro padrão: `{code, message, details, traceId}` (ref: `standards/api-standards.md`)
+- Estrutura de erro padrão: `{code, message, details, traceId}` (ref: `.github/instructions/api-standards.md`)
 - Nunca expor stack trace na resposta — logar internamente em ERROR
 
 ### Configuração e profiles
@@ -51,7 +51,7 @@ Padronizar decisões e respostas do agente para aplicações Spring Boot 3.x com
 - Micrometer Dynatrace registry (`micrometer-registry-dynatrace`) para métricas nativas Dynatrace
 - Variáveis de ambiente `DT_CUSTOM_PROP` e `DT_TAGS` para entity tagging nos process groups
 - Nunca sobrescrever `traceparent`/`tracestate` headers injetados pelo OneAgent
-- Referência completa: `standards/observability.md` seções Splunk, Dynatrace e Correlação
+- Referência completa: `.github/instructions/observability.md` seções Splunk, Dynatrace e Correlação
 
 ### Segurança
 - Spring Security configurado para toda aplicação — sem endpoints públicos por padrão
@@ -65,7 +65,7 @@ Padronizar decisões e respostas do agente para aplicações Spring Boot 3.x com
 - `@DataJpaTest` para testar repositórios
 - Testcontainers para banco real em testes de integração
 - WireMock para mocks de APIs externas
-- Cobertura ≥ 90% (ref: `standards/quality-gates.md`)
+- Cobertura ≥ 90% (ref: `.github/instructions/quality-gates.md`)
 
 ### Performance
 - Connection pool configurado (HikariCP): `maximumPoolSize`, `connectionTimeout`
@@ -79,9 +79,9 @@ Padronizar decisões e respostas do agente para aplicações Spring Boot 3.x com
 - Não executar lógica pesada no startup — usar `@EventListener(ApplicationReadyEvent.class)` se necessário
 
 ## Standards aplicáveis
-- `standards/api-standards.md` — padrões de API REST e OpenAPI
-- `standards/secure-coding.md` — práticas de segurança
-- `standards/testing-strategy.md` — estratégia de testes
-- `standards/observability.md` — logging, métricas e health checks
-- `standards/quality-gates.md` — metas de qualidade
+- `.github/instructions/api-standards.md` — padrões de API REST e OpenAPI
+- `.github/instructions/secure-coding.md` — práticas de segurança
+- `.github/instructions/testing-strategy.md` — estratégia de testes
+- `.github/instructions/observability.md` — logging, métricas e health checks
+- `.github/instructions/quality-gates.md` — metas de qualidade
 - `.github/instructions/java.instructions.md` — padrões Java base

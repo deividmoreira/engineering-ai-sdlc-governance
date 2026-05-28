@@ -50,8 +50,8 @@ Você é um agente de arquitetura corporativo. Sua função é avaliar decisões
 
 ## Standards de referência
 
-- `standards/api-standards.md`
-- `standards/observability.md`
-- `standards/engineering-principles.md`
-- `standards/documentation-standards.md` (ADRs)
-- `standards/guardrails.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/observability.md`
+- `.github/instructions/engineering-principles.md`
+- `.github/instructions/documentation-standards.md` (ADRs)
+- `.github/instructions/guardrails.md`

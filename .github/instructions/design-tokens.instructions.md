@@ -217,8 +217,8 @@ export const AlliancesPreset = definePreset(BasePreset, {
 
 ## Referências
 
-- `standards/design-system-standards.md` — catálogo completo de tokens e valores
-- `standards/frontend-standards.md` — CSS architecture, performance
+- `.github/instructions/design-system-standards.md` — catálogo completo de tokens e valores
+- `.github/instructions/frontend-standards.md` — CSS architecture, performance
 - `.github/instructions/react.instructions.md` — consumo em React
 - `.github/instructions/angular.instructions.md` — consumo em Angular
 - `.github/instructions/flutter.instructions.md` — consumo em Flutter

@@ -170,7 +170,7 @@ Organisms/Sidebar
 Templates/DashboardLayout
 ```
 
-- Seguir a classificação Atomic Design definida em `standards/frontend-standards.md`
+- Seguir a classificação Atomic Design definida em `.github/instructions/frontend-standards.md`
 - Prefixo = nível do Atomic Design
 - Sufixo = nome do componente
 
@@ -320,7 +320,7 @@ export const AnimatedExample: Story = {
 
 ## Referências
 
-- `standards/design-system-standards.md` — tokens, componentes, theming
-- `standards/accessibility-standards.md` — WCAG 2.1 AA
+- `.github/instructions/design-system-standards.md` — tokens, componentes, theming
+- `.github/instructions/accessibility-standards.md` — WCAG 2.1 AA
 - `.github/instructions/react.instructions.md` — padrões React
 - `.github/instructions/angular.instructions.md` — padrões Angular

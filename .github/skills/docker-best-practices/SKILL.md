@@ -83,5 +83,5 @@ CMD ["npm", "start"]
 # Referências
 
 - `.github/instructions/docker.instructions.md`
-- `standards/guardrails.md` — GR-SEC-01
+- `.github/instructions/guardrails.md` — GR-SEC-01
 - `.github/instructions/openshift.instructions.md`

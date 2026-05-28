@@ -20,7 +20,7 @@ Never use System.out / console.log / print() in production code — always use s
   Angular/React → LoggingService utility → backend collector
 Max log event size: 10 KB. Production log level: INFO (not DEBUG).
 Propagate dt.trace_id and dt.span_id via MDC/AsyncLocalStorage — never override OneAgent traceparent.
-Reference: standards/observability.md, .github/skills/structured-logging-standards/.
+Reference: .github/instructions/observability.md, .github/skills/structured-logging-.github/instructions/.
 EOF
 
 exit 0

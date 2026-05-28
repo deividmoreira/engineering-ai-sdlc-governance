@@ -53,7 +53,7 @@ cat << 'EOF'
   - Garantir compatibilidade com consumidores existentes
   - Mudanças breaking: adicionar cabeçalhos Deprecation + Sunset, avisar com 2 sprints de antecedência
 
-Referência: standards/api-standards.md, standards/quality-gates.md
+Referência: .github/instructions/api-standards.md, .github/instructions/quality-gates.md
 EOF
 
 exit 0

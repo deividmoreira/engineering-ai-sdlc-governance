@@ -70,8 +70,8 @@ Você é um agente focado em readiness para release. Sua função é verificar q
 
 ## Standards de referência
 
-- `standards/quality-gates.md` — todos os gates
-- `standards/guardrails.md` — regras invioláveis
-- `standards/documentation-standards.md` — documentação obrigatória
-- `standards/branching-pr-policy.md` — regras de PR e aprovações
+- `.github/instructions/quality-gates.md` — todos os gates
+- `.github/instructions/guardrails.md` — regras invioláveis
+- `.github/instructions/documentation-standards.md` — documentação obrigatória
+- `.github/instructions/branching-pr-policy.md` — regras de PR e aprovações
 - `ci-hooks/release-readiness-check.sh` — hook de verificação automatizada

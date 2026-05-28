@@ -131,6 +131,6 @@ export function Button(props: any) { ... }
 
 # Referências
 
-- `standards/design-system-standards.md` — regras de API de componentes
-- `standards/frontend-standards.md` — atomic design, composição
-- `standards/accessibility-standards.md` — requisitos de a11y por componente
+- `.github/instructions/design-system-standards.md` — regras de API de componentes
+- `.github/instructions/frontend-standards.md` — atomic design, composição
+- `.github/instructions/accessibility-standards.md` — requisitos de a11y por componente

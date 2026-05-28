@@ -113,5 +113,5 @@ export class UserListComponent {
 # Referências
 
 - `.github/instructions/angular.instructions.md` — padrões Angular detalhados
-- `standards/frontend-standards.md` — quality gates, CSS architecture
-- `standards/design-system-standards.md` — tokens, CSS layers, presets
+- `.github/instructions/frontend-standards.md` — quality gates, CSS architecture
+- `.github/instructions/design-system-standards.md` — tokens, CSS layers, presets

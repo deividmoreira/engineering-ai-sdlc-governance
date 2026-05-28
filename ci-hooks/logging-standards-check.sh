@@ -3,7 +3,7 @@
 # logging-standards-check.sh — Valida padrões de logging Splunk/Dynatrace
 #
 # Quality Gate: GR-OPS-07 — Logging padronizado Splunk/Dynatrace
-# Referência: standards/observability.md, standards/guardrails.md
+# Referência: .github/instructions/observability.md, .github/instructions/guardrails.md
 #
 # Uso no GitLab CI:
 #   script:
@@ -135,9 +135,9 @@ echo ""
 if [ "$VIOLATIONS" -gt 0 ]; then
   echo "❌ FALHOU — $VIOLATIONS violação(ões) de logging encontrada(s)"
   echo ""
-  echo "📖 Referência: standards/observability.md"
+  echo "📖 Referência: .github/instructions/observability.md"
   echo "📖 Guardrail: GR-OPS-07 — Logging padronizado Splunk/Dynatrace"
-  echo "📖 Skill: .github/skills/structured-logging-standards/"
+  echo "📖 Skill: .github/skills/structured-logging-.github/instructions/"
   exit 1
 fi
 

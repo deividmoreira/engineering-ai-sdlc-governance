@@ -7,7 +7,7 @@ version: 1.0.0
 
 # Acessibilidade — Guia de Implementação
 
-Instruções práticas para implementar acessibilidade WCAG 2.1 AA em projetos frontend. Complementa o standard `standards/accessibility-standards.md` com orientação de código por framework.
+Instruções práticas para implementar acessibilidade WCAG 2.1 AA em projetos frontend. Complementa o standard `.github/instructions/accessibility-standards.md` com orientação de código por framework.
 
 ## Regra número 1: HTML semântico primeiro
 
@@ -287,7 +287,7 @@ npx pa11y http://localhost:3000/dashboard --standard WCAG2AA
 
 ## Referências
 
-- `standards/accessibility-standards.md` — requisitos WCAG 2.1 AA
-- `standards/design-system-standards.md` — tokens de foco e contraste
+- `.github/instructions/accessibility-standards.md` — requisitos WCAG 2.1 AA
+- `.github/instructions/design-system-standards.md` — tokens de foco e contraste
 - [WAI-ARIA Authoring Practices (APG)](https://www.w3.org/WAI/ARIA/apg/)
 - [axe-core rules](https://dequeuniversity.com/rules/axe/)

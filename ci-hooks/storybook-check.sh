@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # storybook-check.sh — Verifica que componentes compartilhados têm Storybook stories
 # Enforcement: Pre-PR / CI pipeline (bloqueante)
-# Referência: standards/design-system-standards.md, guardrails GR-FDS-03
+# Referência: .github/instructions/design-system-standards.md, guardrails GR-FDS-03
 
 set -euo pipefail
 
@@ -170,7 +170,7 @@ if [ "$VIOLATIONS" -gt 0 ]; then
   echo -e "${RED}❌ $VIOLATIONS violações de Storybook encontradas${NC}"
   echo ""
   echo "📖 Ref: instructions/storybook.instructions.md"
-  echo "📖 Ref: standards/design-system-standards.md"
+  echo "📖 Ref: .github/instructions/design-system-standards.md"
   exit 1
 else
   echo ""

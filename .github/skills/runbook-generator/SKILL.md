@@ -11,7 +11,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill para criar ou atualizar um runbook de serviço. Ativada obrigatoriamente antes de release para produção (GR-OPS-03). Referência: `standards/guardrails.md` GR-OPS-03.
+Use esta skill para criar ou atualizar um runbook de serviço. Ativada obrigatoriamente antes de release para produção (GR-OPS-03). Referência: `.github/instructions/guardrails.md` GR-OPS-03.
 
 ---
 
@@ -224,8 +224,8 @@ curl -s https://[host]/actuator/metrics/hikaricp.connections.active
 
 - `docs/slo.md` — SLOs e error budget
 - `docs/architecture.md` — diagrama de sistema
-- `standards/observability.md` — configs de métricas e logs
-- `standards/guardrails.md` GR-OPS-02, GR-OPS-03
+- `.github/instructions/observability.md` — configs de métricas e logs
+- `.github/instructions/guardrails.md` GR-OPS-02, GR-OPS-03
 ```
 
 ---
@@ -249,7 +249,7 @@ Verificar que o runbook criado contém:
 
 ## Referências
 
-- `standards/slo-governance.md` — SLOs complementam runbooks
-- `standards/guardrails.md` — GR-OPS-02, GR-OPS-03
-- `standards/observability.md` — métricas e logs
+- `.github/instructions/slo-governance.md` — SLOs complementam runbooks
+- `.github/instructions/guardrails.md` — GR-OPS-02, GR-OPS-03
+- `.github/instructions/observability.md` — métricas e logs
 - Google SRE Book — Cap. 8 (On-Call) e Cap. 14 (Managing Incidents)

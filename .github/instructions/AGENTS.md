@@ -15,7 +15,7 @@ Orientações obrigatórias para todos os agents AI neste repositório.
 ## Regras obrigatórias
 
 - Nunca sugerir logging de dados sensíveis (PCI, PII, secrets, tokens)
-- Respeitar padrões aprovados de arquitetura e APIs (`standards/api-standards.md`)
+- Respeitar padrões aprovados de arquitetura e APIs (`.github/instructions/api-standards.md`)
 - Priorizar bibliotecas e componentes corporativos antes de dependências externas
 - Propor testes para toda regra crítica de negócio (meta: ≥ 90% cobertura)
 - Sinalizar impactos em observabilidade, segurança e rollout
@@ -44,22 +44,22 @@ Ref: [standard ou guardrail aplicável]
 
 | Gate | Meta | Referência |
 |------|------|-----------|
-| Cobertura | ≥ 90% | `standards/quality-gates.md` |
-| Fortify | 0 C/H/M | `standards/quality-gates.md` |
-| Complexidade | ≤ 10 | `standards/quality-gates.md` |
-| Duplicação | ≤ 3% | `standards/quality-gates.md` |
-| OpenAPI | Válida e atualizada | `standards/api-standards.md` |
-| Lighthouse | ≥ 90 (perf, a11y, bp) | `standards/quality-gates.md` |
-| axe-core | 0 violações | `standards/quality-gates.md` |
-| Bundle size | ≤ 200 KB (gzip) | `standards/quality-gates.md` |
-| Storybook | 100% componentes documentados | `standards/quality-gates.md` |
+| Cobertura | ≥ 90% | `.github/instructions/quality-gates.md` |
+| Fortify | 0 C/H/M | `.github/instructions/quality-gates.md` |
+| Complexidade | ≤ 10 | `.github/instructions/quality-gates.md` |
+| Duplicação | ≤ 3% | `.github/instructions/quality-gates.md` |
+| OpenAPI | Válida e atualizada | `.github/instructions/api-standards.md` |
+| Lighthouse | ≥ 90 (perf, a11y, bp) | `.github/instructions/quality-gates.md` |
+| axe-core | 0 violações | `.github/instructions/quality-gates.md` |
+| Bundle size | ≤ 200 KB (gzip) | `.github/instructions/quality-gates.md` |
+| Storybook | 100% componentes documentados | `.github/instructions/quality-gates.md` |
 
 ## Referências
 
-- `standards/quality-gates.md` — gates numéricos
-- `standards/guardrails.md` — regras invioláveis
-- `standards/secure-coding.md` — práticas de segurança
-- `standards/code-review-standards.md` — padrão de code review
-- `standards/design-system-standards.md` — padrões de design system
-- `standards/frontend-standards.md` — padrões de frontend
-- `standards/accessibility-standards.md` — padrões de acessibilidade
+- `.github/instructions/quality-gates.md` — gates numéricos
+- `.github/instructions/guardrails.md` — regras invioláveis
+- `.github/instructions/secure-coding.md` — práticas de segurança
+- `.github/instructions/code-review-standards.md` — padrão de code review
+- `.github/instructions/design-system-standards.md` — padrões de design system
+- `.github/instructions/frontend-standards.md` — padrões de frontend
+- `.github/instructions/accessibility-standards.md` — padrões de acessibilidade

@@ -16,7 +16,7 @@ Padronizar decisões e respostas do agente para criação, revisão e manutenç�
 - Cobertura total ≥ 90% (bloqueante em CI)
 - Distribuição: ≥ 70% unitários, ≥ 20% integração, ≥ 10% e2e/contrato
 - Delta coverage ≥ 90% (código novo ou alterado)
-- Referência: `standards/quality-gates.md`
+- Referência: `.github/instructions/quality-gates.md`
 
 ### Pattern: AAA (Arrange-Act-Assert)
 - **Arrange**: preparar dados e dependências
@@ -71,6 +71,6 @@ Padronizar decisões e respostas do agente para criação, revisão e manutenç�
 - Python: pytest, pytest-mock, pytest-cov, Testcontainers, responses
 
 ## Standards aplicáveis
-- `standards/testing-strategy.md` — estratégia detalhada e pirâmide
-- `standards/quality-gates.md` — metas numéricas
-- `standards/guardrails.md` — GR-QUA-01 (cobertura) e GR-QUA-02 (testes obrigatórios)
+- `.github/instructions/testing-strategy.md` — estratégia detalhada e pirâmide
+- `.github/instructions/quality-gates.md` — metas numéricas
+- `.github/instructions/guardrails.md` — GR-QUA-01 (cobertura) e GR-QUA-02 (testes obrigatórios)

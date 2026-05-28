@@ -265,9 +265,9 @@ fetch logs
 
 ## Referências
 
-- `standards/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-03 (runbook obrigatório), GR-OPS-07 (logging padronizado Splunk/Dynatrace)
-- `standards/quality-gates.md` — gates de deploy e logging
-- `.github/skills/structured-logging-standards/SKILL.md` — skill de validação de logging por stack
+- `.github/instructions/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-03 (runbook obrigatório), GR-OPS-07 (logging padronizado Splunk/Dynatrace)
+- `.github/instructions/quality-gates.md` — gates de deploy e logging
+- `.github/skills/structured-logging-.github/instructions/SKILL.md` — skill de validação de logging por stack
 - `.github/skills/logging-sensitive-data-check/SKILL.md` — prevenção de dados sensíveis em logs
 - `.github/skills/release-readiness/SKILL.md` — checklist de release
 - `.github/instructions/openshift.instructions.md` — probes e health checks

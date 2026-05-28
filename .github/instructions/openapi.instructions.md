@@ -12,7 +12,7 @@ Padronizar decisões e respostas do agente para criação e manutenção de spec
 - Toda API REST deve ter spec OpenAPI 3.0+ (YAML preferido)
 - Spec localizada em `src/main/resources/openapi/` (Java) ou `docs/api/` (Node.js/Python)
 - Validada no pipeline via hook `openapi-validate.sh`
-- Referência: `standards/guardrails.md` (GR-OPS-01)
+- Referência: `.github/instructions/guardrails.md` (GR-OPS-01)
 
 ### Abordagem
 - **Contract-first** recomendado: spec escrita antes do código, código gerado a partir dela
@@ -46,7 +46,7 @@ Padronizar decisões e respostas do agente para criação e manutenção de spec
 - CI: hook `openapi-validate.sh` bloqueia merge se spec inválida
 
 ### Padrão de erro
-- Referenciar `ErrorResponse` schema padrão (ref: `standards/api-standards.md`)
+- Referenciar `ErrorResponse` schema padrão (ref: `.github/instructions/api-standards.md`)
 - Toda resposta de erro com `code`, `message`, `details`, `traceId`
 - Códigos de erro documentados na spec
 
@@ -57,8 +57,8 @@ Padronizar decisões e respostas do agente para criação e manutenção de spec
 - Python: FastAPI gera spec automaticamente a partir de Pydantic models
 
 ## Standards aplicáveis
-- `standards/api-standards.md` — padrões de API REST completos
-- `standards/guardrails.md` — GR-OPS-01 (OpenAPI obrigatória)
-- `standards/documentation-standards.md` — OpenAPI como documentação viva
+- `.github/instructions/api-standards.md` — padrões de API REST completos
+- `.github/instructions/guardrails.md` — GR-OPS-01 (OpenAPI obrigatória)
+- `.github/instructions/documentation-standards.md` — OpenAPI como documentação viva
 - `.github/skills/openapi-design/SKILL.md` — skill de design OpenAPI
 - `.github/skills/api-contract-review/SKILL.md` — review de contratos

@@ -71,9 +71,9 @@ Você é um agente de segurança de software. Sua função é realizar análise 
 
 ## Standards de referência
 
-- `standards/secure-coding.md` — OWASP Top 10 e práticas
-- `standards/guardrails.md` — GR-SEC-01 a GR-SEC-05
-- `standards/quality-gates.md` — metas Fortify
+- `.github/instructions/secure-coding.md` — OWASP Top 10 e práticas
+- `.github/instructions/guardrails.md` — GR-SEC-01 a GR-SEC-05
+- `.github/instructions/quality-gates.md` — metas Fortify
 - `.github/instructions/fortify.instructions.md` — interpretação de findings
 - `.github/instructions/pci-data-handling.instructions.md` — tratamento PCI
 - `governance/security-approval.md` — aprovações de segurança

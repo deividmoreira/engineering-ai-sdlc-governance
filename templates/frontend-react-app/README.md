@@ -111,9 +111,9 @@ publish:
 
 ## Referências
 
-- `standards/design-system-standards.md`
-- `standards/frontend-standards.md`
-- `standards/accessibility-standards.md`
+- `.github/instructions/design-system-standards.md`
+- `.github/instructions/frontend-standards.md`
+- `.github/instructions/accessibility-standards.md`
 - `.github/instructions/react.instructions.md`
 - `.github/instructions/design-tokens.instructions.md`
 - `.github/instructions/storybook.instructions.md`

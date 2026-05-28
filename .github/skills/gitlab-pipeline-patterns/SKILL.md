@@ -92,5 +92,5 @@ deploy:
 # Referências
 
 - `.github/instructions/gitlab-ci.instructions.md`
-- `standards/quality-gates.md` — gates por estágio
-- `standards/guardrails.md` — regras de segurança e qualidade
+- `.github/instructions/quality-gates.md` — gates por estágio
+- `.github/instructions/guardrails.md` — regras de segurança e qualidade

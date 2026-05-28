@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # slo-definition-check.sh — Verifica existência e completude de docs/slo.md antes de release
 # Enforcement: Antes de release (alerta bloqueante para ausência de SLO)
-# Referência: standards/slo-governance.md, standards/guardrails.md GR-OPS-06
+# Referência: .github/instructions/slo-governance.md, .github/instructions/guardrails.md GR-OPS-06
 
 set -euo pipefail
 
@@ -35,7 +35,7 @@ if [ ! -f "$SLO_FILE" ]; then
   else
     echo -e "${RED}❌ $SLO_FILE não encontrado${NC}"
     echo "   Todo serviço em produção deve ter SLOs definidos"
-    echo "   Ref: standards/slo-governance.md"
+    echo "   Ref: .github/instructions/slo-governance.md"
     VIOLATIONS=$((VIOLATIONS + 1))
   fi
 else
@@ -97,7 +97,7 @@ else
 
   if [ ! -d "docs/runbooks" ]; then
     echo -e "${YELLOW}⚠️  docs/runbooks/ não encontrado — runbooks são obrigatórios para serviços em produção${NC}"
-    echo "   Ref: standards/guardrails.md GR-OPS-03"
+    echo "   Ref: .github/instructions/guardrails.md GR-OPS-03"
     WARNINGS=$((WARNINGS + 1))
   else
     RUNBOOK_COUNT=$(find docs/runbooks -name "*.md" 2>/dev/null | wc -l)
@@ -122,16 +122,16 @@ if [ "$VIOLATIONS" -gt 0 ]; then
   echo -e "${RED}❌ SLO não definido — release bloqueada${NC}"
   echo ""
   echo "🛠️  Ações necessárias:"
-  echo "   1. Criar $SLO_FILE seguindo o template em standards/slo-governance.md"
+  echo "   1. Criar $SLO_FILE seguindo o template em .github/instructions/slo-governance.md"
   echo "   2. Definir SLIs, SLOs, error budget policy e alertas"
   echo "   3. Configurar alertas de burn rate na plataforma de observabilidade"
   echo ""
-  echo "📖 Ref: standards/slo-governance.md, standards/guardrails.md GR-OPS-06"
+  echo "📖 Ref: .github/instructions/slo-governance.md, .github/instructions/guardrails.md GR-OPS-06"
   exit 1
 elif [ "$WARNINGS" -gt 0 ]; then
   echo -e "${YELLOW}⚠️  $WARNINGS aviso(s) — SLO presente mas pode precisar de atenção${NC}"
   echo ""
-  echo "📖 Ref: standards/slo-governance.md"
+  echo "📖 Ref: .github/instructions/slo-governance.md"
   exit 0
 else
   echo -e "${GREEN}✅ SLO definido e completo${NC}"

@@ -12,7 +12,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill quando um bug crítico ou P1 é detectado em produção e precisa de correção emergencial. Esta skill garante que a velocidade não sacrifique qualidade e segurança. Referência: `standards/guardrails.md` GR-QUA-04.
+Use esta skill quando um bug crítico ou P1 é detectado em produção e precisa de correção emergencial. Esta skill garante que a velocidade não sacrifique qualidade e segurança. Referência: `.github/instructions/guardrails.md` GR-QUA-04.
 
 ---
 
@@ -200,8 +200,8 @@ Perguntas básicas para o postmortem de hotfix:
 
 ## Referências
 
-- `standards/guardrails.md` — GR-QUA-04 (code review obrigatório mesmo em hotfixes)
-- `standards/branching-pr-policy.md` — políticas de branch
+- `.github/instructions/guardrails.md` — GR-QUA-04 (code review obrigatório mesmo em hotfixes)
+- `.github/instructions/branching-pr-policy.md` — políticas de branch
 - `.github/skills/rollback-checklist/` — quando priorizar rollback
 - `.github/skills/postmortem-generator/` — postmortem após hotfix
-- `standards/slo-governance.md` — Error Budget Policy com hotfixes
+- `.github/instructions/slo-governance.md` — Error Budget Policy com hotfixes

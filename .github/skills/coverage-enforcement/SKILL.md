@@ -98,8 +98,8 @@ Código que NÃO pode ser excluído:
 
 # Referências
 
-- `standards/testing-strategy.md` — estratégia e pirâmide de testes
-- `standards/quality-gates.md` — metas numéricas
-- `standards/guardrails.md` — GR-QUA-01 (cobertura ≥ 90%)
+- `.github/instructions/testing-strategy.md` — estratégia e pirâmide de testes
+- `.github/instructions/quality-gates.md` — metas numéricas
+- `.github/instructions/guardrails.md` — GR-QUA-01 (cobertura ≥ 90%)
 - `.github/instructions/testing.instructions.md` — instruções de teste
 - `ci-hooks/coverage-gate.sh` — hook de enforcement

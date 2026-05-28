@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # openapi-validate.sh — Valida existência e sintaxe de spec OpenAPI
 # Momento: merge-gate (CI job)
-# Referência: standards/guardrails.md (GR-OPS-01), standards/api-standards.md
+# Referência: .github/instructions/guardrails.md (GR-OPS-01), .github/instructions/api-standards.md
 # ============================================================================
 
 echo "[hook] Validando spec OpenAPI"

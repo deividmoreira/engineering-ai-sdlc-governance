@@ -77,6 +77,6 @@ app.post('/payment', async (req, res) => {
 # Referências
 
 - `.github/instructions/nodejs.instructions.md`
-- `standards/api-standards.md`
-- `standards/testing-strategy.md`
-- `standards/quality-gates.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/testing-strategy.md`
+- `.github/instructions/quality-gates.md`

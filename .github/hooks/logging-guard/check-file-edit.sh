@@ -49,7 +49,7 @@ if printf '%s' "$INPUT" | grep -qE '(logback|log4j2|pino|structlog|logger|loggin
   - Tamanho máximo: 10 KB por evento
   - Log level em produção: INFO  (não DEBUG)
 
-Guardrail: GR-OPS-07 | Referência: standards/observability.md
+Guardrail: GR-OPS-07 | Referência: .github/instructions/observability.md
 EOF
   exit 0
 fi

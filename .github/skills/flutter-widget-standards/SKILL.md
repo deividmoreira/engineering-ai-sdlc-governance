@@ -124,5 +124,5 @@ class UserCard extends StatelessWidget {
 # Referências
 
 - `.github/instructions/flutter.instructions.md` — padrões Flutter detalhados
-- `standards/frontend-standards.md` — quality gates, performance
-- `standards/design-system-standards.md` — tokens, theming
+- `.github/instructions/frontend-standards.md` — quality gates, performance
+- `.github/instructions/design-system-standards.md` — tokens, theming

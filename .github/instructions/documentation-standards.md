@@ -97,7 +97,7 @@ Armazenar em `docs/adr/NNNN-titulo-da-decisao.md`:
 
 - Todo serviço que roda em produção
 - Exceção: serviços em fase piloto (máximo 60 dias sem runbook)
-- Referência: `standards/guardrails.md` (GR-OPS-03)
+- Referência: `.github/instructions/guardrails.md` (GR-OPS-03)
 
 ### Template runbook
 
@@ -171,7 +171,7 @@ Armazenar em `docs/runbooks/`:
 - Acessível em `/swagger-ui.html` ou `/api-docs` em ambiente de desenvolvimento
 - Versionada junto com o código fonte
 - Validada no pipeline via hook `openapi-validate.sh`
-- Padrão detalhado em `standards/api-standards.md`
+- Padrão detalhado em `.github/instructions/api-standards.md`
 
 ## Maturidade de documentação por fase
 
@@ -185,7 +185,7 @@ Armazenar em `docs/runbooks/`:
 
 ## Referências
 
-- `standards/guardrails.md` — GR-OPS-03 (runbook), GR-OPS-05 (README)
-- `standards/api-standards.md` — padrão OpenAPI detalhado
+- `.github/instructions/guardrails.md` — GR-OPS-03 (runbook), GR-OPS-05 (README)
+- `.github/instructions/api-standards.md` — padrão OpenAPI detalhado
 - `.github/skills/adr-generator/SKILL.md` — geração de ADRs
 - `.github/skills/postmortem-generator/SKILL.md` — geração de postmortems

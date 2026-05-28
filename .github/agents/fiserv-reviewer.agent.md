@@ -60,8 +60,8 @@ Ref: [standard aplicável]
 
 ## Standards de referência
 
-- `standards/code-review-standards.md` — padrão principal
-- `standards/branching-pr-policy.md` — regras de PR
-- `standards/quality-gates.md` — metas numéricas
-- `standards/guardrails.md` — regras invioláveis
+- `.github/instructions/code-review-standards.md` — padrão principal
+- `.github/instructions/branching-pr-policy.md` — regras de PR
+- `.github/instructions/quality-gates.md` — metas numéricas
+- `.github/instructions/guardrails.md` — regras invioláveis
 - `.github/instructions/code-review.instructions.md` — guidelines do agente

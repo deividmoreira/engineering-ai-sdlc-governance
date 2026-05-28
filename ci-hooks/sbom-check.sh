@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sbom-check.sh — Verifica existência de SBOM e CVEs críticos/altos antes de release
 # Enforcement: CI pipeline (bloqueante)
-# Referência: standards/supply-chain-security.md, standards/guardrails.md GR-SEC-06
+# Referência: .github/instructions/supply-chain-security.md, .github/instructions/guardrails.md GR-SEC-06
 
 set -euo pipefail
 
@@ -53,7 +53,7 @@ if [ -z "$SBOM_FOUND" ]; then
   echo "   npm:    npx @cyclonedx/cyclonedx-npm --output-file bom.json"
   echo "   Python: cyclonedx-py --output-format xml --output-file bom.xml"
   echo ""
-  echo "📖 Ref: standards/supply-chain-security.md, standards/guardrails.md GR-SEC-06"
+  echo "📖 Ref: .github/instructions/supply-chain-security.md, .github/instructions/guardrails.md GR-SEC-06"
   VIOLATIONS=$((VIOLATIONS + 1))
 else
   echo -e "${GREEN}✅ SBOM encontrado: $SBOM_FOUND${NC}"
@@ -166,7 +166,7 @@ except:
 
   if [ "$CVE_REPORT_FOUND" = false ]; then
     echo -e "${YELLOW}⚠️  CVE report não encontrado — execute Fortify SCA antes de release${NC}"
-    echo "   Ref: standards/guardrails.md GR-SEC-05"
+    echo "   Ref: .github/instructions/guardrails.md GR-SEC-05"
     WARNINGS=$((WARNINGS + 1))
   fi
 fi
@@ -182,12 +182,12 @@ echo ""
 if [ "$VIOLATIONS" -gt 0 ]; then
   echo -e "${RED}❌ Supply chain check falhou — release bloqueada${NC}"
   echo ""
-  echo "📖 Ref: standards/supply-chain-security.md, standards/guardrails.md GR-SEC-06"
+  echo "📖 Ref: .github/instructions/supply-chain-security.md, .github/instructions/guardrails.md GR-SEC-06"
   exit 1
 elif [ "$WARNINGS" -gt 0 ]; then
   echo -e "${YELLOW}⚠️  $WARNINGS aviso(s) — revisar antes de release${NC}"
   echo ""
-  echo "📖 Ref: standards/supply-chain-security.md"
+  echo "📖 Ref: .github/instructions/supply-chain-security.md"
   exit 0
 else
   echo -e "${GREEN}✅ Supply chain check aprovado${NC}"

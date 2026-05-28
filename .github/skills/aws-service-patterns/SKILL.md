@@ -76,5 +76,5 @@ Resources:
 # Referências
 
 - `.github/instructions/aws.instructions.md`
-- `standards/secure-coding.md`
-- `standards/guardrails.md` — GR-SEC-01 (secrets), GR-OPS-02 (observabilidade)
+- `.github/instructions/secure-coding.md`
+- `.github/instructions/guardrails.md` — GR-SEC-01 (secrets), GR-OPS-02 (observabilidade)

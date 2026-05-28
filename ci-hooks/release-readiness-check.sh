@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # release-readiness-check.sh — Verificação de prontidão para release
 # Momento: release-gate (executar antes de deploy para produção)
-# Referência: standards/quality-gates.md, standards/guardrails.md
+# Referência: .github/instructions/quality-gates.md, .github/instructions/guardrails.md
 # ============================================================================
 
 echo "============================================"

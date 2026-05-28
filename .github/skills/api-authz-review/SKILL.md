@@ -83,6 +83,6 @@ public ResponseEntity<Order> getOrder(@PathVariable String orderId) {
 
 # Referências
 
-- `standards/secure-coding.md` (A01 Broken Access Control, A07 Auth Failures)
-- `standards/guardrails.md`
-- `standards/api-standards.md`
+- `.github/instructions/secure-coding.md` (A01 Broken Access Control, A07 Auth Failures)
+- `.github/instructions/guardrails.md`
+- `.github/instructions/api-standards.md`

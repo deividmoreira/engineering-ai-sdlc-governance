@@ -27,7 +27,7 @@ Este repositório centraliza assets de governança de SDLC mantidos por Engineer
 
 | Tipo | Descrição | Diretório | Governança |
 |------|-----------|-----------|------------|
-| Standards | Regras e princípios obrigatórios de engenharia | `standards/` | Architecture + Eng Enablement |
+| Standards | Regras e princípios obrigatórios de engenharia | `.github/instructions/` | Architecture + Eng Enablement |
 | Instructions | Orientações reutilizáveis por stack e concern | `.github/instructions/` | Engineering Enablement |
 | Agents | Papéis focados (arquitetura, review, testes, segurança, release) | `.github/agents/` | Eng Enablement + Architecture |
 | Workspace Hooks | Hooks nativos do workspace/Copilot | `.github/hooks/` | Eng Enablement |
@@ -105,5 +105,5 @@ Este repositório centraliza assets de governança de SDLC mantidos por Engineer
 - `governance/exception-process.md` — processo de exceções
 - `governance/agent-lifecycle.md` — ciclo de vida de agents
 - `governance/skill-lifecycle.md` — ciclo de vida de skills
-- `standards/quality-gates.md` — gates numéricos
-- `standards/guardrails.md` — regras invioláveis
+- `.github/instructions/quality-gates.md` — gates numéricos
+- `.github/instructions/guardrails.md` — regras invioláveis

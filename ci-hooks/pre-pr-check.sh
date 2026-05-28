@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # pre-pr-check.sh — Validações obrigatórias antes de abrir PR
 # Momento: pre-PR (executar manualmente ou via CI no evento merge_request)
-# Referência: standards/quality-gates.md
+# Referência: .github/instructions/quality-gates.md
 # ============================================================================
 
 echo "============================================"

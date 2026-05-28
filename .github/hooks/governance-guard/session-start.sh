@@ -18,7 +18,7 @@ Any change to a governance asset must:
   3. Be logged in CHANGELOG.md with a version bump
 Never remove guardrails, weaken coverage thresholds, or expand agent permissions
 without tech lead approval. Do not disable CI/CD workflows as a bug workaround.
-Reference: standards/guardrails.md, standards/branching-pr-policy.md.
+Reference: .github/instructions/guardrails.md, .github/instructions/branching-pr-policy.md.
 EOF
 
 exit 0

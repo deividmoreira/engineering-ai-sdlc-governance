@@ -323,8 +323,8 @@ BasePreset (tokens agnósticos de marca)
 
 ## Referências
 
-- `standards/frontend-standards.md` — standards de código frontend
-- `standards/accessibility-standards.md` — WCAG 2.1 AA
+- `.github/instructions/frontend-standards.md` — standards de código frontend
+- `.github/instructions/accessibility-standards.md` — WCAG 2.1 AA
 - `.github/instructions/design-tokens.instructions.md` — guia de consumo de tokens
 - `.github/instructions/storybook.instructions.md` — guia de documentação Storybook
-- `standards/guardrails.md` — guardrails GR-FDS
+- `.github/instructions/guardrails.md` — guardrails GR-FDS

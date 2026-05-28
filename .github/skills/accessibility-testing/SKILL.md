@@ -125,6 +125,6 @@ testWidgets('FsrvButton atende guidelines de tap target', (tester) async {
 
 # Referências
 
-- `standards/accessibility-standards.md` — requisitos WCAG 2.1 AA completos
+- `.github/instructions/accessibility-standards.md` — requisitos WCAG 2.1 AA completos
 - `.github/instructions/accessibility.instructions.md` — guia de implementação
-- `standards/design-system-standards.md` — tokens de foco e contraste
+- `.github/instructions/design-system-standards.md` — tokens de foco e contraste

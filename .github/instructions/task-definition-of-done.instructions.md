@@ -12,7 +12,7 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 ### ✅ 1. Cobertura ≥ 90%
 - Cobertura de linhas e branches do código novo/alterado deve ser ≥ 90%
 - Verificar com: `ci-hooks/coverage-gate.sh` ou relatório de CI
-- Referência: `standards/quality-gates.md` → GQ-TEST-01
+- Referência: `.github/instructions/quality-gates.md` → GQ-TEST-01
 - **Bloqueante imediato**: PR sem cobertura adequada interrompe o fluxo DoD
 
 ### ✅ 2. Revisão de Segurança aprovada (sempre)
@@ -21,21 +21,21 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - PII/PCI nunca logado (GR-SEC-03)
 - Dependências sem CVE crítico ou alto (validado via `ci-hooks/sbom-check.sh`)
 - **Bloqueante imediato**: qualquer finding Crítico ou Alto interrompe o fluxo DoD
-- Referência: `standards/guardrails.md` → GR-SEC-01..07
+- Referência: `.github/instructions/guardrails.md` → GR-SEC-01..07
 
 ### ✅ 3. Resiliência verificada (quando aplicável)
 - Obrigatório quando: nova chamada a serviço externo, banco de dados, fila ou API externa
 - Implementar: timeout explícito, circuit breaker ou retry com backoff, fallback/degradação graceful
 - Validar que o serviço não propaga falha de dependência como erro 500 não tratado
 - **Bloqueante acumulado**: registrado no Relatório DoD final
-- Referência: `standards/guardrails.md` → GR-OPS-03
+- Referência: `.github/instructions/guardrails.md` → GR-OPS-03
 
 ### ✅ 4. Documentação OpenAPI atualizada (quando aplicável)
 - Obrigatório quando: novo endpoint REST adicionado ou contrato alterado
 - Anotar com `@Operation`, `@ApiResponse`, `@Schema` (Java) ou decoradores equivalentes
 - Validar com: `ci-hooks/openapi-validate.sh` (verifica spec gerada contra contrato commitado)
 - **Bloqueante acumulado**: registrado no Relatório DoD final
-- Referência: `standards/guardrails.md` → GR-OPS-01
+- Referência: `.github/instructions/guardrails.md` → GR-OPS-01
 
 ### ✅ 5. Code Review aprovado (sempre)
 - Obrigatório em **todo** PR — não é condicional
@@ -43,7 +43,7 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - Zero comentários `[BLOCKING]` pendentes; máximo 10 comentários priorizados por impacto
 - Mudanças públicas de API documentadas no CHANGELOG
 - **Bloqueante acumulado**: registrado no Relatório DoD final
-- Referência: `standards/code-review-standards.md`
+- Referência: `.github/instructions/code-review-standards.md`
 
 ### ✅ 6. TechDocs atualizada (sempre para feature nova / integração / endpoint)
 - Obrigatório quando: feature nova, nova integração externa ou novo endpoint REST adicionado
@@ -52,7 +52,7 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - Criar ADR em `docs/adr/` quando decisão arquitetural foi tomada
 - Invocar: `@fiserv-techdocs Documente [feature]`
 - **Bloqueante acumulado**: registrado no Relatório DoD final
-- Referência: `standards/documentation-standards.md`
+- Referência: `.github/instructions/documentation-standards.md`
 
 ---
 

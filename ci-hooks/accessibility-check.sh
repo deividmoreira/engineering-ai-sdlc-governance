@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # accessibility-check.sh — Executa axe-core para verificar conformidade WCAG 2.1 AA
 # Enforcement: CI pipeline (bloqueante)
-# Referência: standards/accessibility-standards.md, guardrails GR-FDS-02
+# Referência: .github/instructions/accessibility-standards.md, guardrails GR-FDS-02
 
 set -euo pipefail
 
@@ -157,7 +157,7 @@ echo "---"
 if [ "$EXIT_CODE" -ne 0 ]; then
   echo -e "${RED}❌ Verificação de acessibilidade falhou${NC}"
   echo ""
-  echo "📖 Ref: standards/accessibility-standards.md"
+  echo "📖 Ref: .github/instructions/accessibility-standards.md"
   echo "📖 Ref: instructions/accessibility.instructions.md"
   exit 1
 else

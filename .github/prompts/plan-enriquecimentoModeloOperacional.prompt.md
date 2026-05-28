@@ -6,15 +6,15 @@ O repositório está hoje ~35% completo: tem boa estrutura organizacional mas os
 
 ## Fase 1: Fundação — Standards & Guardrails *(prioridade máxima)*
 
-1. **Criar** `standards/quality-gates.md` — Metas numéricas obrigatórias: cobertura ≥ 90%, Fortify 0 critical/high/medium, OpenAPI obrigatório, complexidade ciclomática ≤ 10, code review mínimo 1 approval
-2. **Criar** `standards/guardrails.md` — Regras invioláveis por categoria (segurança, qualidade, operabilidade), cada uma com descrição, justificativa, enforcement (hook/CI/manual) e política de exceção
-3. **Enriquecer** `standards/testing-strategy.md` — Meta 90%, pirâmide de testes (70/20/10), regras por stack (JUnit5/Jest/pytest), exceções documentadas
-4. **Enriquecer** `standards/secure-coding.md` — Mapeamento OWASP Top 10, meta zero vulns Fortify, SLAs de remediação (crítica=24h, alta=72h, média=1 semana), criptografia/TLS
-5. **Enriquecer** `standards/api-standards.md` — OpenAPI 3.0+ obrigatório, códigos HTTP padronizados, estrutura de erro padrão (code/message/details/traceId), versionamento por path, rate limiting, paginação
-6. **Enriquecer** `standards/branching-pr-policy.md` — Naming convention (feature/, bugfix/, hotfix/), template de PR, quality gates para merge
-7. **Criar** `standards/code-review-standards.md` — Checklist por dimensão (design, segurança, testes, performance), severidade de comentários (blocking/suggestion/nit), SLA de review (4h normal, 1h hotfix)
-8. **Criar** `standards/documentation-standards.md` — Padrão README (seções obrigatórias), ADR obrigatório, runbook obrigatório, changelog semântico, OpenAPI como doc viva
-9. **Enriquecer** `standards/observability.md` — SLO/SLI obrigatórios, log JSON com campos obrigatórios, métricas RED, alertas com runbook reference
+1. **Criar** `.github/instructions/quality-gates.md` — Metas numéricas obrigatórias: cobertura ≥ 90%, Fortify 0 critical/high/medium, OpenAPI obrigatório, complexidade ciclomática ≤ 10, code review mínimo 1 approval
+2. **Criar** `.github/instructions/guardrails.md` — Regras invioláveis por categoria (segurança, qualidade, operabilidade), cada uma com descrição, justificativa, enforcement (hook/CI/manual) e política de exceção
+3. **Enriquecer** `.github/instructions/testing-strategy.md` — Meta 90%, pirâmide de testes (70/20/10), regras por stack (JUnit5/Jest/pytest), exceções documentadas
+4. **Enriquecer** `.github/instructions/secure-coding.md` — Mapeamento OWASP Top 10, meta zero vulns Fortify, SLAs de remediação (crítica=24h, alta=72h, média=1 semana), criptografia/TLS
+5. **Enriquecer** `.github/instructions/api-standards.md` — OpenAPI 3.0+ obrigatório, códigos HTTP padronizados, estrutura de erro padrão (code/message/details/traceId), versionamento por path, rate limiting, paginação
+6. **Enriquecer** `.github/instructions/branching-pr-policy.md` — Naming convention (feature/, bugfix/, hotfix/), template de PR, quality gates para merge
+7. **Criar** `.github/instructions/code-review-standards.md` — Checklist por dimensão (design, segurança, testes, performance), severidade de comentários (blocking/suggestion/nit), SLA de review (4h normal, 1h hotfix)
+8. **Criar** `.github/instructions/documentation-standards.md` — Padrão README (seções obrigatórias), ADR obrigatório, runbook obrigatório, changelog semântico, OpenAPI como doc viva
+9. **Enriquecer** `.github/instructions/observability.md` — SLO/SLI obrigatórios, log JSON com campos obrigatórios, métricas RED, alertas com runbook reference
 
 ---
 
@@ -32,8 +32,8 @@ O repositório está hoje ~35% completo: tem boa estrutura organizacional mas os
 12. **Definir novo padrão de SKILL.md** — Frontmatter expandido (name, description, category, severity, appliesTo, version), instruções detalhadas (5-10 passos específicos), checklist mínimo 5 items, exemplos concretos (bom vs ruim), referências a standards, escalation criteria
 13. **Enriquecer 30 skills existentes** seguindo o novo padrão — todos os 6 de build, 5 de design, 4 de discovery, 5 de release-ops, 5 de security, 5 de test
 14. **Criar 6 skills novos** para cobrir gaps:
-    - `.github/skills/nodejs-service-standards/SKILL.md`
-    - `.github/skills/python-service-standards/SKILL.md`
+    - `.github/skills/nodejs-service-.github/instructions/SKILL.md`
+    - `.github/skills/python-service-.github/instructions/SKILL.md`
     - `.github/skills/docker-best-practices/SKILL.md`
     - `.github/skills/openapi-design/SKILL.md`
     - `.github/skills/fortify-remediation/SKILL.md`

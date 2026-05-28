@@ -110,6 +110,6 @@ void testCustomer() {
 
 # Referências
 
-- `standards/testing-strategy.md`
+- `.github/instructions/testing-strategy.md`
 - `.github/instructions/pci-data-handling.instructions.md`
 - `.github/instructions/testing.instructions.md`

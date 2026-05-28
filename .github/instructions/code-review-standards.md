@@ -19,7 +19,7 @@ Cada PR deve ser revisada nas seguintes dimensões:
 
 - **Reviewer**: check superficial — identificar flags óbvios (secrets, SQL injection, logs de dados sensíveis)
 - **Security agent**: análise profunda — OWASP, auth/authz, criptografia, dependências
-- Referência: `standards/secure-coding.md`
+- Referência: `.github/instructions/secure-coding.md`
 - Quando escalar para security agent: qualquer flag de PCI, auth, dados sensíveis ou dependência nova
 
 ### 3. Testes
@@ -28,7 +28,7 @@ Cada PR deve ser revisada nas seguintes dimensões:
 - Testes cobrem cenários positivos, negativos e edge cases?
 - Coverage delta ≥ 90%?
 - Testes são determinísticos e rápidos?
-- Referência: `standards/testing-strategy.md`
+- Referência: `.github/instructions/testing-strategy.md`
 
 ### 4. Performance
 
@@ -129,7 +129,7 @@ Cada comentário de review deve ser classificado:
 
 ## Referências
 
-- `standards/quality-gates.md` — gates de merge
-- `standards/branching-pr-policy.md` — regras de PR e aprovações
-- `standards/guardrails.md` — GR-QUA-04 (code review obrigatório)
+- `.github/instructions/quality-gates.md` — gates de merge
+- `.github/instructions/branching-pr-policy.md` — regras de PR e aprovações
+- `.github/instructions/guardrails.md` — GR-QUA-04 (code review obrigatório)
 - `.github/instructions/code-review.instructions.md` — instruções para agentes AI em review

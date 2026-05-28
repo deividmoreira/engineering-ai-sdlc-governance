@@ -94,7 +94,7 @@ Toda alteração exige revisão humana via Pull Request.
 Para contornar pontualmente (use com responsabilidade):
    SKIP_INSTRUCTIONS_GUARD=true <seu comando>
 
-Referência: standards/guardrails.md
+Referência: .github/instructions/guardrails.md
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 EOF
 

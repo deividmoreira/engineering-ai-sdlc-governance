@@ -20,8 +20,8 @@ Garantir que design tokens sigam a convenção de nomenclatura corporativa, mant
 
 # Instruções
 
-1. **Validar nomenclatura** — verificar que o token segue o formato `{categoria}-{propriedade}-{variante}-{estado}` conforme `standards/design-system-standards.md`
-2. **Verificar duplicação** — buscar tokens existentes que já cobrem a necessidade. Consultar paleta em `standards/design-system-standards.md`
+1. **Validar nomenclatura** — verificar que o token segue o formato `{categoria}-{propriedade}-{variante}-{estado}` conforme `.github/instructions/design-system-standards.md`
+2. **Verificar duplicação** — buscar tokens existentes que já cobrem a necessidade. Consultar paleta em `.github/instructions/design-system-standards.md`
 3. **Validar camada** — confirmar que o token está na camada correta:
    - Base tokens: valores agnósticos de marca (cinza, espaçamento, border-radius)
    - Brand tokens: valores específicos da marca (cor primária, accent)
@@ -86,6 +86,6 @@ Problemas:
 
 # Referências
 
-- `standards/design-system-standards.md` — catálogo de tokens, convenções
-- `standards/accessibility-standards.md` — requisitos de contraste WCAG
+- `.github/instructions/design-system-standards.md` — catálogo de tokens, convenções
+- `.github/instructions/accessibility-standards.md` — requisitos de contraste WCAG
 - `.github/instructions/design-tokens.instructions.md` — guia de consumo

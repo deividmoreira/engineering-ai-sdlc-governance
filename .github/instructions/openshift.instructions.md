@@ -58,6 +58,6 @@ Padronizar decisões e respostas do agente para deploy e operação de serviços
 - Trace ID propagado via headers (OpenTelemetry)
 
 ## Standards aplicáveis
-- `standards/observability.md` — padrões de observabilidade e health checks
-- `standards/secure-coding.md` — segurança de containers
-- `standards/guardrails.md` — GR-OPS-02 (observabilidade obrigatória)
+- `.github/instructions/observability.md` — padrões de observabilidade e health checks
+- `.github/instructions/secure-coding.md` — segurança de containers
+- `.github/instructions/guardrails.md` — GR-OPS-02 (observabilidade obrigatória)

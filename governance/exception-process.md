@@ -131,7 +131,7 @@ Se uma exceção expira e o guardrail ainda não é atendido:
 
 ## Referências
 
-- `standards/guardrails.md` — lista completa de guardrails
-- `standards/quality-gates.md` — quality gates numéricos
+- `.github/instructions/guardrails.md` — lista completa de guardrails
+- `.github/instructions/quality-gates.md` — quality gates numéricos
 - `governance/security-approval.md` — aprovações de segurança
 - `governance/adoption-metrics.md` — métrica de exceções ativas

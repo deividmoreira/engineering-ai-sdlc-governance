@@ -81,5 +81,5 @@ Projetar integrações assíncronas baseadas em eventos com padrões consistente
 # Referências
 
 - `.github/instructions/aws.instructions.md` (SQS, SNS, Kinesis)
-- `standards/observability.md`
-- `standards/api-standards.md`
+- `.github/instructions/observability.md`
+- `.github/instructions/api-standards.md`

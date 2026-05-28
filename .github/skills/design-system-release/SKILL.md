@@ -123,6 +123,6 @@ v2.0.0 — "Major update with breaking changes. See CHANGELOG."
 
 # Referências
 
-- `standards/design-system-standards.md` — semver, versioning, deprecação
+- `.github/instructions/design-system-standards.md` — semver, versioning, deprecação
 - `governance/skill-lifecycle.md` — ciclo de vida de assets
-- `standards/documentation-standards.md` — padrões de changelog e documentação
+- `.github/instructions/documentation-standards.md` — padrões de changelog e documentação

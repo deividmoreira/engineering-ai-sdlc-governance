@@ -56,7 +56,7 @@ cat << 'EOF'
   Node.js → opossum + axios-retry
   Python  → tenacity + pybreaker
 
-Referência: standards/observability.md | Skill: .github/skills/resilience-pattern-checker/
+Referência: .github/instructions/observability.md | Skill: .github/skills/resilience-pattern-checker/
 EOF
 
 exit 0

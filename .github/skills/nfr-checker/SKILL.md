@@ -83,5 +83,5 @@ Identificar e validar requisitos não-funcionais (NFRs) mínimos para cada funci
 # Referências
 
 - `.github/skills/nfr-checker/nfr-catalog.md`
-- `standards/quality-gates.md`
-- `standards/observability.md`
+- `.github/instructions/quality-gates.md`
+- `.github/instructions/observability.md`

@@ -3,7 +3,7 @@
 ## Meta obrigatória
 
 - **Zero vulnerabilidades Fortify de severidade crítica, alta e média** em código promovido a produção
-- Referência: `standards/quality-gates.md` e `standards/guardrails.md` (GR-SEC-02)
+- Referência: `.github/instructions/quality-gates.md` e `.github/instructions/guardrails.md` (GR-SEC-02)
 
 ## SLAs de remediação
 
@@ -110,8 +110,8 @@
 
 ## Referências
 
-- `standards/quality-gates.md` — metas e SLAs
-- `standards/guardrails.md` — guardrails de segurança (GR-SEC-01 a GR-SEC-05)
+- `.github/instructions/quality-gates.md` — metas e SLAs
+- `.github/instructions/guardrails.md` — guardrails de segurança (GR-SEC-01 a GR-SEC-05)
 - `.github/skills/security/` — skills de revisão de segurança
 - `.github/skills/fortify-remediation/SKILL.md` — remediação de findings Fortify
 - `.github/instructions/fortify.instructions.md` — instruções para interpretação de findings

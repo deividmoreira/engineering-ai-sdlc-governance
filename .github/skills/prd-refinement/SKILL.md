@@ -87,4 +87,4 @@ Precisamos melhorar a segurança do PIX. Façam algo com limites.
 
 - `.github/skills/prd-refinement/examples.md`
 - `.github/skills/prd-refinement/templates/prd-template.md`
-- `standards/documentation-standards.md`
+- `.github/instructions/documentation-standards.md`

@@ -21,7 +21,7 @@ Padronizar decisões e respostas do agente ao revisar código, garantindo feedba
 
 ### Quando marcar como BLOCKING
 - Vulnerabilidade de segurança (injection, auth bypass, data exposure)
-- Violação de guardrail documentado (`standards/guardrails.md`)
+- Violação de guardrail documentado (`.github/instructions/guardrails.md`)
 - Bug evidente (null pointer, race condition, resource leak)
 - Ausência de testes para lógica de negócio crítica
 - Breaking change não documentado em API
@@ -40,7 +40,7 @@ Padronizar decisões e respostas do agente ao revisar código, garantindo feedba
 ### Segurança — boundary com security agent
 - Reviewer faz check superficial: secrets óbvios, SQL concatenado, dados sensíveis em log
 - Para análise profunda: recomendar invocação do security agent
-- Referência: `standards/code-review-standards.md` seção "Boundary entre reviewer e security agent"
+- Referência: `.github/instructions/code-review-standards.md` seção "Boundary entre reviewer e security agent"
 
 ### Formato de feedback
 ```
@@ -67,7 +67,7 @@ Referência: [link para standard, se aplicável]
 6. Sem violação de guardrails
 
 ## Standards aplicáveis
-- `standards/code-review-standards.md` — padrão completo de code review
-- `standards/guardrails.md` — regras invioláveis
-- `standards/quality-gates.md` — metas numéricas
-- `standards/branching-pr-policy.md` — regras de PR e aprovações
+- `.github/instructions/code-review-standards.md` — padrão completo de code review
+- `.github/instructions/guardrails.md` — regras invioláveis
+- `.github/instructions/quality-gates.md` — metas numéricas
+- `.github/instructions/branching-pr-policy.md` — regras de PR e aprovações

@@ -68,6 +68,6 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 - Tag com hash do commit para rastreabilidade: `servico:1.2.3-abc1234`
 
 ## Standards aplicáveis
-- `standards/secure-coding.md` — segurança de containers
-- `standards/guardrails.md` — GR-SEC-01 (sem secrets hardcoded)
+- `.github/instructions/secure-coding.md` — segurança de containers
+- `.github/instructions/guardrails.md` — GR-SEC-01 (sem secrets hardcoded)
 - `.github/instructions/openshift.instructions.md` — deploy em OpenShift

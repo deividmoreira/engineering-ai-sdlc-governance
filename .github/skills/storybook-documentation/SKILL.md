@@ -114,5 +114,5 @@ export const Default = () => <StatusChip status="active" />;
 # Referências
 
 - `.github/instructions/storybook.instructions.md` — guia detalhado de Storybook
-- `standards/design-system-standards.md` — requisitos de Storybook
-- `standards/accessibility-standards.md` — keyboard patterns por componente
+- `.github/instructions/design-system-standards.md` — requisitos de Storybook
+- `.github/instructions/accessibility-standards.md` — keyboard patterns por componente

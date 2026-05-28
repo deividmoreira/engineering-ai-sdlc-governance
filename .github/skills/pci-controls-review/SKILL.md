@@ -89,5 +89,5 @@ log.info("Cartão: {}", request.getCardNumber()); // PAN no log!
 # Referências
 
 - `.github/instructions/pci-data-handling.instructions.md`
-- `standards/secure-coding.md`
-- `standards/guardrails.md`
+- `.github/instructions/secure-coding.md`
+- `.github/instructions/guardrails.md`

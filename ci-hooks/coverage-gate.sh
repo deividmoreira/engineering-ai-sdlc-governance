@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # coverage-gate.sh — Verifica se cobertura de testes atinge meta de 90%
 # Momento: merge-gate (CI job após testes)
-# Referência: standards/quality-gates.md, standards/guardrails.md (GR-QUA-01)
+# Referência: .github/instructions/quality-gates.md, .github/instructions/guardrails.md (GR-QUA-01)
 # ============================================================================
 
 THRESHOLD=${COVERAGE_THRESHOLD:-90}

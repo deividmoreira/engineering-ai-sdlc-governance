@@ -191,8 +191,8 @@ Adicionar ao processo de sprint:
 
 ## Referências
 
-- `standards/quality-gates.md` — metas numéricas de qualidade
-- `standards/guardrails.md` — GR-QUA-01 a GR-QUA-05
+- `.github/instructions/quality-gates.md` — metas numéricas de qualidade
+- `.github/instructions/guardrails.md` — GR-QUA-01 a GR-QUA-05
 - `governance/metrics-framework.md` — métricas de engenharia
 - `governance/adoption-metrics.md` — métricas de impacto
 - `.github/skills/dependency-risk-review/` — CVEs em dependências

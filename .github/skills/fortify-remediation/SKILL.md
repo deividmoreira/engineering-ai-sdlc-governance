@@ -22,7 +22,7 @@ Guiar a remediação de findings Fortify garantindo correções eficazes, docume
 1. Classifique cada finding por severidade e categoria (SAST vs SCA)
 2. Priorize pela severidade: crítica primeiro, depois alta, depois média
 3. Para cada finding, identifique a causa raiz (não apenas o sintoma)
-4. Aplique a correção seguindo as práticas de `standards/secure-coding.md`
+4. Aplique a correção seguindo as práticas de `.github/instructions/secure-coding.md`
 5. Adicione testes que validem a correção (teste de regressão)
 6. Para falsos positivos: documente justificativa técnica
 7. Submeta supressões de falso positivo para aprovação DevSecOps
@@ -72,7 +72,7 @@ public List<User> findByName(String name) { ... }
 # Referências
 
 - `.github/instructions/fortify.instructions.md` — guia completo de interpretação
-- `standards/secure-coding.md` — OWASP Top 10 e práticas
-- `standards/quality-gates.md` — SLAs e metas Fortify
-- `standards/guardrails.md` — GR-SEC-02
+- `.github/instructions/secure-coding.md` — OWASP Top 10 e práticas
+- `.github/instructions/quality-gates.md` — SLAs e metas Fortify
+- `.github/instructions/guardrails.md` — GR-SEC-02
 - `governance/exception-process.md` — processo de exceção

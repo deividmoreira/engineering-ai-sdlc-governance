@@ -80,6 +80,6 @@ Vamos subir para produção, já testamos em dev.
 
 # Referências
 
-- `standards/quality-gates.md`
-- `standards/testing-strategy.md`
+- `.github/instructions/quality-gates.md`
+- `.github/instructions/testing-strategy.md`
 - `ci-hooks/release-readiness-check.sh`

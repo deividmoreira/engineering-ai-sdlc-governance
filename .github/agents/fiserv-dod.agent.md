@@ -107,9 +107,9 @@ Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas)
 
 ## Referências de standards
 
-- `standards/quality-gates.md` — metas numéricas (cobertura, mutation score)
-- `standards/guardrails.md` — regras invioláveis (GR-SEC-01..07, GR-OPS-01..06, GR-AI-01..04)
-- `standards/code-review-standards.md` — padrão de revisão
+- `.github/instructions/quality-gates.md` — metas numéricas (cobertura, mutation score)
+- `.github/instructions/guardrails.md` — regras invioláveis (GR-SEC-01..07, GR-OPS-01..06, GR-AI-01..04)
+- `.github/instructions/code-review-standards.md` — padrão de revisão
 - `governance/operating-model.md` — responsabilidades por stack
 
 ## Formato do Relatório DoD

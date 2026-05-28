@@ -73,7 +73,7 @@ Padronizar decisões e respostas do agente para aplicações Python 3.11+.
 - `opentelemetry-api` + `opentelemetry-sdk` com Dynatrace OTLP exporter para distributed tracing
 - Sanitizar input antes de logar — remover `\n`, `\r` e caracteres de controle (CWE-117)
 - Tamanho máximo por evento: 10 KB
-- Referência completa: `standards/observability.md` seções Splunk, Dynatrace e Correlação
+- Referência completa: `.github/instructions/observability.md` seções Splunk, Dynatrace e Correlação
 
 ### Performance
 - Profiling antes de otimizar — não otimizar prematuramente
@@ -89,8 +89,8 @@ Padronizar decisões e respostas do agente para aplicações Python 3.11+.
 - Atualizar dependências com CVEs dentro do SLA
 
 ## Standards aplicáveis
-- `standards/api-standards.md` — padrões de API REST e OpenAPI
-- `standards/secure-coding.md` — práticas de segurança
-- `standards/testing-strategy.md` — estratégia de testes (pytest, coverage.py)
-- `standards/observability.md` — logging e métricas
-- `standards/quality-gates.md` — metas de qualidade
+- `.github/instructions/api-standards.md` — padrões de API REST e OpenAPI
+- `.github/instructions/secure-coding.md` — práticas de segurança
+- `.github/instructions/testing-strategy.md` — estratégia de testes (pytest, coverage.py)
+- `.github/instructions/observability.md` — logging e métricas
+- `.github/instructions/quality-gates.md` — metas de qualidade

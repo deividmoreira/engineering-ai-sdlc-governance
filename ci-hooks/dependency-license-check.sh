@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dependency-license-check.sh — Verifica licenças de dependências contra política corporativa
 # Enforcement: CI pipeline (alerta — algumas licenças requerem aprovação jurídica)
-# Referência: standards/supply-chain-security.md, standards/guardrails.md GR-SEC-07
+# Referência: .github/instructions/supply-chain-security.md, .github/instructions/guardrails.md GR-SEC-07
 
 set -euo pipefail
 
@@ -170,7 +170,7 @@ except Exception as e:
 else
   echo ""
   echo -e "${YELLOW}⚠️  SBOM não encontrado — análise de licenças limitada${NC}"
-  echo "   Gere SBOM primeiro: ver standards/supply-chain-security.md"
+  echo "   Gere SBOM primeiro: ver .github/instructions/supply-chain-security.md"
   WARNINGS=$((WARNINGS + 1))
 fi
 
@@ -188,9 +188,9 @@ if [ "$VIOLATIONS" -gt 0 ]; then
   echo "🛠️  Ações necessárias:"
   echo "   1. Remover ou substituir dependências com licenças proibidas"
   echo "   2. Para licenças LGPL/MPL/EPL: abrir processo de aprovação jurídica"
-  echo "   3. Consultar: standards/supply-chain-security.md#licenças-permitidas-e-proibidas"
+  echo "   3. Consultar: .github/instructions/supply-chain-security.md#licenças-permitidas-e-proibidas"
   echo ""
-  echo "📖 Ref: standards/guardrails.md GR-SEC-07"
+  echo "📖 Ref: .github/instructions/guardrails.md GR-SEC-07"
   exit 1
 elif [ "$WARNINGS" -gt 0 ]; then
   echo -e "${YELLOW}⚠️  $WARNINGS licença(s) requerem revisão jurídica — não bloqueante${NC}"

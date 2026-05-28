@@ -88,5 +88,5 @@ Vamos usar PostgreSQL.
 
 # Referências
 
-- `standards/documentation-standards.md`
-- `standards/engineering-principles.md`
+- `.github/instructions/documentation-standards.md`
+- `.github/instructions/engineering-principles.md`

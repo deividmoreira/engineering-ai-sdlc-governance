@@ -97,5 +97,5 @@ O serviço caiu e fizemos rollback. Não deve acontecer novamente.
 
 # Referências
 
-- `standards/observability.md`
-- `standards/quality-gates.md`
+- `.github/instructions/observability.md`
+- `.github/instructions/quality-gates.md`

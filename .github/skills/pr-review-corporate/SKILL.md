@@ -93,6 +93,6 @@ em vez de `calc()`.
 
 # Referências
 
-- `standards/code-review-standards.md`
-- `standards/branching-pr-policy.md`
+- `.github/instructions/code-review-standards.md`
+- `.github/instructions/branching-pr-policy.md`
 - `.github/instructions/code-review.instructions.md`

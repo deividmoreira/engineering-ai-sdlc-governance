@@ -78,6 +78,6 @@ public PaymentResponse processPayment(PaymentRequest request) {
 
 # Referências
 
-- `standards/observability.md`
-- `standards/guardrails.md`
-- `standards/engineering-principles.md`
+- `.github/instructions/observability.md`
+- `.github/instructions/guardrails.md`
+- `.github/instructions/engineering-principles.md`

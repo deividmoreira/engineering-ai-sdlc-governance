@@ -154,8 +154,8 @@ build → lint → test → coverage-gate → fortify-gate → sonar-gate → re
 
 ## Referências
 
-- `standards/testing-strategy.md` — estratégia detalhada de testes
-- `standards/secure-coding.md` — práticas de codificação segura
-- `standards/api-standards.md` — padrões de API e OpenAPI
-- `standards/code-review-standards.md` — padrão de code review
+- `.github/instructions/testing-strategy.md` — estratégia detalhada de testes
+- `.github/instructions/secure-coding.md` — práticas de codificação segura
+- `.github/instructions/api-standards.md` — padrões de API e OpenAPI
+- `.github/instructions/code-review-standards.md` — padrão de code review
 - `governance/exception-process.md` — processo de exceção

@@ -14,7 +14,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill para adicionar geração de SBOM a um projeto, integrar verificação de supply chain ao pipeline CI, ou remediar a ausência de SBOM detectada pelo hook `sbom-check.sh`. Referência: `standards/supply-chain-security.md`, `standards/guardrails.md` GR-SEC-06.
+Use esta skill para adicionar geração de SBOM a um projeto, integrar verificação de supply chain ao pipeline CI, ou remediar a ausência de SBOM detectada pelo hook `sbom-check.sh`. Referência: `.github/instructions/supply-chain-security.md`, `.github/instructions/guardrails.md` GR-SEC-06.
 
 ---
 
@@ -247,8 +247,8 @@ curl -u "$NEXUS_USER:$NEXUS_PASSWORD" \
 
 ## Referências
 
-- `standards/supply-chain-security.md` — política completa
-- `standards/guardrails.md` — GR-SEC-05, GR-SEC-06, GR-SEC-07
+- `.github/instructions/supply-chain-security.md` — política completa
+- `.github/instructions/guardrails.md` — GR-SEC-05, GR-SEC-06, GR-SEC-07
 - `ci-hooks/sbom-check.sh` — enforcement automático
 - `ci-hooks/dependency-license-check.sh` — verificação de licenças
 - CycloneDX Maven Plugin: <https://cyclonedx.github.io/cyclonedx-maven-plugin>

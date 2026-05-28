@@ -2,7 +2,7 @@
 
 ## Meta obrigatória
 
-- **Cobertura total ≥ 90%** — Gate bloqueante em CI/CD (referência: `standards/quality-gates.md`)
+- **Cobertura total ≥ 90%** — Gate bloqueante em CI/CD (referência: `.github/instructions/quality-gates.md`)
 - **Delta coverage ≥ 90%** — Código novo ou alterado deve ter cobertura mínima de 90%
 
 ## Pirâmide de testes — enforcement rígido
@@ -81,7 +81,7 @@ Exceções devem ser configuradas explicitamente no `sonar-project.properties` o
 
 ## Referências
 
-- `standards/quality-gates.md` — metas numéricas e gates de CI
-- `standards/guardrails.md` — GR-QUA-01 (cobertura) e GR-QUA-02 (testes obrigatórios)
+- `.github/instructions/quality-gates.md` — metas numéricas e gates de CI
+- `.github/instructions/guardrails.md` — GR-QUA-01 (cobertura) e GR-QUA-02 (testes obrigatórios)
 - `.github/skills/unit-test-generator/SKILL.md` — geração de testes unitários
 - `.github/skills/coverage-enforcement/SKILL.md` — enforcement de cobertura

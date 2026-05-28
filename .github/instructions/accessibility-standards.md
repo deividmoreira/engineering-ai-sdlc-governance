@@ -18,7 +18,7 @@ Requisitos obrigatórios de acessibilidade baseados no **WCAG 2.1 nível AA**. T
 | Ícones informativos | ≥ 3:1 | 1.4.11 AA |
 | Texto decorativo | Sem requisito | — |
 
-- Validar contra a paleta FIDS (`standards/design-system-standards.md`)
+- Validar contra a paleta FIDS (`.github/instructions/design-system-standards.md`)
 - Usar ferramentas automatizadas: axe-core, Colour Contrast Analyser
 - Nunca depender apenas de cor para transmitir informação (usar ícone + texto + cor)
 
@@ -227,6 +227,6 @@ Ao criar ou revisar um componente do design system, verificar:
 
 - [WCAG 2.1 (W3C)](https://www.w3.org/TR/WCAG21/)
 - [WAI-ARIA Authoring Practices (APG)](https://www.w3.org/WAI/ARIA/apg/)
-- `standards/design-system-standards.md` — tokens de foco, contraste, cores
-- `standards/frontend-standards.md` — quality gates
+- `.github/instructions/design-system-standards.md` — tokens de foco, contraste, cores
+- `.github/instructions/frontend-standards.md` — quality gates
 - `.github/instructions/accessibility.instructions.md` — guia de implementação

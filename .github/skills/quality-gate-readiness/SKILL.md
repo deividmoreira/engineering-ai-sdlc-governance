@@ -85,6 +85,6 @@ Cobertura: não verificada
 
 # Referências
 
-- `standards/quality-gates.md`
-- `standards/testing-strategy.md`
+- `.github/instructions/quality-gates.md`
+- `.github/instructions/testing-strategy.md`
 - `.github/instructions/testing.instructions.md`

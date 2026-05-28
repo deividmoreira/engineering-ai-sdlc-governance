@@ -110,6 +110,6 @@ console.log('User data:', { cpf: user.cpf, cardNumber: user.card });
 
 # Referências
 
-- `standards/secure-coding.md` — OWASP Top 10, criptografia, SLAs
-- `standards/guardrails.md` — GR-SEC (secrets, Fortify, dados sensíveis)
+- `.github/instructions/secure-coding.md` — OWASP Top 10, criptografia, SLAs
+- `.github/instructions/guardrails.md` — GR-SEC (secrets, Fortify, dados sensíveis)
 - `.github/instructions/fortify.instructions.md` — remediação SAST/SCA

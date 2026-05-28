@@ -11,7 +11,7 @@ Padronizar decisões e respostas do agente para interpretação e remediação d
 ### Meta obrigatória
 - Zero findings de severidade crítica, alta e média em código promovido a produção
 - Gate bloqueante no pipeline CI/CD
-- Referência: `standards/quality-gates.md` e `standards/guardrails.md` (GR-SEC-02)
+- Referência: `.github/instructions/quality-gates.md` e `.github/instructions/guardrails.md` (GR-SEC-02)
 
 ### SLAs de remediação
 | Severidade | SLA | Ação |
@@ -81,9 +81,9 @@ Padronizar decisões e respostas do agente para interpretação e remediação d
 - Resultados integrados com SonarQube quando possível
 
 ## Standards aplicáveis
-- `standards/secure-coding.md` — OWASP Top 10 e práticas de segurança
-- `standards/quality-gates.md` — metas e SLAs Fortify
-- `standards/guardrails.md` — GR-SEC-02 (zero vulns C/H/M)
+- `.github/instructions/secure-coding.md` — OWASP Top 10 e práticas de segurança
+- `.github/instructions/quality-gates.md` — metas e SLAs Fortify
+- `.github/instructions/guardrails.md` — GR-SEC-02 (zero vulns C/H/M)
 - `governance/security-approval.md` — aprovações de segurança
 - `governance/exception-process.md` — processo de exceção
 - `.github/skills/fortify-remediation/SKILL.md` — skill de remediação

@@ -83,5 +83,5 @@ public class PaymentResource {
 
 - `.github/instructions/quarkus.instructions.md`
 - `.github/instructions/java.instructions.md`
-- `standards/api-standards.md`
-- `standards/testing-strategy.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/testing-strategy.md`

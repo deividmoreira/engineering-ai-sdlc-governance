@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # lint-check.sh — Executa verificação de lint por stack detectada
 # Momento: pre-PR / merge-gate (CI job)
-# Referência: standards/quality-gates.md
+# Referência: .github/instructions/quality-gates.md
 # ============================================================================
 
 echo "[hook] Executando verificação de lint"

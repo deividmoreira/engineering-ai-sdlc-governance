@@ -94,5 +94,5 @@ spec:
 # Referências
 
 - `.github/instructions/openshift.instructions.md`
-- `standards/observability.md`
-- `standards/guardrails.md` — GR-OPS-02
+- `.github/instructions/observability.md`
+- `.github/instructions/guardrails.md` — GR-OPS-02

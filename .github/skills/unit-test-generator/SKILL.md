@@ -139,6 +139,6 @@ void testAll() {
 
 # Referências
 
-- `standards/testing-strategy.md`
+- `.github/instructions/testing-strategy.md`
 - `.github/instructions/testing.instructions.md`
-- `standards/quality-gates.md`
+- `.github/instructions/quality-gates.md`

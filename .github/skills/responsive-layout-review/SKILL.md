@@ -81,6 +81,6 @@ Garantir que layouts responsivos sigam a abordagem mobile-first, respeitem os br
 
 # Referências
 
-- `standards/design-system-standards.md` — breakpoints, espaçamento
-- `standards/frontend-standards.md` — responsive design rules
-- `standards/accessibility-standards.md` — touch targets, zoom
+- `.github/instructions/design-system-standards.md` — breakpoints, espaçamento
+- `.github/instructions/frontend-standards.md` — responsive design rules
+- `.github/instructions/accessibility-standards.md` — touch targets, zoom

@@ -63,8 +63,8 @@ Padronizar decisões e respostas do agente para tratamento de dados regulados PC
 - Referência: `governance/security-approval.md`
 
 ## Standards aplicáveis
-- `standards/secure-coding.md` — criptografia e segurança
-- `standards/guardrails.md` — GR-SEC-01, GR-SEC-02, GR-SEC-03
-- `standards/observability.md` — logging seguro
-- `standards/quality-gates.md` — Fortify gates
+- `.github/instructions/secure-coding.md` — criptografia e segurança
+- `.github/instructions/guardrails.md` — GR-SEC-01, GR-SEC-02, GR-SEC-03
+- `.github/instructions/observability.md` — logging seguro
+- `.github/instructions/quality-gates.md` — Fortify gates
 - `.github/skills/pci-controls-review/SKILL.md` — review de controles PCI

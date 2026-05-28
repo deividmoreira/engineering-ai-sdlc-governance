@@ -58,7 +58,7 @@ Padronizar decisões e respostas do agente para aplicações Quarkus 3.x com Jav
 - RESTEasy reactive filter para injetar `dt.trace_id` no MDC a partir do contexto OpenTelemetry/OneAgent
 - Micrometer Dynatrace registry para métricas nativas
 - Entity tagging via `DT_CUSTOM_PROP` e `DT_TAGS` environment variables
-- Referência completa: `standards/observability.md` seções Splunk, Dynatrace e Correlação
+- Referência completa: `.github/instructions/observability.md` seções Splunk, Dynatrace e Correlação
 
 ### Segurança
 - SmallRye JWT para autenticação via Bearer token
@@ -69,7 +69,7 @@ Padronizar decisões e respostas do agente para aplicações Quarkus 3.x com Jav
 ### Testes
 - `@QuarkusTest` para testes de integração (startup da aplicação)
 - Testes unitários puros (sem `@QuarkusTest`) para lógica de negócio
-- Cobertura ≥ 90% (ref: `standards/quality-gates.md`)
+- Cobertura ≥ 90% (ref: `.github/instructions/quality-gates.md`)
 - RestAssured para testes de endpoints
 
 ### Extensions
@@ -78,9 +78,9 @@ Padronizar decisões e respostas do agente para aplicações Quarkus 3.x com Jav
 - Documentar extensions não-padrão com justificativa
 
 ## Standards aplicáveis
-- `standards/api-standards.md` — padrões de API REST e OpenAPI
-- `standards/secure-coding.md` — práticas de segurança
-- `standards/testing-strategy.md` — estratégia de testes
-- `standards/observability.md` — logging, métricas e health checks
-- `standards/quality-gates.md` — metas de qualidade
+- `.github/instructions/api-standards.md` — padrões de API REST e OpenAPI
+- `.github/instructions/secure-coding.md` — práticas de segurança
+- `.github/instructions/testing-strategy.md` — estratégia de testes
+- `.github/instructions/observability.md` — logging, métricas e health checks
+- `.github/instructions/quality-gates.md` — metas de qualidade
 - `.github/instructions/java.instructions.md` — padrões Java base

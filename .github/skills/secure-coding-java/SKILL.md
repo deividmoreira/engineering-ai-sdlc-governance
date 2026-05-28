@@ -80,7 +80,7 @@ log.info("Pagamento com cartão={} valor={}", cardNumber, amount);  // PCI viola
 
 # Referências
 
-- `standards/secure-coding.md` — OWASP Top 10 completo
-- `standards/guardrails.md` — GR-SEC-01 a GR-SEC-05
+- `.github/instructions/secure-coding.md` — OWASP Top 10 completo
+- `.github/instructions/guardrails.md` — GR-SEC-01 a GR-SEC-05
 - `.github/instructions/fortify.instructions.md` — remediação Fortify
 - `.github/instructions/java.instructions.md` — padrões Java

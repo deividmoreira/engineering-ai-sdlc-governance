@@ -93,7 +93,7 @@ paths:
 
 # Referências
 
-- `standards/api-standards.md` — padrões completos de API
-- `standards/guardrails.md` — GR-OPS-01
+- `.github/instructions/api-standards.md` — padrões completos de API
+- `.github/instructions/guardrails.md` — GR-OPS-01
 - `.github/instructions/openapi.instructions.md`
 - `.github/skills/api-contract-review/SKILL.md`

@@ -16,7 +16,7 @@ Definir quando e como obter aprovação de DevSecOps para assets de governança 
 - Skills que instruem uso de infraestrutura ou pipelines críticos
 - Agents com escopo de segurança (security agent, qualquer agent que toque auth/authz)
 - Hooks que validam segurança (fortify-gate, validate-no-secrets)
-- Qualquer mudança em `standards/secure-coding.md` ou `standards/guardrails.md` (GR-SEC-*)
+- Qualquer mudança em `.github/instructions/secure-coding.md` ou `.github/instructions/guardrails.md` (GR-SEC-*)
 
 ### Recomendado (não-blocking, mas best practice)
 

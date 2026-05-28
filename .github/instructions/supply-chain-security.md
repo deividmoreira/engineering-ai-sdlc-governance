@@ -95,7 +95,7 @@ dependency-scan:
 | Medium | Alerta — não bloqueia | 30 dias |
 | Low | Informativo | Avaliar na sprint |
 
-Referência: `standards/guardrails.md` GR-SEC-05
+Referência: `.github/instructions/guardrails.md` GR-SEC-05
 
 ---
 
@@ -223,5 +223,5 @@ fi
 - CISA Software Supply Chain Security Guidance
 - SLSA (Supply-chain Levels for Software Artifacts): <https://slsa.dev>
 - CycloneDX Specification: <https://cyclonedx.org/specification>
-- `standards/guardrails.md` — GR-SEC-05, GR-SEC-06, GR-SEC-07
+- `.github/instructions/guardrails.md` — GR-SEC-05, GR-SEC-06, GR-SEC-07
 - `governance/exception-process.md` — processo de exceção para licenças

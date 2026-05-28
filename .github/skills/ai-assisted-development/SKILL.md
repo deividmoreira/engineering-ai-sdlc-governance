@@ -25,7 +25,7 @@ Garantir que o desenvolvimento assistido por IA seja feito de forma segura, audi
 Antes de abrir o Copilot inline ou o Chat, verificar:
 
 1. **Não há arquivo sensível aberto** — fechar arquivos `.env`, `*-secrets.*`, arquivos com PANs, logs de produção
-2. **Verificar nível de criticidade do contexto** (ver `standards/ai-usage-policy.md`):
+2. **Verificar nível de criticidade do contexto** (ver `.github/instructions/ai-usage-policy.md`):
    - L1 (padrão): livre uso com revisão normal
    - L2 (sensível): auth, infra, lógica financeira — usar checklist L2
    - L3 (crítico): PCI DSS in-scope — apenas assistência explicativa, não geração
@@ -46,7 +46,7 @@ Antes de abrir o Copilot inline ou o Chat, verificar:
 ```
 Contexto: [tecnologia + versão, ex: "Java 17 / Spring Boot 3.2"]
 Objetivo: [o que quer que o código faça]
-Restrições: [padrões a seguir, ex: "usar padrões de standards/springboot.instructions.md"]
+Restrições: [padrões a seguir, ex: "usar padrões de .github/instructions/springboot.instructions.md"]
 Dados: [usar apenas dados mockados/sintéticos]
 ```
 
@@ -112,7 +112,7 @@ Verificar:
 - [ ] Não há imports de bibliotecas não aprovadas
 - [ ] Não há hardcodes (secrets, hex colors, URLs)
 - [ ] Sem anti-padrões de segurança (SQL injection, log de PII)
-- [ ] Se L2: checklist L2 de `standards/ai-usage-policy.md` completo
+- [ ] Se L2: checklist L2 de `.github/instructions/ai-usage-policy.md` completo
 
 **Testes:**
 - [ ] Rodei e passei os testes
@@ -175,9 +175,9 @@ void shouldCreatePaymentWithCorrectStatus() {
 # Referências
 
 - `governance/ai-governance.md` — política completa de IA
-- `standards/ai-usage-policy.md` — regras técnicas por stack
-- `standards/guardrails.md` — GR-AI-01 a GR-AI-04
-- `standards/secure-coding.md` — práticas de codificação segura
+- `.github/instructions/ai-usage-policy.md` — regras técnicas por stack
+- `.github/instructions/guardrails.md` — GR-AI-01 a GR-AI-04
+- `.github/instructions/secure-coding.md` — práticas de codificação segura
 - `governance/metrics-framework.md` — métricas de AI usage
 - ThoughtWorks Radar Vol.33: "Complacency with AI-generated code"
 - DORA AI Capabilities Model 2025: "Clear + communicated AI stance"

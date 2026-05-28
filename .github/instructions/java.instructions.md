@@ -53,7 +53,7 @@ Padronizar decisões e respostas do agente para código Java. Versões suportada
 - Taxonomia de eventos: usar `event.category` (application|security|audit|performance) e `event.action` (ex: `payment.processed`)
 - Sanitizar input antes de logar — prevenir Log Forging (CWE-117): remover `\n`, `\r`, caracteres de controle
 - Tamanho máximo por evento: 10 KB (Splunk trunca eventos maiores)
-- Referência completa: `standards/observability.md` seções Splunk e Dynatrace
+- Referência completa: `.github/instructions/observability.md` seções Splunk e Dynatrace
 
 ### Performance
 - Use streams para coleções, mas evite streams aninhados complexos
@@ -62,7 +62,7 @@ Padronizar decisões e respostas do agente para código Java. Versões suportada
 - Use lazy initialization para objetos pesados
 
 ## Standards aplicáveis
-- `standards/secure-coding.md` — práticas de segurança
-- `standards/testing-strategy.md` — estratégia de testes (JUnit 5 + Mockito)
-- `standards/quality-gates.md` — metas de qualidade
-- `standards/observability.md` — padrões de logging e métricas
+- `.github/instructions/secure-coding.md` — práticas de segurança
+- `.github/instructions/testing-strategy.md` — estratégia de testes (JUnit 5 + Mockito)
+- `.github/instructions/quality-gates.md` — metas de qualidade
+- `.github/instructions/observability.md` — padrões de logging e métricas

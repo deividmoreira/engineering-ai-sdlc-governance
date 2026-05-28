@@ -93,6 +93,6 @@ paths:
 
 # Referências
 
-- `standards/api-standards.md`
+- `.github/instructions/api-standards.md`
 - `.github/instructions/openapi.instructions.md`
-- `standards/documentation-standards.md`
+- `.github/instructions/documentation-standards.md`

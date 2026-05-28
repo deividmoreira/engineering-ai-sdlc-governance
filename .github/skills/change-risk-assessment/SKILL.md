@@ -11,7 +11,7 @@ appliesTo:
 
 ## Quando aplicar esta skill
 
-Use esta skill antes de qualquer release para produção — especialmente deployments em horários de pico, mudanças em serviços críticos, ou quando o error budget está baixo. Complementa a skill `release-readiness`. Referência: `standards/slo-governance.md`, `standards/guardrails.md` GR-OPS-04.
+Use esta skill antes de qualquer release para produção — especialmente deployments em horários de pico, mudanças em serviços críticos, ou quando o error budget está baixo. Complementa a skill `release-readiness`. Referência: `.github/instructions/slo-governance.md`, `.github/instructions/guardrails.md` GR-OPS-04.
 
 ---
 
@@ -173,8 +173,8 @@ Quando o score é alto (> 40), aplicar mitigações:
 
 ## Referências
 
-- `standards/slo-governance.md` — Error Budget Policy
-- `standards/guardrails.md` — GR-OPS-04 (rollback plan)
+- `.github/instructions/slo-governance.md` — Error Budget Policy
+- `.github/instructions/guardrails.md` — GR-OPS-04 (rollback plan)
 - `.github/skills/release-readiness/` — verifica pré-requisitos de release
 - `.github/skills/rollback-checklist/` — execução do rollback
 - `governance/dora-baselines.md` — Change Failure Rate

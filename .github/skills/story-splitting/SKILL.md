@@ -85,4 +85,4 @@ Histórias resultantes:
 # Referências
 
 - `.github/skills/story-splitting/templates/story-template.md`
-- `standards/documentation-standards.md`
+- `.github/instructions/documentation-standards.md`

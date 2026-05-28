@@ -73,6 +73,6 @@ def create_payment():
 # Referências
 
 - `.github/instructions/python.instructions.md`
-- `standards/api-standards.md`
-- `standards/testing-strategy.md`
-- `standards/quality-gates.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/testing-strategy.md`
+- `.github/instructions/quality-gates.md`

@@ -36,7 +36,7 @@ stages:
 - Executar testes unitários e de integração em stages separadas
 - Publicar relatório JUnit XML como artifact (`junit: report.xml`)
 - Cobertura: publicar relatório e configurar regex para extração no GitLab
-- Gate de cobertura ≥ 90% (ref: `standards/quality-gates.md`)
+- Gate de cobertura ≥ 90% (ref: `.github/instructions/quality-gates.md`)
 
 ### Segurança — Fortify
 - Fortify SAST e SCA em toda PR e pipeline de release
@@ -69,6 +69,6 @@ stages:
 - Tags de runner específicas para jobs pesados (build nativo, Fortify)
 
 ## Standards aplicáveis
-- `standards/quality-gates.md` — gates por estágio do pipeline
-- `standards/guardrails.md` — regras de segurança e qualidade
-- `standards/testing-strategy.md` — estratégia de testes
+- `.github/instructions/quality-gates.md` — gates por estágio do pipeline
+- `.github/instructions/guardrails.md` — regras de segurança e qualidade
+- `.github/instructions/testing-strategy.md` — estratégia de testes

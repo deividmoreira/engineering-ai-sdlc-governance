@@ -88,6 +88,6 @@ Se der problema, fazemos rollback.
 
 # Referências
 
-- `standards/quality-gates.md`
-- `standards/observability.md`
+- `.github/instructions/quality-gates.md`
+- `.github/instructions/observability.md`
 - `.github/instructions/openshift.instructions.md`

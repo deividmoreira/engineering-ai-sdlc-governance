@@ -154,8 +154,8 @@ Métricas detalhadas em `governance/metrics-framework.md`.
 
 ## Referências
 
-- `standards/ai-usage-policy.md` — regras técnicas detalhadas por stack
-- `standards/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
+- `.github/instructions/ai-usage-policy.md` — regras técnicas detalhadas por stack
+- `.github/instructions/guardrails.md` — GR-AI-01 a GR-AI-04 (regras invioláveis)
 - `governance/metrics-framework.md` — métricas de uso de AI
 - `governance/exception-process.md` — processo para tools fora do catálogo
 - `.github/skills/ai-assisted-development/` — guia de desenvolvimento com AI

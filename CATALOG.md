@@ -23,23 +23,23 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 
 | Asset | Arquivo | Estado |
 |-------|---------|--------|
-| Corporate Agent Guidance | `standards/AGENTS.md` | Approved |
-| Engineering Principles | `standards/engineering-principles.md` | Approved |
-| Secure Coding | `standards/secure-coding.md` | Approved |
-| Observability | `standards/observability.md` | Approved |
-| API Standards | `standards/api-standards.md` | Approved |
-| Testing Strategy | `standards/testing-strategy.md` | Approved |
-| Branching & PR Policy | `standards/branching-pr-policy.md` | Approved |
-| Quality Gates | `standards/quality-gates.md` | Approved |
-| Guardrails | `standards/guardrails.md` | Approved |
-| Code Review Standards | `standards/code-review-standards.md` | Approved |
-| Documentation Standards | `standards/documentation-standards.md` | Approved |
-| Design System Standards | `standards/design-system-standards.md` | Approved |
-| Frontend Standards | `standards/frontend-standards.md` | Approved |
-| Accessibility Standards | `standards/accessibility-standards.md` | Approved |
-| AI Usage Policy | `standards/ai-usage-policy.md` | Approved |
-| SLO Governance | `standards/slo-governance.md` | Approved |
-| Supply Chain Security | `standards/supply-chain-security.md` | Approved |
+| Corporate Agent Guidance | `.github/instructions/AGENTS.md` | Approved |
+| Engineering Principles | `.github/instructions/engineering-principles.md` | Approved |
+| Secure Coding | `.github/instructions/secure-coding.md` | Approved |
+| Observability | `.github/instructions/observability.md` | Approved |
+| API Standards | `.github/instructions/api-standards.md` | Approved |
+| Testing Strategy | `.github/instructions/testing-strategy.md` | Approved |
+| Branching & PR Policy | `.github/instructions/branching-pr-policy.md` | Approved |
+| Quality Gates | `.github/instructions/quality-gates.md` | Approved |
+| Guardrails | `.github/instructions/guardrails.md` | Approved |
+| Code Review Standards | `.github/instructions/code-review-standards.md` | Approved |
+| Documentation Standards | `.github/instructions/documentation-standards.md` | Approved |
+| Design System Standards | `.github/instructions/design-system-standards.md` | Approved |
+| Frontend Standards | `.github/instructions/frontend-standards.md` | Approved |
+| Accessibility Standards | `.github/instructions/accessibility-standards.md` | Approved |
+| AI Usage Policy | `.github/instructions/ai-usage-policy.md` | Approved |
+| SLO Governance | `.github/instructions/slo-governance.md` | Approved |
+| Supply Chain Security | `.github/instructions/supply-chain-security.md` | Approved |
 
 ## Instructions
 
@@ -144,22 +144,22 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 
 | Skill | Diretório | Stack | Estado |
 |-------|-----------|-------|--------|
-| Java Spring Boot Standards | `.github/skills/java-spring-boot-standards/` | Java | Approved |
-| Quarkus Service Standards | `.github/skills/quarkus-service-standards/` | Java | Approved |
+| Java Spring Boot Standards | `.github/skills/java-spring-boot-.github/instructions/` | Java | Approved |
+| Quarkus Service Standards | `.github/skills/quarkus-service-.github/instructions/` | Java | Approved |
 | Secure Coding Java | `.github/skills/secure-coding-java/` | Java | Approved |
 | GitLab Pipeline Patterns | `.github/skills/gitlab-pipeline-patterns/` | CI/CD | Approved |
 | OpenShift Deployment Patterns | `.github/skills/openshift-deployment-patterns/` | Infra | Approved |
 | AWS Service Patterns | `.github/skills/aws-service-patterns/` | Infra | Approved |
-| Node.js Service Standards | `.github/skills/nodejs-service-standards/` | Node.js | Approved |
-| Python Service Standards | `.github/skills/python-service-standards/` | Python | Approved |
+| Node.js Service Standards | `.github/skills/nodejs-service-.github/instructions/` | Node.js | Approved |
+| Python Service Standards | `.github/skills/python-service-.github/instructions/` | Python | Approved |
 | Docker Best Practices | `.github/skills/docker-best-practices/` | Infra | Approved |
-| React Component Standards | `.github/skills/react-component-standards/` | Frontend | Approved |
-| Angular Component Standards | `.github/skills/angular-component-standards/` | Frontend | Approved |
-| Flutter Widget Standards | `.github/skills/flutter-widget-standards/` | Frontend | Approved |
+| React Component Standards | `.github/skills/react-component-.github/instructions/` | Frontend | Approved |
+| Angular Component Standards | `.github/skills/angular-component-.github/instructions/` | Frontend | Approved |
+| Flutter Widget Standards | `.github/skills/flutter-widget-.github/instructions/` | Frontend | Approved |
 | Storybook Documentation | `.github/skills/storybook-documentation/` | Frontend | Approved |
 | AI-Assisted Development | `.github/skills/ai-assisted-development/` | Multi-stack | Approved |
 | SBOM Generator | `.github/skills/sbom-generator/` | Multi-stack | Approved |
-| Structured Logging Standards | `.github/skills/structured-logging-standards/` | Multi-stack | Approved |
+| Structured Logging Standards | `.github/skills/structured-logging-.github/instructions/` | Multi-stack | Approved |
 
 ### Test
 

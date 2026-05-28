@@ -83,6 +83,6 @@ public class PaymentController {
 
 - `.github/instructions/springboot.instructions.md`
 - `.github/instructions/java.instructions.md`
-- `standards/api-standards.md`
-- `standards/testing-strategy.md`
-- `standards/quality-gates.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/testing-strategy.md`
+- `.github/instructions/quality-gates.md`

@@ -88,5 +88,5 @@ API parou de funcionar. Reiniciamos os pods.
 
 # Referências
 
-- `standards/observability.md`
-- `standards/guardrails.md`
+- `.github/instructions/observability.md`
+- `.github/instructions/guardrails.md`

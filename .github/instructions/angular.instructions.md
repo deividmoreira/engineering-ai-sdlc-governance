@@ -266,10 +266,10 @@ src/
 
 ## Referências
 
-- `standards/frontend-standards.md`
-- `standards/design-system-standards.md`
-- `standards/accessibility-standards.md`
-- `standards/observability.md` — logging, Splunk/Dynatrace, correlação
+- `.github/instructions/frontend-standards.md`
+- `.github/instructions/design-system-standards.md`
+- `.github/instructions/accessibility-standards.md`
+- `.github/instructions/observability.md` — logging, Splunk/Dynatrace, correlação
 - `.github/instructions/design-tokens.instructions.md`
 - `.github/instructions/storybook.instructions.md`
 - Implementação de referência: `fiserv-design-system-angular`

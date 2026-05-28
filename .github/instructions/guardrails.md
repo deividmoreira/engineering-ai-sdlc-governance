@@ -50,7 +50,7 @@ Regras invioláveis do modelo operacional. Cada guardrail possui descrição, ju
 
 - **Descrição**: Nenhuma dependência com licença GPL, AGPL ou sem licença pode ser incluída em software corporativo sem aprovação jurídica explícita
 - **Justificativa**: Licenças copyleft podem contaminar código proprietário e gerar risco legal e regulatório
-- **Enforcement**: Hook `dependency-license-check.sh` (alerta) + `standards/supply-chain-security.md` tabela de licenças
+- **Enforcement**: Hook `dependency-license-check.sh` (alerta) + `.github/instructions/supply-chain-security.md` tabela de licenças
 - **Exceção**: Aprovação jurídica documentada via `governance/exception-process.md`
 
 ## Qualidade
@@ -184,7 +184,7 @@ Regras invioláveis do modelo operacional. Cada guardrail possui descrição, ju
 
 - **Descrição**: Nenhum código gerado integralmente por ferramenta de IA pode ser mergeado sem revisão humana explícita. O developer é o responsável pelo código, independente da origem
 - **Justificativa**: Complacência com saída de IA é um risco comprovado — código gerado por AI pode conter vulnerabilidades sutis, lógica incorreta ou dívida técnica não detectável automaticamente
-- **Enforcement**: Code review obrigatório (Git branch protection) + checklist de revisão de código com IA em `standards/ai-usage-policy.md`
+- **Enforcement**: Code review obrigatório (Git branch protection) + checklist de revisão de código com IA em `.github/instructions/ai-usage-policy.md`
 - **Exceção**: Não permitida
 
 ### GR-AI-02: Dados PCI, PII e sensíveis proibidos em prompts de AI
@@ -242,7 +242,7 @@ Regras invioláveis do modelo operacional. Cada guardrail possui descrição, ju
 
 ## Referências
 
-- `standards/quality-gates.md` — metas numéricas detalhadas
+- `.github/instructions/quality-gates.md` — metas numéricas detalhadas
 - `governance/exception-process.md` — processo de exceção para guardrails com exceção permitida
-- `standards/secure-coding.md` — práticas detalhadas de segurança
-- `standards/testing-strategy.md` — estratégia de testes
+- `.github/instructions/secure-coding.md` — práticas detalhadas de segurança
+- `.github/instructions/testing-strategy.md` — estratégia de testes

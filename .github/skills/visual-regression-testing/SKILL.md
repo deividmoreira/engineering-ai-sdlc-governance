@@ -127,6 +127,6 @@ const meta: Meta<typeof Card> = {
 
 # Referências
 
-- `standards/design-system-standards.md` — Storybook requirements, tokens
-- `standards/frontend-standards.md` — quality gates (0 diffs não-revisados)
+- `.github/instructions/design-system-standards.md` — Storybook requirements, tokens
+- `.github/instructions/frontend-standards.md` — quality gates (0 diffs não-revisados)
 - `.github/instructions/storybook.instructions.md` — configuração de Chromatic

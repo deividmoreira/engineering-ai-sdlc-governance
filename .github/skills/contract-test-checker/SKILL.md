@@ -107,6 +107,6 @@ void testPayment() {
 
 # Referências
 
-- `standards/testing-strategy.md`
-- `standards/api-standards.md`
-- `standards/quality-gates.md`
+- `.github/instructions/testing-strategy.md`
+- `.github/instructions/api-standards.md`
+- `.github/instructions/quality-gates.md`

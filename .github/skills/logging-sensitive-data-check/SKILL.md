@@ -83,8 +83,8 @@ log.debug("Request headers: {}", request.getHeaders()); // inclui Authorization
 
 # Referências
 
-- `standards/guardrails.md` (GR-SEC-03, GR-OPS-07)
-- `standards/observability.md` — seções Splunk, Dynatrace e Correlação (formato de logs padronizado)
-- `.github/skills/structured-logging-standards/` — skill complementar de validação de formato e campos
+- `.github/instructions/guardrails.md` (GR-SEC-03, GR-OPS-07)
+- `.github/instructions/observability.md` — seções Splunk, Dynatrace e Correlação (formato de logs padronizado)
+- `.github/skills/structured-logging-.github/instructions/` — skill complementar de validação de formato e campos
 - `.github/instructions/pci-data-handling.instructions.md`
-- `standards/secure-coding.md`
+- `.github/instructions/secure-coding.md`

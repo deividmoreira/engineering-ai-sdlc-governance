@@ -104,5 +104,5 @@ export default class UserCard extends React.Component<any> {
 # Referências
 
 - `.github/instructions/react.instructions.md` — padrões React detalhados
-- `standards/frontend-standards.md` — quality gates, CSS architecture
-- `standards/design-system-standards.md` — tokens, componentes
+- `.github/instructions/frontend-standards.md` — quality gates, CSS architecture
+- `.github/instructions/design-system-standards.md` — tokens, componentes

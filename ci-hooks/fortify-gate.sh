@@ -4,7 +4,7 @@ set -euo pipefail
 # ============================================================================
 # fortify-gate.sh — Verifica zero findings Fortify de severidade C/H/M
 # Momento: merge-gate (CI job após scan Fortify)
-# Referência: standards/quality-gates.md, standards/guardrails.md (GR-SEC-02)
+# Referência: .github/instructions/quality-gates.md, .github/instructions/guardrails.md (GR-SEC-02)
 # ============================================================================
 
 echo "[hook] Verificando findings Fortify (meta: 0 críticos, 0 altos, 0 médios)"

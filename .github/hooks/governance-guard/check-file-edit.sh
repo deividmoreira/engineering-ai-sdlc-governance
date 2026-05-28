@@ -52,7 +52,7 @@ Se esta alteração é intencional, use o bypass abaixo e documente o motivo no 
 
   export SKIP_GOVERNANCE_GUARD=true
 
-Referência: standards/guardrails.md, standards/branching-pr-policy.md
+Referência: .github/instructions/guardrails.md, .github/instructions/branching-pr-policy.md
 EOF
 
 exit 1

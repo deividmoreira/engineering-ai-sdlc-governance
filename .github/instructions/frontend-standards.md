@@ -1,6 +1,6 @@
 # Frontend Standards
 
-Padrões obrigatórios de código, arquitetura e qualidade para todos os projetos frontend (React, Angular, Flutter). Complementa `standards/design-system-standards.md` com foco em implementação.
+Padrões obrigatórios de código, arquitetura e qualidade para todos os projetos frontend (React, Angular, Flutter). Complementa `.github/instructions/design-system-standards.md` com foco em implementação.
 
 ---
 
@@ -123,7 +123,7 @@ Todos os projetos frontend devem organizar componentes seguindo Atomic Design:
 
 - Estilos base são para mobile (< 576px)
 - Media queries adicionam complexidade para telas maiores
-- Breakpoints definidos em `standards/design-system-standards.md`
+- Breakpoints definidos em `.github/instructions/design-system-standards.md`
 
 ### Regras
 
@@ -232,8 +232,8 @@ test/
 
 ## Referências
 
-- `standards/design-system-standards.md` — design tokens, componentes, theming
-- `standards/accessibility-standards.md` — WCAG 2.1 AA
-- `standards/quality-gates.md` — quality gates gerais
-- `standards/testing-strategy.md` — estratégia de testes
-- `standards/guardrails.md` — guardrails GR-FDS
+- `.github/instructions/design-system-standards.md` — design tokens, componentes, theming
+- `.github/instructions/accessibility-standards.md` — WCAG 2.1 AA
+- `.github/instructions/quality-gates.md` — quality gates gerais
+- `.github/instructions/testing-strategy.md` — estratégia de testes
+- `.github/instructions/guardrails.md` — guardrails GR-FDS

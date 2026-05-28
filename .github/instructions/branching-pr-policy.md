@@ -69,8 +69,8 @@ Toda PR deve seguir o template abaixo:
 | Crítica | ≥ 2 reviewers (incluindo owner do domínio) | 4 horas |
 | Hotfix | ≥ 1 reviewer | 1 hora |
 
-- Referência de "mudança crítica": ver `standards/quality-gates.md` seção "Definição de mudança crítica"
-- Reviewer deve seguir `standards/code-review-standards.md`
+- Referência de "mudança crítica": ver `.github/instructions/quality-gates.md` seção "Definição de mudança crítica"
+- Reviewer deve seguir `.github/instructions/code-review-standards.md`
 
 ### Quality gates para merge
 
@@ -93,7 +93,7 @@ O merge só é permitido quando todos os gates abaixo passam:
 
 ## Referências
 
-- `standards/quality-gates.md` — metas numéricas e definição de mudança crítica
-- `standards/code-review-standards.md` — padrão de code review
-- `standards/guardrails.md` — GR-QUA-04 (code review obrigatório)
+- `.github/instructions/quality-gates.md` — metas numéricas e definição de mudança crítica
+- `.github/instructions/code-review-standards.md` — padrão de code review
+- `.github/instructions/guardrails.md` — GR-QUA-04 (code review obrigatório)
 - `ci-hooks/pr-description-check.sh` — validação de PR description
