@@ -13,6 +13,29 @@ Repositório central de governança SDLC mantido por Engineering. Mantém conte�
 3. Leia `governance/operating-model.md` para entender o modelo operacional
 4. Distribua assets para repos de produto via `scripts/sync-to-template.sh`
 
+## Instalador seletivo de assets (.github)
+
+Este repositório inclui um instalador Node.js na pasta `app/` para copiar assets da pasta `.github` de forma seletiva por preset, include/exclude e política de conflito.
+
+Fluxo recomendado:
+
+1. Entrar na pasta `app/`
+2. Instalar dependências e gerar build do pacote
+3. Executar o comando com preset explícito
+
+Exemplo rápido:
+
+```bash
+cd app
+npm install
+npm run build
+npx sdlc-governance init --preset cucumber --target ../meu-repo
+```
+
+Guia completo com exemplos práticos:
+
+- `app/Install-doc.md`
+
 ## Quality Gates obrigatórios
 
 | Gate | Meta | Enforcement |

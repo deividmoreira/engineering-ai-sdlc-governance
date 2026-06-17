@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+
+import path from "node:path";
+import process from "node:process";
+import { stat } from "node:fs/promises";
+import { createInterface } from "node:readline/promises";
+import { collectAssetFiles } from "../copy/collectFiles";
+import { copySelectedAssets } from "../copy/copyEngine";
+import { loadManifest } from "../manifest/loadManifest";
+import { resolveSelection } from "../presets/resolveSelection";
+import { buildSummary } from "../reporting/summary";
+import { parseCliArgs, getHelpText } from "./args";
+
+async function askOverwrite(relativeAssetPath: string): Promise<boolean> {
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout
+  });
+
+  try {
+    const answer = await rl.question(`Conflito em '${relativeAssetPath}'. Sobrescrever? (y/N): `);
+    const normalized = answer.trim().toLowerCase();
+    return normalized === "y" || normalized === "yes";
+  } finally {
+    rl.close();
+  }
+}
+
+async function pathExists(filePath: string): Promise<boolean> {
+  return (await stat(filePath).catch(() => null)) !== null;
+}
+
+async function resolveSourceGithubRoot(packageRoot: string): Promise<string> {
+  const localGithub = path.resolve(packageRoot, ".github");
+  if (await pathExists(localGithub)) {
+    return localGithub;
+  }
+
+  const parentGithub = path.resolve(packageRoot, "..", ".github");
+  if (await pathExists(parentGithub)) {
+    return parentGithub;
+  }
+
+  throw new Error("Pasta .github de origem nao encontrada (tentado em app/.github e ../.github).");
+}
+
+async function run(): Promise<void> {
+  const parsed = parseCliArgs(process.argv.slice(2));
+
+  if (parsed.help) {
+    process.stdout.write(`${getHelpText()}\n`);
+    return;
+  }
+
+  const packageRoot = path.resolve(__dirname, "..", "..");
+  const manifestPath = parsed.manifestPath
+    ? path.resolve(parsed.manifestPath)
+    : path.resolve(packageRoot, "manifest", "assets-manifest.json");
+
+  const manifestLoad = await loadManifest(manifestPath);
+
+  if (parsed.listPresets) {
+    const names = Object.keys(manifestLoad.manifest.presets).sort((a, b) => a.localeCompare(b));
+    process.stdout.write(`Presets disponiveis (${names.length}):\n`);
+    for (const name of names) {
+      process.stdout.write(`- ${name}\n`);
+    }
+    return;
+  }
+
+  const resolved = resolveSelection({
+    manifest: manifestLoad.manifest,
+    presets: parsed.presets.length > 0 ? parsed.presets : ["all"],
+    includes: parsed.includes,
+    excludes: parsed.excludes
+  });
+
+  if (resolved.errors.length > 0) {
+    throw new Error(`Falha ao resolver selecao:\n- ${resolved.errors.join("\n- ")}`);
+  }
+
+  if (resolved.selectedAssets.length === 0) {
+    throw new Error("Nenhum asset selecionado. Use --all, --preset, --cucumber ou --include.");
+  }
+
+  if (parsed.conflictPolicy === "ask" && !parsed.yes && !process.stdin.isTTY) {
+    throw new Error("Conflitos requerem input interativo. Use --yes ou --on-conflict overwrite|skip|abort.");
+  }
+
+  const sourceGithubRoot = await resolveSourceGithubRoot(packageRoot);
+  const files = await collectAssetFiles(sourceGithubRoot, resolved.selectedAssets);
+  const targetRoot = path.resolve(parsed.targetRoot);
+
+  const report = await copySelectedAssets({
+    files,
+    targetRoot,
+    dryRun: parsed.dryRun,
+    conflictPolicy: parsed.conflictPolicy,
+    confirmOverwrite: async (relativeAssetPath) => {
+      if (parsed.conflictPolicy !== "ask") {
+        return parsed.conflictPolicy === "overwrite";
+      }
+      if (parsed.yes) {
+        return true;
+      }
+      return askOverwrite(relativeAssetPath);
+    }
+  });
+
+  const summary = buildSummary({
+    dryRun: parsed.dryRun,
+    targetRoot,
+    selectedAssets: resolved.selectedAssets,
+    totalFilesResolved: files.length,
+    report
+  });
+
+  process.stdout.write(`${summary}\n`);
+}
+
+run().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`Erro: ${message}\n`);
+  process.exitCode = 1;
+});

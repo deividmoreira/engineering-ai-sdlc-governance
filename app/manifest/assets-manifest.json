@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "assetGroups": {
+    "agents": [
+      "agents"
+    ],
+    "instructions": [
+      "instructions"
+    ],
+    "skills": [
+      "skills"
+    ],
+    "hooks": [
+      "hooks"
+    ],
+    "prompts": [
+      "prompts"
+    ]
+  },
+  "presets": {
+    "all": [
+      "agents",
+      "hooks",
+      "instructions",
+      "prompts",
+      "skills"
+    ],
+    "cucumber": [
+      "agents/fiserv-cucumber-automator.agent.md",
+      "skills/cucumber-step-implementor"
+    ]
+  }
+}

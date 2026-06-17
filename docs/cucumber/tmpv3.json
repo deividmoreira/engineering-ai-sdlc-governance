@@ -1,0 +1,4925 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Demo Provider API",
+    "description": "Apis do Provider",
+    "version": "1.0"
+  },
+  "servers": [
+    {
+      "url": "http://uat-brtmp.1dc.com/tmp-api",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Transactions API",
+      "description": "Transactions API"
+    },
+    {
+      "name": "ServiceProvider API",
+      "description": "ServiceProvider API"
+    }
+  ],
+  "paths": {
+    "/v1/uninstall": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "Post API Uninstall Request",
+        "operationId": "uninstall",
+        "requestBody": {
+          "description": "Description of Uninstall Model",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UninstallView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Uninstall",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/ticket-concluded": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "Post API Ticket Concluded",
+        "operationId": "ticketConcluded",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketConcludeView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Ticket-Concluded",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/supply-request": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "Post API Supply Request (Paper suppl & power cords)",
+        "operationId": "supplyRequest",
+        "requestBody": {
+          "description": "Description of Supply Model",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyRequestView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Supply",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/reschedule": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "Post API Reschedule the Visit of Technician",
+        "operationId": "reschedule",
+        "requestBody": {
+          "description": "Description of Reschedule Model",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Reschedule",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/maintenance/replacement": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "Post API Maintenance Replacement",
+        "operationId": "replacement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacementView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Replacement",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/maintenance/change-technology": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "Post API Maintenance Change Technology",
+        "operationId": "changeTechnology",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTechnologyView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Change-Technology",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/maintenance/change-carrier": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "Post API Maintenance Change Carrier",
+        "operationId": "changeCarrier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCarrierView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Change-Carrier",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/install": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "Post API Install Request",
+        "operationId": "install",
+        "requestBody": {
+          "description": "Description of Install Model",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Install",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/cancel-order": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "Post API Cancel Order",
+        "operationId": "cancelOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TransactionResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Cancel-Order",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/accessories": {
+      "post": {
+        "tags": [
+          "Transactions API"
+        ],
+        "operationId": "accessories",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessoriesView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/shipped": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateServiceProviderShipped",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderShippedView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/scheduled-delivery": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateScheduledDelivery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderScheduledDeliveryView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/schedule": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "Schedule",
+        "operationId": "updateServiceProviderSchedule",
+        "requestBody": {
+          "description": "Schedule",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderRescheduleView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "510": {
+            "description": "Update Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Update-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/service-provider/v2/update/pre-concluded": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateServiceProviderPreConcluded",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderPreConcludedView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/delivery-route": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateDeliveryRoute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderDeliveryRouteView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/delayed": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateServiceProviderDelayed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderDelayedView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/concluded": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateServiceProviderConcluded",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderConcludedView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v2/update/arrived": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "operationId": "updateArrived",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderArrivedView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-provider/v1/update": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "POST Update ServiceProvider",
+        "operationId": "updateServiceProvider",
+        "requestBody": {
+          "description": "Update ServiceProvider",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceProviderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "510": {
+            "description": "Update Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Update-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/service-provider/v1/inquiry-reason-cancellation": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "POST Inquiry Reason Cancellation ServiceProvider",
+        "operationId": "inquiryReasonCancellationServiceProvider",
+        "requestBody": {
+          "description": "Update ServiceProvider",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InquiryReasonCancellationServiceProviderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "510": {
+            "description": "Update Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Inquiry-Reason-Cancellation-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/service-provider/v1/inquiry-part-number": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "POST Inquiry PartNumber ServiceProvider",
+        "operationId": "inquiryPartNumberServiceProvider",
+        "requestBody": {
+          "description": "Update ServiceProvider",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InquiryPartNumberServiceProviderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "510": {
+            "description": "Update Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Inquiry-PartNumber-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/service-provider/v1/create-employee": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "Create Employee/Staff ServiceProvider",
+        "operationId": "createEmployeeStaff",
+        "requestBody": {
+          "description": "New Employee/Staff",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeServiceProviderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ServiceProviderResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Create-EmployeeStaff-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/service-provider/v1/cancel": {
+      "post": {
+        "tags": [
+          "ServiceProvider API"
+        ],
+        "description": "POST Cancel ServiceProvider",
+        "operationId": "cancelServiceProvider",
+        "requestBody": {
+          "description": "Cancel ServiceProvider",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelServiceProviderView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MessageSourceDTO"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "510": {
+            "description": "Cancel Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Cancel-ServiceProvider",
+        "x-group-name": "ServiceProvider-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/ticket-list": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "GET List Ticket by Merchant. Example = 000000091088516",
+        "operationId": "ticketListByMerchant",
+        "parameters": [
+          {
+            "name": "merchantId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Ticket-List",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/terminal-list": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "GET List of Terminal. Example: cardAcceptorIDCode = 000000091088517 and institutionNumber = 00000001 and contractId = 234",
+        "operationId": "listOfTerminals",
+        "parameters": [
+          {
+            "name": "cardAcceptorIDCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "institutionNumber",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contractId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TerminalResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Terminal-List",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/product": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "Internal Use Only",
+        "description": "GET Product by Serial. Example = FD500001-00",
+        "operationId": "productBySerial",
+        "parameters": [
+          {
+            "name": "serial",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Product",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/partnumber/institutions/{institutionNumber}": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "operationId": "findPartNumberByInstitution",
+        "parameters": [
+          {
+            "name": "institutionNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartNumberByInstitution"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mobile-operator": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "operationId": "mobileOperator",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobileOperator"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inquery-reason-cancellation": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "GET Inquery Reason Cancellation",
+        "operationId": "inqueryReasonCancellation",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TerminalResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Inquery-Reason-Cancellation",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    },
+    "/v1/inquery-of-order-status": {
+      "get": {
+        "tags": [
+          "Transactions API"
+        ],
+        "summary": "External Use",
+        "description": "GET API Inquery of Order Status. Example = 600000128528",
+        "operationId": "inqueryOfOrderStatus",
+        "parameters": [
+          {
+            "name": "referenceNumberID",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResponseError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-proxy-name": "Inquery-Order-Status",
+        "x-group-name": "Transaction-Controller",
+        "x-child-product-name": "Logistics"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MessageSourceDTO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Address": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Address",
+            "example": "Avenida Aureliano de Figueiredo Pinto",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "number": {
+            "type": "string",
+            "description": "Number",
+            "example": 787,
+            "maxLength": 35,
+            "minLength": 0
+          },
+          "complement": {
+            "type": "string",
+            "description": "Complement",
+            "example": "Apt 3456",
+            "maxLength": 35,
+            "minLength": 0
+          },
+          "neighborhood": {
+            "type": "string",
+            "description": "Neighborhood",
+            "example": "Praia de Belas",
+            "maxLength": 35,
+            "minLength": 0
+          },
+          "zipCode": {
+            "type": "string",
+            "description": "ZipCode",
+            "example": 90050190,
+            "maxLength": 10,
+            "minLength": 0
+          },
+          "state": {
+            "type": "string",
+            "description": "State",
+            "example": "RS",
+            "maxLength": 2,
+            "minLength": 0
+          },
+          "city": {
+            "type": "string",
+            "description": "City",
+            "example": "Porto Alegre",
+            "maxLength": 35,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "address",
+          "city",
+          "complement",
+          "neighborhood",
+          "number",
+          "state",
+          "zipCode"
+        ]
+      },
+      "Bit48": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": 600000143193,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "urgencyCode": {
+            "type": "string",
+            "description": "Urgency Code",
+            "example": 25,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "typeTechnology": {
+            "type": "string",
+            "description": "Type of Technology",
+            "example": "PGW",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/Merchant"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "parametersLoyalty": {
+            "type": "string",
+            "description": "Parameters of LOYALTY",
+            "example": "00",
+            "maxLength": 2,
+            "minLength": 0
+          },
+          "parametersRechargeMobile": {
+            "type": "string",
+            "description": "Parameters of RECHARGE MOBILE",
+            "example": "00",
+            "maxLength": 2,
+            "minLength": 0
+          },
+          "scheduleDate": {
+            "type": "string",
+            "description": "Data/hora agendada(yyyyMMddhhmm) ",
+            "example": 203008282359,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "description": "Serial number",
+            "example": "520-456-989",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "terminalSerialNumberOld": {
+            "type": "string",
+            "description": "Terminal Serial Number Old",
+            "example": "000-000-01",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "typeofTechnologyOld": {
+            "type": "string",
+            "description": "Type Of Technology Old",
+            "example": "PGW",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "idMotive": {
+            "type": "string",
+            "description": "Motive ID",
+            "example": "MCT025",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "descriptionMotive": {
+            "type": "string",
+            "description": "Description Motive",
+            "example": "not received",
+            "maxLength": 300,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "merchant",
+          "parametersLoyalty",
+          "parametersRechargeMobile",
+          "productSerialNumber",
+          "referenceNumberId",
+          "scheduleDate",
+          "terminalSerialNumberOld",
+          "typeTechnology",
+          "typeofTechnologyOld",
+          "urgencyCode"
+        ]
+      },
+      "Bit61": {
+        "type": "object",
+        "properties": {
+          "workingDay": {
+            "$ref": "#/components/schemas/WorkingDay",
+            "description": "Working Day"
+          },
+          "quantityProduct": {
+            "type": "string",
+            "description": "Quantity of Product List",
+            "example": "078",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "productList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "quantityOperator": {
+            "type": "string",
+            "description": "Quantity of Operators List",
+            "example": 2,
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "operatorList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operator"
+            }
+          },
+          "storeIPG": {
+            "$ref": "#/components/schemas/StoreIPG"
+          },
+          "contactIPG": {
+            "$ref": "#/components/schemas/ContactIPG"
+          }
+        },
+        "required": [
+          "workingDay"
+        ]
+      },
+      "Bit62": {
+        "type": "object",
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "description": "National Registry of Legal Entities",
+            "example": 11260310000161,
+            "maxLength": 14,
+            "minLength": 0
+          },
+          "merchantName": {
+            "type": "string",
+            "description": "Merchant Name",
+            "example": "MESA AUTOMATICA PERCENTUAL",
+            "maxLength": 60,
+            "minLength": 0
+          },
+          "fantasyName": {
+            "type": "string",
+            "description": "Fantasy Name",
+            "example": "TDM Test Data Team",
+            "maxLength": 45,
+            "minLength": 0
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          }
+        },
+        "required": [
+          "address",
+          "cnpj",
+          "fantasyName",
+          "merchantName"
+        ]
+      },
+      "Bit63": {
+        "type": "object",
+        "properties": {
+          "idSpecialConditional": {
+            "type": "string",
+            "description": "ID Special Conditional (UPPER CASE) - AGENDADO; CHIP-EXCLUSIVO; CONSOLIDADO; ESP-RESTRITO; OUVIDORIA; PERSONALIZADO; REINCIDENTE; SEM-CHIP; TERM-NOVO; URGENTE",
+            "example": "URGENTE"
+          },
+          "notesOfSpecialConditional": {
+            "type": "string",
+            "description": "Notes of Special Conditional",
+            "example": "Notes of Special Conditional "
+          },
+          "descriptionFlag": {
+            "type": "string",
+            "description": "Description Flag",
+            "example": "Atendimento consolidado (múltiplos  terminais mesmo local e data)"
+          },
+          "idModal": {
+            "type": "string",
+            "description": "ID Modal",
+            "example": "001521"
+          },
+          "mobileOperatorRegistration": {
+            "type": "string",
+            "description": "MobileOperator on Registration - GPRS:01 – Sem CHIP (SIMCARD) 02 – Vivo 03 - Tim 0024 - Claro 05 – Oi 06 - Algar",
+            "example": "02"
+          },
+          "idMotive": {
+            "type": "string",
+            "description": "ID Motive",
+            "example": "MCT025"
+          },
+          "descriptionMotive": {
+            "type": "string",
+            "description": "Description Motive",
+            "example": "Desistencia"
+          },
+          "idImmediateDelivery": {
+            "type": "string",
+            "description": "ID Immediate Delivery",
+            "example": "02"
+          },
+          "descriptionImmediateDelivery": {
+            "type": "string",
+            "description": "Description Immediate Delivery",
+            "example": "Entrega Prioritaria"
+          },
+          "simCardType": {
+            "type": "string",
+            "format": "type: an, length: 2  ",
+            "description": "SIMCARD Type",
+            "example": "ONE-PIECE"
+          },
+          "lunchTime": {
+            "$ref": "#/components/schemas/LunchTime",
+            "description": "Lunch Time of Week"
+          },
+          "maintenanceTime": {
+            "$ref": "#/components/schemas/MaintenanceTime",
+            "description": "Maintenance Time of Week"
+          },
+          "longitude": {
+            "type": "string",
+            "description": "Geolocation - Longitude",
+            "example": -30.028609
+          },
+          "latitude": {
+            "type": "string",
+            "description": "Geolocation - Latitude",
+            "example": -51.1994847
+          },
+          "recipientName": {
+            "type": "string",
+            "description": "Recipient Name",
+            "example": "MARCOS PAULO / DIONATAN"
+          },
+          "contactRecipient": {
+            "type": "string",
+            "description": "Contact Recipient",
+            "example": 69999605000
+          },
+          "referencePoint": {
+            "type": "string",
+            "description": "Reference Point",
+            "example": "POSTO PINHEIRAO"
+          },
+          "complement": {
+            "type": "string",
+            "description": "Complement",
+            "example": "APTO DUS GURI"
+          },
+          "establishmentName": {
+            "type": "string",
+            "description": "Establishment Name",
+            "example": "VITORINO CONVENIENCIA COMERCIO DE BEBIDA"
+          },
+          "activityBranch": {
+            "type": "string",
+            "description": "Activity Branch",
+            "example": "Comércio Varejista de Mercadorias em Lojas de Conveniência"
+          },
+          "typeLocationDelivery": {
+            "type": "string",
+            "description": "Type Location Delivery",
+            "example": 1
+          },
+          "free": {
+            "type": "string",
+            "description": "Free (Advanced Post)",
+            "example": "00000000014"
+          },
+          "idMaintenanceMotive": {
+            "type": "string",
+            "description": "Id Maintenance Motive",
+            "example": "C01"
+          }
+        },
+        "required": [
+          "lunchTime",
+          "maintenanceTime",
+          "mobileOperatorRegistration",
+          "simCardType"
+        ]
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "string",
+            "description": "Contact Name -  not accept special characters",
+            "example": "Edmilson Correia",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "timeMarked": {
+            "type": "string",
+            "description": "Time Marked",
+            "example": "05",
+            "maxLength": 5,
+            "minLength": 0
+          },
+          "descriptionService": {
+            "type": "string",
+            "description": "Description of Service",
+            "example": "Description of Service Exemple",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes",
+            "example": "cGVnYWRpbmhhIGRvIG1hbGFuZHJv",
+            "maxLength": 80,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "contact",
+          "descriptionService",
+          "notes",
+          "timeMarked"
+        ]
+      },
+      "ContactIPG": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name",
+            "example": "MARISA COMERCIO DE MODA INTIMA LTDA",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "description": "Email",
+            "example": "marisa@email.com",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone",
+            "example": 5521988741470,
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "fax": {
+            "type": "string",
+            "description": "Fax",
+            "example": 26353571,
+            "maxLength": 40,
+            "minLength": 0
+          }
+        }
+      },
+      "LunchTime": {
+        "type": "object",
+        "properties": {
+          "sunday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "monday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          }
+        }
+      },
+      "MaintenanceTime": {
+        "type": "object",
+        "properties": {
+          "sunday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "monday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/TimeWorking"
+          }
+        }
+      },
+      "Merchant": {
+        "type": "object",
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "description": "National Registry of Legal Entities",
+            "example": 11260310000161,
+            "maxLength": 14,
+            "minLength": 0
+          },
+          "merchantName": {
+            "type": "string",
+            "description": "Merchant Name",
+            "example": "MESA AUTOMATICA PERCENTUAL",
+            "maxLength": 60,
+            "minLength": 0
+          },
+          "fantasyName": {
+            "type": "string",
+            "description": "Fantasy Name",
+            "example": "TDM Test Data Team",
+            "maxLength": 45,
+            "minLength": 0
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "rg": {
+            "type": "string",
+            "description": "Brazilian Identification Card",
+            "example": 20989232,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "cnae": {
+            "type": "string",
+            "description": "National Code of Business Activity",
+            "example": 64181518,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "inscricaoEstadual": {
+            "type": "string",
+            "description": "State Registration",
+            "example": 375346732,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "inscricaoMunicipal": {
+            "type": "string",
+            "description": "Municipal Registration",
+            "example": 5575346744,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "custumerPhoneNumber": {
+            "type": "string",
+            "description": "Custumer Phone Number",
+            "example": "01136311548|011965237896",
+            "maxLength": 30,
+            "minLength": 0
+          },
+          "boardingChannelType": {
+            "type": "string",
+            "description": "Boarding Channel Type",
+            "example": "033",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "boardingChannelTypeDescription": {
+            "type": "string",
+            "description": "Boarding Channel Type Description",
+            "example": 14,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "boardingChannel": {
+            "type": "string",
+            "description": "Boarding Channel",
+            "example": "057",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "boardingChannelDescription": {
+            "type": "string",
+            "description": "Boarding Channel Description",
+            "example": "MASTER FRANQUEADO RE",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "boardingSubchannel": {
+            "type": "string",
+            "description": "Boarding Subchannel",
+            "example": "001",
+            "maxLength": 5,
+            "minLength": 0
+          },
+          "boardingSubchannelDescription": {
+            "type": "string",
+            "description": "Boarding Subchannel Description",
+            "example": "MIC SERGIPANA DO SER",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "boardingAgent": {
+            "type": "string",
+            "description": "Boarding Agent",
+            "example": "00961490",
+            "maxLength": 8,
+            "minLength": 0
+          },
+          "boardingAgentName": {
+            "type": "string",
+            "description": "Boarding Agent Name",
+            "example": "CLARA ANGELICASANTOS",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "institutionNumber": {
+            "type": "string",
+            "description": "Institution Number",
+            "example": "01",
+            "maxLength": 8,
+            "minLength": 0
+          },
+          "serviceContractID": {
+            "type": "string",
+            "description": "Service Contract ID",
+            "example": 234,
+            "maxLength": 3,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "address",
+          "boardingAgent",
+          "boardingAgentName",
+          "boardingChannel",
+          "boardingChannelDescription",
+          "boardingChannelType",
+          "boardingChannelTypeDescription",
+          "boardingSubchannel",
+          "boardingSubchannelDescription",
+          "cnae",
+          "cnpj",
+          "custumerPhoneNumber",
+          "fantasyName",
+          "inscricaoEstadual",
+          "inscricaoMunicipal",
+          "institutionNumber",
+          "merchantName",
+          "rg",
+          "serviceContractID"
+        ]
+      },
+      "Operator": {
+        "type": "object",
+        "properties": {
+          "codeOperator": {
+            "type": "string",
+            "description": "Type of Service to Service Provider",
+            "enum": [
+              "SEM_CHIP",
+              "CHIP_VIVO",
+              "CHIP_TIM",
+              "CHIP_CLARO",
+              "CHIP_OI",
+              "CHIP_ALGAR"
+            ],
+            "example": "CHIP_CLARO"
+          },
+          "descriptionOperator": {
+            "type": "string",
+            "description": "Description of Operator",
+            "example": "CHIP CLARO",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "quantityChip": {
+            "type": "string",
+            "description": "Quantity of CHIP",
+            "example": 1,
+            "maxLength": 2,
+            "minLength": 0
+          },
+          "chipSerialNumber": {
+            "type": "string",
+            "description": "CHIP Serial Number",
+            "example": "38475-3846",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "chipSerialNumberOld": {
+            "type": "string",
+            "description": "CHIP Serial Number Old",
+            "example": "0005-0001",
+            "maxLength": 20,
+            "minLength": 0
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "codeProduct": {
+            "type": "string",
+            "description": "Code Product",
+            "example": 1,
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "descriptionProduct": {
+            "type": "string",
+            "description": "Description Product",
+            "example": "TABLET",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Quantity",
+            "example": 10,
+            "maxLength": 2,
+            "minLength": 0
+          },
+          "typeServiceProvider": {
+            "type": "string",
+            "description": "Type of Service to Service Provider",
+            "enum": [
+              "INCLUDE",
+              "REMOVE",
+              "BOTH"
+            ],
+            "example": "INCLUDE"
+          }
+        }
+      },
+      "StoreIPG": {
+        "type": "object",
+        "properties": {
+          "externalMerchantId": {
+            "type": "string",
+            "description": "External Merchant Identification",
+            "example": 27,
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "mcc": {
+            "type": "string",
+            "description": "Card Acceptor Business Code",
+            "example": "MCC37462",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "description": "Card Acceptor Business Code",
+            "example": "merchant@email.com",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "status": {
+            "type": "string",
+            "description": "Status",
+            "example": "ACTIVE",
+            "maxLength": 10,
+            "minLength": 0
+          },
+          "openDate": {
+            "type": "string",
+            "description": "Open Date",
+            "example": "2022-12-09"
+          },
+          "closeDate": {
+            "type": "string",
+            "description": "Close Date",
+            "example": "2023-01-01"
+          }
+        }
+      },
+      "TimeWorking": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "10:00"
+          },
+          "openingLunchTime": {
+            "type": "string",
+            "description": "Opening Lunch Time",
+            "example": "12:00"
+          },
+          "closingLunchTime": {
+            "type": "string",
+            "description": "Opening Lunch Time",
+            "example": "13:00"
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "18:00"
+          }
+        }
+      },
+      "UninstallView": {
+        "type": "object",
+        "properties": {
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 115340
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction",
+            "example": "0716"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData61": {
+            "$ref": "#/components/schemas/Bit61",
+            "description": "Additional Data 61",
+            "title": "additionalData61"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "PGW06103",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000079100131"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "System Retrieval Reference Numbe",
+            "example": "[20220309;150004;059]",
+            "title": "System Retrieval Reference Numbe"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData61",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID"
+        ]
+      },
+      "WorkingDay": {
+        "type": "object",
+        "properties": {
+          "sunday": {
+            "$ref": "#/components/schemas/WorkingDaySunday"
+          },
+          "monday": {
+            "$ref": "#/components/schemas/WorkingDayMonday"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/WorkingDayTuesday"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/WorkingDayWednesday"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/WorkingDayThursday"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/WorkingDayFriday"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/WorkingDaySaturday"
+          }
+        },
+        "required": [
+          "friday",
+          "monday",
+          "saturday",
+          "sunday",
+          "thursday",
+          "tuesday",
+          "wednesday"
+        ]
+      },
+      "WorkingDayFriday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDayMonday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDaySaturday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDaySunday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDayThursday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDayTuesday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "WorkingDayWednesday": {
+        "type": "object",
+        "properties": {
+          "openingTime": {
+            "type": "string",
+            "description": "Opening Time",
+            "example": "09:00",
+            "maxLength": 5,
+            "minLength": 5
+          },
+          "closingTime": {
+            "type": "string",
+            "description": "Closing Time",
+            "example": "18:00",
+            "maxLength": 5,
+            "minLength": 5
+          }
+        },
+        "required": [
+          "closingTime",
+          "openingTime"
+        ]
+      },
+      "ResponseError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "TicketResponseClient": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string"
+          },
+          "cardAcceptorIDCode": {
+            "type": "string"
+          },
+          "cardAcceptorTermID": {
+            "type": "string"
+          },
+          "ticketType": {
+            "type": "string"
+          }
+        }
+      },
+      "TransactionResponse": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/components/schemas/TicketResponseClient"
+          }
+        }
+      },
+      "TicketConcludeView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": 1027163759
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transmission",
+            "example": 163759
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transmission",
+            "example": 1027
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "PGW35717",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "EC",
+            "example": "000000024448706"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          }
+        },
+        "required": [
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "timeTransaction"
+        ]
+      },
+      "SupplyRequestView": {
+        "type": "object",
+        "properties": {
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": "0926110725"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transaction",
+            "example": 110726
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transaction",
+            "example": "0926"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "GPR068DD",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000019004506"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "timeTransaction"
+        ]
+      },
+      "RescheduleView": {
+        "type": "object",
+        "properties": {
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": 1027163759
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transmission",
+            "example": 163759
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transmission",
+            "example": 1027
+          },
+          "originalDataElements": {
+            "type": "string",
+            "description": "Original Data Elements",
+            "example": 7314530512114511
+          },
+          "sysRetRefNumber": {
+            "type": "string",
+            "description": "System Retrieval Reference Number",
+            "example": 18232042
+          }
+        },
+        "required": [
+          "additionalData48",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "originalDataElements",
+          "sysRetRefNumber",
+          "timeTransaction"
+        ]
+      },
+      "ReplacementView": {
+        "type": "object",
+        "properties": {
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData61": {
+            "$ref": "#/components/schemas/Bit61",
+            "description": "Additional Data 61",
+            "title": "additionalData61"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transmission",
+            "example": "0716115316"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 115340
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction",
+            "example": "0716"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "GPRG0004",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000019015643"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData61",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "timeTransaction"
+        ]
+      },
+      "ChangeTechnologyView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": "0926110725"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transaction",
+            "example": 110726
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transaction",
+            "example": "0926"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData61": {
+            "$ref": "#/components/schemas/Bit61",
+            "description": "Additional Data 61",
+            "title": "additionalData61"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "MVC002C5",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000040534679"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "System Retrieval Reference Numbe",
+            "example": "[20210719;112656;223]",
+            "title": "System Retrieval Reference Numbe"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData61",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID"
+        ]
+      },
+      "ChangeCarrierView": {
+        "type": "object",
+        "properties": {
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transaction",
+            "example": 110726
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transaction",
+            "example": "0926"
+          },
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": "0926110725"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData61": {
+            "$ref": "#/components/schemas/Bit61",
+            "description": "Additional Data 61",
+            "title": "additionalData61"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "MVC002C5",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000040534679"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "System Retrieval Reference Numbe",
+            "example": "[20210719;112656;223]",
+            "title": "System Retrieval Reference Numbe"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData61",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID"
+        ]
+      },
+      "InstallView": {
+        "type": "object",
+        "properties": {
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transaction",
+            "example": 110726
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transaction",
+            "example": "0926"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData61": {
+            "$ref": "#/components/schemas/Bit61",
+            "description": "Additional Data 61",
+            "title": "additionalData61"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "PGWE00B7",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000091088517"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "System Retrieval Reference Numbe",
+            "example": "[20210806;220500;077]",
+            "title": "System Retrieval Reference Number"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "additionalData61",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID"
+        ]
+      },
+      "CancelOrderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transmission",
+            "example": "0315204542"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 204542
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction",
+            "example": 2904
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "PGWE00B7",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000091088517"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          }
+        },
+        "required": [
+          "additionalData48",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "timeTransaction"
+        ]
+      },
+      "AccessoriesView": {
+        "type": "object",
+        "properties": {
+          "accessoriesType": {
+            "type": "string",
+            "description": "Time of accessories",
+            "example": "CABLE"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "additionalData62": {
+            "$ref": "#/components/schemas/Bit62",
+            "description": "Additional Data 62",
+            "title": "additionalData62"
+          },
+          "additionalData63": {
+            "$ref": "#/components/schemas/Bit63",
+            "description": "Additional Data 63",
+            "title": "additionalData63"
+          },
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "DateTime of transmission",
+            "example": "0926110725"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time of transaction",
+            "example": 110726
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date of transaction",
+            "example": "0926"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "GPR068DD",
+            "maxLength": 8,
+            "minLength": 8
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "Commercial Establishments",
+            "example": "000000019004506"
+          }
+        },
+        "required": [
+          "accessoriesType",
+          "additionalData48",
+          "additionalData62",
+          "additionalData63",
+          "cardAcceptorIDCode",
+          "cardAcceptorTermID",
+          "dateTimeTransmission",
+          "dateTransaction",
+          "timeTransaction"
+        ]
+      },
+      "PreParts": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "string",
+            "description": "Part Number Pre Part",
+            "example": "FD000105-11"
+          },
+          "product": {
+            "type": "string",
+            "description": "Serial Product Pre Parts",
+            "example": "123-456-999"
+          }
+        }
+      },
+      "Shipped": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "example": "520-456-989"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          },
+          "listPreParts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreParts"
+            }
+          }
+        }
+      },
+      "UpdateServiceProviderShippedView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Shipped",
+            "title": "serviceUpdateType"
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          },
+          "paIdentification": {
+            "type": "string",
+            "description": "Identification PA",
+            "example": "WH00270"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "ScheduledDelivery": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "detailMotive": {
+            "type": "string",
+            "example": "ESTABELECIMENTO FECHADO"
+          },
+          "descriptionMotiveUpdate": {
+            "type": "string",
+            "example": "ESTABELECIMENTO FECHADO (C/ VISITA)"
+          },
+          "productIdentifierCode": {
+            "type": "string",
+            "example": "FD000105-00"
+          },
+          "motiveId": {
+            "type": "string",
+            "example": "C01"
+          },
+          "scheduleDate": {
+            "type": "string",
+            "example": 202301302359,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "example": "520-456-989"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          },
+          "romaneio": {
+            "type": "string",
+            "example": "34.1/346470"
+          }
+        }
+      },
+      "UpdateServiceProviderScheduledDeliveryView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/ScheduledDelivery",
+            "title": "serviceUpdateType"
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "Schedule": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "scheduleDate": {
+            "type": "string",
+            "example": 202301302359,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderRescheduleView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Schedule",
+            "title": "serviceUpdateType"
+          },
+          "paIdentification": {
+            "type": "string",
+            "description": "Identification PA",
+            "example": "WH00270"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "InternalServerError": {
+        "type": "object",
+        "properties": {
+          "codigoRetorno": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Return code",
+            "enum": [
+              "2",
+              "7"
+            ],
+            "example": 2
+          },
+          "mensagem": {
+            "type": "string",
+            "description": "Description return code",
+            "enum": [
+              "2 - Erro Interno (Meaning Internal Error)",
+              "7 - Erro na integracao da API. Detalhe (Meaning Integration Error)"
+            ],
+            "example": "Erro Interno - (Meaning Internal Error)"
+          }
+        }
+      },
+      "PreConcluded": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderPreConcludedView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/PreConcluded",
+            "title": "serviceUpdateType"
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          },
+          "paIdentification": {
+            "type": "string",
+            "description": "Identification PA",
+            "example": "WH00270"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "DeliveryRoute": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "example": "520-456-989"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderDeliveryRouteView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/DeliveryRoute",
+            "title": "serviceUpdateType"
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "Delayed": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "descriptionMotiveUpdate": {
+            "type": "string",
+            "example": "ESTABELECIMENTO FECHADO (C/ VISITA)"
+          },
+          "motiveId": {
+            "type": "string",
+            "example": "C01"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderDelayedView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Delayed",
+            "title": "serviceUpdateType"
+          },
+          "paIdentification": {
+            "type": "string",
+            "description": "Identification PA",
+            "example": "WH00270"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "Concluded": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderConcludedView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Concluded",
+            "title": "serviceUpdateType"
+          },
+          "paIdentification": {
+            "type": "string",
+            "description": "Identification PA",
+            "example": "WH00270"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "Arrived": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "example": "520-456-989"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          }
+        }
+      },
+      "UpdateServiceProviderArrivedView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Arrived",
+            "title": "serviceUpdateType"
+          },
+          "identificationCPF": {
+            "type": "string",
+            "description": "Identification Operator Concluded Ticket",
+            "example": 65706685010
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "Bit48Update": {
+        "type": "object",
+        "properties": {
+          "referenceNumberId": {
+            "type": "string",
+            "description": "Reference Number ID",
+            "example": "000000001190"
+          },
+          "value": {
+            "type": "string",
+            "example": 400
+          },
+          "detailMotive": {
+            "type": "string",
+            "example": "ESTABELECIMENTO FECHADO"
+          },
+          "descriptionMotiveUpdate": {
+            "type": "string",
+            "example": "ESTABELECIMENTO FECHADO (C/ VISITA)"
+          },
+          "productIdentifierCode": {
+            "type": "string",
+            "example": "FD000105-00"
+          },
+          "motiveId": {
+            "type": "string",
+            "example": "C01"
+          },
+          "scheduleDate": {
+            "type": "string",
+            "example": 202301302359,
+            "maxLength": 12,
+            "minLength": 0
+          },
+          "productSerialNumber": {
+            "type": "string",
+            "example": "520-456-989"
+          },
+          "productPartNumber": {
+            "type": "string",
+            "example": "SC100520-07"
+          },
+          "romaneio": {
+            "type": "string",
+            "example": "34.1/346470"
+          },
+          "listPreParts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreParts"
+            }
+          }
+        }
+      },
+      "UpdateServiceProviderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512091032"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 41394
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "091032"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48Update",
+            "title": "serviceUpdateType"
+          },
+          "originalDataElements": {
+            "type": "string",
+            "description": "original data elements",
+            "example": 1997791222100225,
+            "title": "originalDataElements (trace + dateTransaction + timeTransaction)"
+          },
+          "sysRetRefNumber": {
+            "type": "string",
+            "description": "System Retrieval Reference Number",
+            "example": 981823
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "InquiryReasonCancellationServiceProviderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0513190501"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": "030001"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 190501
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0513"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 900998,
+            "title": "Service provider ID"
+          }
+        }
+      },
+      "InquiryPartNumberServiceProviderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": 1117180059
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 785377
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 180059
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": 1117
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 131091,
+            "title": "Service provider ID"
+          }
+        }
+      },
+      "Bit48CreateEmployee": {
+        "type": "object",
+        "properties": {
+          "employeeIdentify": {
+            "type": "string",
+            "description": "Identify Employee",
+            "example": "021510184821"
+          },
+          "employeeName": {
+            "type": "string",
+            "description": "Name Employee",
+            "example": "Givaldo Lopes Araujo"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status of Employee : 00 - Active, 44 - Blocked",
+            "example": "00",
+            "maxLength": 2,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "employeeIdentify",
+          "employeeName",
+          "status"
+        ]
+      },
+      "CreateEmployeeServiceProviderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0512220751"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48CreateEmployee",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": "051222"
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": "075110"
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0512"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 131091,
+            "title": "Service provider ID"
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "ServiceProviderResponse": {
+        "type": "object",
+        "properties": {
+          "processCode": {
+            "type": "string"
+          },
+          "msgType": {
+            "type": "string"
+          },
+          "dateTimeTransmission": {
+            "type": "string"
+          },
+          "trace": {
+            "type": "string"
+          },
+          "timeTransaction": {
+            "type": "string"
+          },
+          "dateTransaction": {
+            "type": "string"
+          },
+          "respCode": {
+            "type": "string"
+          },
+          "respMessage": {
+            "type": "string"
+          },
+          "cardAcceptorTermID": {
+            "type": "string"
+          },
+          "cardAcceptorIDCode": {
+            "type": "string"
+          },
+          "serviceProviderID": {
+            "type": "string"
+          },
+          "additionalData48": {
+            "type": "string"
+          },
+          "additionalData61": {
+            "type": "string"
+          },
+          "additionalData62": {
+            "type": "string"
+          },
+          "additionalData63": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "originalDataElements": {
+            "type": "string"
+          },
+          "sysRetRefNumber": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Bit48Cancel": {
+        "type": "object",
+        "properties": {
+          "rnid": {
+            "type": "string",
+            "example": "000003396782"
+          },
+          "idMotive": {
+            "type": "string",
+            "example": "MCT025"
+          },
+          "descriptionMotive": {
+            "type": "string",
+            "example": "Desistencia"
+          }
+        }
+      },
+      "CancelServiceProviderView": {
+        "type": "object",
+        "properties": {
+          "dateTimeTransmission": {
+            "type": "string",
+            "description": "Date and Time, Transaction",
+            "example": "0630170946"
+          },
+          "trace": {
+            "type": "string",
+            "description": "Systems Trace Audit Number",
+            "example": 507695
+          },
+          "timeTransaction": {
+            "type": "string",
+            "description": "Time, Local Transaction",
+            "example": 153030
+          },
+          "dateTransaction": {
+            "type": "string",
+            "description": "Date, Local Transaction\t",
+            "example": "0622"
+          },
+          "cardAcceptorTermID": {
+            "type": "string",
+            "description": "Terminal ID",
+            "example": "PGWJXLIA"
+          },
+          "cardAcceptorIDCode": {
+            "type": "string",
+            "description": "EC",
+            "example": "000000046461992"
+          },
+          "serviceProviderID": {
+            "type": "string",
+            "description": "Service provider ID",
+            "example": 123456,
+            "title": "Service provider ID"
+          },
+          "additionalData48": {
+            "$ref": "#/components/schemas/Bit48Cancel",
+            "description": "Additional Data 48",
+            "title": "additionalData48"
+          },
+          "originalDataElements": {
+            "type": "string",
+            "description": "original data elements",
+            "example": "0001681228204453",
+            "title": "originalDataElements (trace + dateTransaction + timeTransaction)"
+          },
+          "sysRetRefNumber": {
+            "type": "string",
+            "description": "System Retrieval Reference Number",
+            "example": 20221228204453
+          }
+        },
+        "required": [
+          "additionalData48"
+        ]
+      },
+      "QueryResponse": {
+        "type": "object",
+        "properties": {
+          "referenceNumberID": {
+            "type": "string"
+          },
+          "mobileOperator": {
+            "type": "string"
+          },
+          "specialConditions": {
+            "type": "string"
+          },
+          "serviceProvider": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "createDate": {
+            "type": "string"
+          },
+          "scheduledDateFirst": {
+            "type": "string"
+          },
+          "rescheduledDate": {
+            "type": "string"
+          },
+          "rescheduledTotal": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "concludedDateTMS": {
+            "type": "string"
+          },
+          "concludedDateSP": {
+            "type": "string"
+          },
+          "cancelDate": {
+            "type": "string"
+          },
+          "cancelMotive": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "timeLine": {
+            "type": "string"
+          },
+          "modelDescription": {
+            "type": "string"
+          },
+          "cardAcceptorTermID": {
+            "type": "string"
+          },
+          "cardAcceptorIDCode": {
+            "type": "string"
+          }
+        }
+      },
+      "MerchantProduct": {
+        "type": "object",
+        "properties": {
+          "serial": {
+            "type": "string"
+          },
+          "ltn": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "typeTechnology": {
+            "type": "string"
+          },
+          "connectivity": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TerminalResponse": {
+        "type": "object",
+        "properties": {
+          "ec": {
+            "type": "string"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerchantProduct"
+            }
+          }
+        }
+      },
+      "PartNumberByInstitution": {
+        "type": "object",
+        "properties": {
+          "institutionName": {
+            "type": "string"
+          },
+          "institutionNumber": {
+            "type": "string"
+          },
+          "institutionContractId": {
+            "type": "string"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechnologyDetail"
+            }
+          }
+        }
+      },
+      "TechnologyDetail": {
+        "type": "object",
+        "properties": {
+          "technology": {
+            "type": "string"
+          },
+          "defaultDelivery": {
+            "type": "boolean"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "vendorProduct": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "obsolete": {
+            "type": "boolean"
+          },
+          "connectivities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MobileOperator": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

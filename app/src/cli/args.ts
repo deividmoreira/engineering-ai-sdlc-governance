@@ -1,0 +1,165 @@
+import type { ConflictPolicy } from "../copy/copyEngine";
+
+export interface CliArgs {
+  command: "init";
+  presets: string[];
+  includes: string[];
+  excludes: string[];
+  targetRoot: string;
+  dryRun: boolean;
+  yes: boolean;
+  listPresets: boolean;
+  manifestPath?: string;
+  conflictPolicy: ConflictPolicy;
+  help: boolean;
+}
+
+function splitCommaValues(value: string): string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function readOptionValue(argv: string[], index: number, option: string): string {
+  const value = argv[index + 1];
+  if (!value || value.startsWith("--")) {
+    throw new Error(`Flag ${option} requer um valor.`);
+  }
+  return value;
+}
+
+export function parseCliArgs(argv: string[]): CliArgs {
+  let command: "init" = "init";
+  let pointer = 0;
+
+  if (argv[0] && !argv[0].startsWith("-")) {
+    if (argv[0] !== "init") {
+      throw new Error(`Comando invalido: ${argv[0]}`);
+    }
+    command = "init";
+    pointer = 1;
+  }
+
+  const args: CliArgs = {
+    command,
+    presets: [],
+    includes: [],
+    excludes: [],
+    targetRoot: process.cwd(),
+    dryRun: false,
+    yes: false,
+    listPresets: false,
+    conflictPolicy: "ask",
+    help: false
+  };
+
+  for (let i = pointer; i < argv.length; i += 1) {
+    const token = argv[i];
+
+    if (token === "--help" || token === "-h") {
+      args.help = true;
+      continue;
+    }
+
+    if (token === "--dry-run") {
+      args.dryRun = true;
+      continue;
+    }
+
+    if (token === "--yes") {
+      args.yes = true;
+      continue;
+    }
+
+    if (token === "--list-presets") {
+      args.listPresets = true;
+      continue;
+    }
+
+    if (token === "--cucumber") {
+      args.presets.push("cucumber");
+      continue;
+    }
+
+    if (token === "--all") {
+      args.presets.push("all");
+      continue;
+    }
+
+    if (token === "--preset") {
+      const value = readOptionValue(argv, i, token);
+      args.presets.push(...splitCommaValues(value));
+      i += 1;
+      continue;
+    }
+
+    if (token === "--include") {
+      const value = readOptionValue(argv, i, token);
+      args.includes.push(...splitCommaValues(value));
+      i += 1;
+      continue;
+    }
+
+    if (token === "--exclude") {
+      const value = readOptionValue(argv, i, token);
+      args.excludes.push(...splitCommaValues(value));
+      i += 1;
+      continue;
+    }
+
+    if (token === "--target") {
+      args.targetRoot = readOptionValue(argv, i, token);
+      i += 1;
+      continue;
+    }
+
+    if (token === "--manifest") {
+      args.manifestPath = readOptionValue(argv, i, token);
+      i += 1;
+      continue;
+    }
+
+    if (token === "--on-conflict") {
+      const value = readOptionValue(argv, i, token);
+      if (value !== "ask" && value !== "overwrite" && value !== "skip" && value !== "abort") {
+        throw new Error("--on-conflict deve ser: ask | overwrite | skip | abort");
+      }
+      args.conflictPolicy = value;
+      i += 1;
+      continue;
+    }
+
+    throw new Error(`Flag nao reconhecida: ${token}`);
+  }
+
+  return args;
+}
+
+export function getHelpText(): string {
+  return [
+    "Uso:",
+    "  sdlc-governance init [opcoes]",
+    "",
+    "Opcoes:",
+    "  --all                          Atalho para --preset all (todos os diretorios .github)",
+    "  --preset <nome[,nome]>         Seleciona preset(s)",
+    "  --cucumber                     Atalho para --preset cucumber",
+    "  --include <path[,path]>        Inclui assets adicionais",
+    "  --exclude <path[,path]>        Exclui assets da selecao final",
+    "  --target <pasta>               Pasta do repositorio alvo (default: cwd)",
+    "  --manifest <arquivo>           Usa manifesto customizado",
+    "  --on-conflict <policy>         ask | overwrite | skip | abort (default: ask)",
+    "  --dry-run                      Simula sem copiar",
+    "  --yes                          Responde sim para confirmacoes de conflito",
+    "  --list-presets                 Lista presets disponiveis",
+    "  --help                         Exibe ajuda",
+    "",
+    "Exemplos:",
+    "  sdlc-governance init                           Instala todos os diretorios de .github",
+    "  sdlc-governance init --all                     Instala todos os diretorios de .github",
+    "  sdlc-governance init --cucumber --target ../meu-repo",
+    "  sdlc-governance init --preset cucumber --include hooks --dry-run",
+    "  sdlc-governance init --preset cucumber --exclude prompts --on-conflict overwrite"
+  ].join("\n");
+}
