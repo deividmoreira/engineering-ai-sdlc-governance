@@ -1,4 +1,0 @@
-include:
-  - project: 'latam/latam/sre/fiserv-gitlab-ci'
-    ref: 'main'
-    file: '.gitlab/Stages/Commons/General/Node.yml'
