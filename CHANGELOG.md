@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## Unreleased
+
+### Corrigido
+- `app/` — CLI instalador (`engineering-ai-sdlc-governance-installer`) agora funciona corretamente quando instalado via npm/Nexus. Problema: `__dirname` não estava disponível em CommonJS. Solução: adicionar `"type": "commonjs"` ao package.json e declarar `__dirname`/`__filename` no TypeScript. Lógica de busca de `.github` melhorada para procurar em múltiplos locais.
+
 ## 0.6.0
 
 ### Adicionado

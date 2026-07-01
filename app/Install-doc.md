@@ -142,6 +142,92 @@ npx sdlc-governance init --cucumber --target ../meu-repo --yes
 npx sdlc-governance init --list-presets
 ```
 
+## Atualizacao de versoes via Nexus (npm i)
+
+Quando sair uma nova versao do instalador no Nexus, o fluxo recomendado para o usuario final e:
+
+### 1. Garantir o registry do Nexus
+
+No projeto alvo, valide o `.npmrc` apontando para o Nexus corporativo:
+
+```ini
+registry=https://SEU-NEXUS/repository/npm-group/
+always-auth=true
+//SEU-NEXUS/repository/npm-group/:_authToken=${NPM_TOKEN}
+```
+
+### 2. Atualizar o pacote
+
+Para consumir a ultima versao publicada:
+
+```bash
+npm i engineering-ai-sdlc-governance-installer@latest
+```
+
+Se quiser previsibilidade (ex.: pipeline), instale versao fixa:
+
+```bash
+npm i engineering-ai-sdlc-governance-installer@0.1.1
+```
+
+### 3. Confirmar a versao instalada
+
+```bash
+npm ls engineering-ai-sdlc-governance-installer
+```
+
+### 4. Aplicar a atualizacao dos assets `.github`
+
+Primeiro simule:
+
+```bash
+npx sdlc-governance init --preset cucumber --target . --dry-run
+```
+
+Depois aplique com politica de conflito adequada:
+
+```bash
+npx sdlc-governance init --preset cucumber --target . --on-conflict overwrite
+```
+
+Opcao para revisao manual de conflitos:
+
+```bash
+npx sdlc-governance init --preset cucumber --target . --on-conflict ask
+```
+
+### 5. Observacoes para CI/CD
+
+- Em ambiente produtivo, prefira versao fixa ao inves de `latest`.
+- Use `--dry-run` antes de sobrescrever arquivos existentes.
+- Se a nova versao nao aparecer de imediato, limpe cache e reinstale:
+
+```bash
+npm cache clean --force
+npm i engineering-ai-sdlc-governance-installer@latest
+```
+
+### 6. Resolucao de caminho (Troubleshooting)
+
+O instalador resolve automaticamente a localizacao da pasta `.github` em ambos os cenarios:
+
+**Em desenvolvimento** (dentro da pasta `app/`):
+```bash
+npx . init --cucumber
+# Procura em: app/.github, ../.github, ../app/.github
+```
+
+**Instalado via npm** (em node_modules):
+```bash
+npx sdlc-governance init --cucumber
+# Procura em: node_modules/engineering-ai-sdlc-governance/.github
+```
+
+Se ocorrer erro "Pasta .github de origem nao encontrada", verifique:
+1. Se o pacote foi instalado corretamente: `npm ls engineering-ai-sdlc-governance-installer`
+2. Se a estrutura de .github existe no pacote instalado: `ls node_modules/engineering-ai-sdlc-governance/.github`
+3. As permissoes de leitura na pasta `.github`
+
 ## Exemplo de uso em pipeline
 
 ```bash

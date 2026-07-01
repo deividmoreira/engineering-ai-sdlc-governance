@@ -11,6 +11,14 @@ import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
 import { parseCliArgs, getHelpText } from "./args";
 
+// Node.js automatically provides __filename and __dirname in CommonJS modules
+declare const __filename: string;
+declare const __dirname: string;
+
+async function pathExists(filePath: string): Promise<boolean> {
+  return (await stat(filePath).catch(() => null)) !== null;
+}
+
 async function askOverwrite(relativeAssetPath: string): Promise<boolean> {
   const rl = createInterface({
     input: process.stdin,
@@ -26,22 +34,24 @@ async function askOverwrite(relativeAssetPath: string): Promise<boolean> {
   }
 }
 
-async function pathExists(filePath: string): Promise<boolean> {
-  return (await stat(filePath).catch(() => null)) !== null;
-}
-
 async function resolveSourceGithubRoot(packageRoot: string): Promise<string> {
-  const localGithub = path.resolve(packageRoot, ".github");
-  if (await pathExists(localGithub)) {
-    return localGithub;
+  // Check multiple possible locations for .github folder
+  const searchPaths = [
+    path.resolve(packageRoot, ".github"),                           // root/.github
+    path.resolve(packageRoot, "..", ".github"),                    // root/../.github (one level up)
+    path.resolve(packageRoot, "app", ".github"),                  // root/app/.github (for dev monorepo)
+    path.resolve(__dirname, "..", "..", ".github"),               // relative to current script (dev)
+    path.resolve(__dirname, "..", "..", "..", ".github"),         // nested modules case
+  ];
+
+  for (const searchPath of searchPaths) {
+    if (await pathExists(searchPath)) {
+      return searchPath;
+    }
   }
 
-  const parentGithub = path.resolve(packageRoot, "..", ".github");
-  if (await pathExists(parentGithub)) {
-    return parentGithub;
-  }
-
-  throw new Error("Pasta .github de origem nao encontrada (tentado em app/.github e ../.github).");
+  const attemptedPaths = searchPaths.map((p) => `  - ${p}`).join("\n");
+  throw new Error(`Pasta .github de origem nao encontrada. Tentei em:\n${attemptedPaths}`);
 }
 
 async function run(): Promise<void> {
