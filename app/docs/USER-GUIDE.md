@@ -24,6 +24,17 @@ npm install -g engineering-ai-sdlc-governance-installer
 npm install --save-dev engineering-ai-sdlc-governance-installer
 ```
 
+Para instalar do nexus:
+
+```bash
+npm install --save-dev engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+```
+
+Se quiser global:
+
+```bash
+npm install -g engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+
 ### Passo 2: Inicializar o Preset Cucumber
 
 Execute o comando para copiar os assets de automação Cucumber:

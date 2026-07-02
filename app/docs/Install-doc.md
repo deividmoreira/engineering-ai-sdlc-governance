@@ -24,6 +24,18 @@ npm install
 npm run build
 ```
 
+## Como instalar
+
+```bash
+npm install --save-dev engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+```
+
+Se quiser global:
+
+```bash
+npm install -g engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+```
+
 ## Como executar
 
 Voce pode executar pela pasta local dentro de `app/` com `npx`:
