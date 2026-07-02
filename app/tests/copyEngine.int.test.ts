@@ -103,4 +103,47 @@ describe("copy engine integration", () => {
     );
     expect(current).toBe("old-content");
   });
+
+  it("reports only conflicts in dry-run when conflict policy is ask", async () => {
+    const sourceRoot = await createTempDir("installer-source-");
+    const targetRoot = await createTempDir("installer-target-");
+
+    await writeFixture(
+      path.join(sourceRoot, ".github", "agents", "fiserv-cucumber-automator.agent.md"),
+      "new-content"
+    );
+    await writeFixture(
+      path.join(targetRoot, ".github", "agents", "fiserv-cucumber-automator.agent.md"),
+      "old-content"
+    );
+
+    const files = await collectAssetFiles(path.join(sourceRoot, ".github"), [
+      "agents/fiserv-cucumber-automator.agent.md"
+    ]);
+
+    let confirmCalled = false;
+
+    const report = await copySelectedAssets({
+      files,
+      targetRoot,
+      dryRun: true,
+      conflictPolicy: "ask",
+      confirmOverwrite: async () => {
+        confirmCalled = true;
+        return true;
+      }
+    });
+
+    expect(confirmCalled).toBe(false);
+    expect(report.conflicts).toEqual(["agents/fiserv-cucumber-automator.agent.md"]);
+    expect(report.copied).toEqual([]);
+    expect(report.overwritten).toEqual([]);
+    expect(report.skipped).toEqual([]);
+
+    const current = await readFile(
+      path.join(targetRoot, ".github", "agents", "fiserv-cucumber-automator.agent.md"),
+      "utf8"
+    );
+    expect(current).toBe("old-content");
+  });
 });

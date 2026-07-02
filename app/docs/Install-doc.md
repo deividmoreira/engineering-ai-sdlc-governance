@@ -84,6 +84,10 @@ Saida esperada (resumo):
 - pasta destino
 - assets selecionados
 - arquivos que seriam copiados/sobrescritos/ignorados
+- conflitos potenciais detectados
+
+No modo `--dry-run`, o instalador nao solicita confirmacao interativa de conflito (`y/N`).
+Ele apenas lista os conflitos detectados para revisao antes da execucao real.
 
 ## Inclusao explicita (`--include`)
 

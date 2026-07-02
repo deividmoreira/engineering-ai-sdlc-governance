@@ -107,6 +107,10 @@ async function run(): Promise<void> {
     dryRun: parsed.dryRun,
     conflictPolicy: parsed.conflictPolicy,
     confirmOverwrite: async (relativeAssetPath) => {
+      if (parsed.dryRun) {
+        return false;
+      }
+
       if (parsed.conflictPolicy !== "ask") {
         return parsed.conflictPolicy === "overwrite";
       }

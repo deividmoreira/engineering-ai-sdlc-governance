@@ -49,6 +49,11 @@ export async function copySelectedAssets(request: CopyRequest): Promise<CopyRepo
       }
 
       if (request.conflictPolicy === "ask") {
+        if (request.dryRun) {
+          // In dry-run with ask policy, report potential conflicts without deciding overwrite/skip.
+          continue;
+        }
+
         const shouldOverwrite = await request.confirmOverwrite(entry.relativeAssetPath);
         if (!shouldOverwrite) {
           report.skipped.push(entry.relativeAssetPath);
