@@ -18,6 +18,7 @@ build/
 # Node.js (se usado em scripts de automação)
 node_modules/
 npm-debug.log*
+app/.github/
 
 # Python (se usado em scripts de automação)
 __pycache__/

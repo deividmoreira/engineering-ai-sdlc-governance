@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 - `app/` — CLI instalador (`engineering-ai-sdlc-governance-installer`) agora funciona corretamente quando instalado via npm/Nexus. Problema: `__dirname` não estava disponível em CommonJS. Solução: adicionar `"type": "commonjs"` ao package.json e declarar `__dirname`/`__filename` no TypeScript. Lógica de busca de `.github` melhorada para procurar em múltiplos locais.
+- `app/` — pacote npm do instalador agora inclui os assets de `.github` no tarball publicado. Problema: a publicação ocorria a partir de `app/`, mas os assets ficavam fora dessa pasta e não eram empacotados. Solução: scripts `prepack`/`postpack` para preparar e limpar `app/.github` durante `npm pack`/`npm publish`.
 
 ## 0.6.0
 
