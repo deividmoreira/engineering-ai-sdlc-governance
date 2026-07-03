@@ -48,7 +48,7 @@ npm install -g engineering-ai-sdlc-governance-installer@latest --registry=https:
 
 ## Como executar
 
-Voce pode executar pela pasta local dentro de `app/` com `npx`:
+Voce pode executar com `npx`:
 
 ```bash
 npx sdlc-governance --help
@@ -194,7 +194,7 @@ npx sdlc-governance init --cucumber --target ../meu-repo --yes
 ## Listar presets disponiveis
 
 ```bash
-npx sdlc-governance init --list-presets
+npx sdlc-governance --list-presets
 ```
 
 ## Exemplo usando multiplos presets
