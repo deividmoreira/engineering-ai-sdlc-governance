@@ -28,6 +28,51 @@
     "cucumber": [
       "agents/fiserv-cucumber-automator.agent.md",
       "skills/cucumber-step-implementor"
+    ],
+    "backend-java": [
+      "agents/fiserv-implementation.agent.md",
+      "agents/fiserv-reviewer.agent.md",
+      "agents/fiserv-security.agent.md",
+      "agents/fiserv-tester.agent.md",
+      "agents/fiserv-dod.agent.md",
+      "instructions/java.instructions.md",
+      "instructions/springboot.instructions.md",
+      "instructions/task-definition-of-done.instructions.md",
+      "instructions/code-review.instructions.md",
+      "skills/java-spring-boot-standards",
+      "skills/unit-test-generator",
+      "skills/quality-gate-readiness",
+      "hooks/coverage-guard",
+      "hooks/code-review-guard",
+      "hooks/governance-guard"
+    ],
+    "frontend-react": [
+      "agents/fiserv-implementation.agent.md",
+      "agents/fiserv-reviewer.agent.md",
+      "agents/fiserv-logger.agent.md",
+      "instructions/react.instructions.md",
+      "instructions/accessibility.instructions.md",
+      "instructions/design-tokens.instructions.md",
+      "instructions/storybook.instructions.md",
+      "skills/react-component-standards",
+      "skills/frontend-test-generator",
+      "skills/accessibility-testing",
+      "skills/visual-regression-testing",
+      "hooks/lint-guard",
+      "hooks/code-review-guard",
+      "hooks/instructions-guard",
+      "hooks/governance-guard"
+    ],
+    "governance-maintainer": [
+      "agents",
+      "instructions",
+      "hooks",
+      "skills/gitlab-pipeline-patterns",
+      "skills/release-readiness",
+      "skills/rollback-checklist",
+      "skills/sbom-generator",
+      "skills/change-risk-assessment",
+      "prompts"
     ]
   }
 }

@@ -6,11 +6,21 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 - CLI em TypeScript com comando `init`
 - Manifesto versionado em `app/manifest/assets-manifest.json`
-- Preset inicial `cucumber`
+- Presets `cucumber`, `backend-java`, `frontend-react` e `governance-maintainer`
 - Selecao por preset, include e exclude
 - Preservacao da estrutura dentro de `.github`
 - Protecao contra sobrescrita com politicas de conflito
 - Modo `dry-run` para simulacao segura
+
+## Presets disponiveis
+
+Atualmente o comando `--list-presets` retorna:
+
+- `all`
+- `backend-java`
+- `cucumber`
+- `frontend-react`
+- `governance-maintainer`
 
 ## Requisitos
 
@@ -27,13 +37,13 @@ npm run build
 ## Como instalar
 
 ```bash
-npm install --save-dev engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install --save-dev engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser global:
 
 ```bash
-npm install -g engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install -g engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ## Como executar
@@ -41,14 +51,7 @@ npm install -g engineering-ai-sdlc-governance-installer@0.1.0 --registry=https:/
 Voce pode executar pela pasta local dentro de `app/` com `npx`:
 
 ```bash
-npx sdlc-governance init --help
-```
-
-Se o pacote estiver publicado/instalado no projeto alvo:
-
-```bash
-npm install engineering-ai-sdlc-governance-installer
-npx sdlc-governance init --help
+npx sdlc-governance --help
 ```
 
 ## Preset cucumber (caso principal)
@@ -68,6 +71,49 @@ npx sdlc-governance init --cucumber
 
 ```bash
 npx sdlc-governance init --cucumber --target ../meu-repo
+```
+
+## Preset backend-java
+
+Recomendado para repositorios Java/Spring Boot. Inclui um conjunto focado em:
+
+- agentes de implementacao, review, seguranca, testes e DoD
+- instrucoes Java/Spring/code-review/DoD
+- skills de padrao Spring Boot e quality gates
+- hooks de cobertura, code-review e governanca
+
+Exemplo:
+
+```bash
+npx sdlc-governance init --preset backend-java --target ../meu-servico-java
+```
+
+## Preset frontend-react
+
+Recomendado para repositorios React. Inclui um conjunto focado em:
+
+- agentes de implementacao, review e logging
+- instrucoes de React, acessibilidade, design tokens e storybook
+- skills de padrao React, testes frontend e regressao visual
+- hooks de lint, code-review, instructions e governanca
+
+Exemplo:
+
+```bash
+npx sdlc-governance init --preset frontend-react --target ../meu-frontend
+```
+
+## Preset governance-maintainer
+
+Recomendado para manutencao completa de governanca. Inclui:
+
+- diretorios completos de `agents`, `instructions`, `hooks` e `prompts`
+- skills de pipeline, release, rollback, sbom e risco de mudanca
+
+Exemplo:
+
+```bash
+npx sdlc-governance init --preset governance-maintainer --target ../meu-repo
 ```
 
 ## Simulacao antes de copiar
@@ -94,10 +140,7 @@ Ele apenas lista os conflitos detectados para revisao antes da execucao real.
 Use quando quiser complementar um preset:
 
 ```bash
-npx sdlc-governance init \
-  --preset cucumber \
-  --include hooks \
-  --target ../meu-repo
+npx sdlc-governance init --preset cucumber --include hooks --target ../meu-repo
 ```
 
 Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
@@ -107,11 +150,7 @@ Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
 Use quando quiser remover algo da selecao final:
 
 ```bash
-npx sdlc-governance init \
-  --preset cucumber \
-  --include prompts \
-  --exclude prompts \
-  --target ../meu-repo
+npx sdlc-governance init --preset cucumber --include prompts --exclude prompts --target ../meu-repo
 ```
 
 O resultado final nao inclui `prompts`.
@@ -158,41 +197,39 @@ npx sdlc-governance init --cucumber --target ../meu-repo --yes
 npx sdlc-governance init --list-presets
 ```
 
+## Exemplo usando multiplos presets
+
+Voce pode combinar presets na mesma execucao:
+
+```bash
+npx sdlc-governance init --preset cucumber,frontend-react --target ../meu-repo
+```
+
 ## Atualizacao de versoes via Nexus (npm i)
 
 Quando sair uma nova versao do instalador no Nexus, o fluxo recomendado para o usuario final e:
 
-### 1. Garantir o registry do Nexus
-
-No projeto alvo, valide o `.npmrc` apontando para o Nexus corporativo:
-
-```ini
-registry=https://SEU-NEXUS/repository/npm-group/
-always-auth=true
-//SEU-NEXUS/repository/npm-group/:_authToken=${NPM_TOKEN}
-```
-
-### 2. Atualizar o pacote
+### 5. Atualizar o pacote
 
 Para consumir a ultima versao publicada:
 
 ```bash
-npm i engineering-ai-sdlc-governance-installer@latest
+npm install --save-dev engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser previsibilidade (ex.: pipeline), instale versao fixa:
 
 ```bash
-npm i engineering-ai-sdlc-governance-installer@0.1.1
+npm i engineering-ai-sdlc-governance-installer@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
-### 3. Confirmar a versao instalada
+### 6. Confirmar a versao instalada
 
 ```bash
 npm ls engineering-ai-sdlc-governance-installer
 ```
 
-### 4. Aplicar a atualizacao dos assets `.github`
+### 7. Aplicar a atualizacao dos assets `.github`
 
 Primeiro simule:
 
@@ -212,50 +249,9 @@ Opcao para revisao manual de conflitos:
 npx sdlc-governance init --preset cucumber --target . --on-conflict ask
 ```
 
-### 5. Observacoes para CI/CD
-
-- Em ambiente produtivo, prefira versao fixa ao inves de `latest`.
-- Use `--dry-run` antes de sobrescrever arquivos existentes.
-- Se a nova versao nao aparecer de imediato, limpe cache e reinstale:
-
-```bash
-npm cache clean --force
-npm i engineering-ai-sdlc-governance-installer@latest
-```
-
-### 6. Resolucao de caminho (Troubleshooting)
-
-O instalador resolve automaticamente a localizacao da pasta `.github` em ambos os cenarios:
-
-**Em desenvolvimento** (dentro da pasta `app/`):
-```bash
-npx . init --cucumber
-# Procura em: app/.github, ../.github, ../app/.github
-```
-
-**Instalado via npm** (em node_modules):
-```bash
-npx sdlc-governance init --cucumber
-# Procura em: node_modules/engineering-ai-sdlc-governance/.github
-```
-
-Se ocorrer erro "Pasta .github de origem nao encontrada", verifique:
-1. Se o pacote foi instalado corretamente: `npm ls engineering-ai-sdlc-governance-installer`
-2. Se a estrutura de .github existe no pacote instalado: `ls node_modules/engineering-ai-sdlc-governance/.github`
-3. As permissoes de leitura na pasta `.github`
-
-## Exemplo de uso em pipeline
-
-```bash
-npx sdlc-governance init \
-  --preset cucumber \
-  --target . \
-  --on-conflict overwrite
-```
-
 ## Manifesto e expansao futura
 
-O preset `cucumber` esta em:
+Os presets sao definidos em:
 
 - `app/manifest/assets-manifest.json`
 
