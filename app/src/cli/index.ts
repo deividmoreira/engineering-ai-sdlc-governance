@@ -11,6 +11,11 @@ import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
 import { parseCliArgs, getHelpText } from "./args";
 
+const INSTALL_DOC_RELATIVE_PATH = path.join("docs", "Install-doc.md");
+const PRESET_DOC_RELATIVE_PATHS: Record<string, string> = {
+  cucumber: path.join("docs", "presets", "cucumber", "Cucumber-doc.md")
+};
+
 // Node.js automatically provides __filename and __dirname in CommonJS modules
 declare const __filename: string;
 declare const __dirname: string;
@@ -56,13 +61,48 @@ async function resolveSourceGithubRoot(packageRoot: string): Promise<string> {
 
 async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
+  const packageRoot = path.resolve(__dirname, "..", "..");
 
   if (parsed.help) {
-    process.stdout.write(`${getHelpText()}\n`);
+    const docsRoot = path.resolve(packageRoot, "docs");
+    const installDocPath = path.resolve(packageRoot, INSTALL_DOC_RELATIVE_PATH);
+    const requestedPresets = parsed.presets.length > 0
+      ? parsed.presets
+      : Object.keys(PRESET_DOC_RELATIVE_PATHS).sort((a, b) => a.localeCompare(b));
+
+    const lines: string[] = [
+      getHelpText(),
+      "",
+      "Documentacao no filesystem:",
+      `- Pasta de docs: ${docsRoot}`,
+      `- Guia do installer: ${installDocPath}`
+    ];
+
+    if (requestedPresets.length > 0) {
+      lines.push("- Docs por preset:");
+    }
+
+    for (const preset of requestedPresets) {
+      const mappedPath = PRESET_DOC_RELATIVE_PATHS[preset];
+
+      if (!mappedPath) {
+        lines.push(`  - ${preset}: sem documentacao dedicada mapeada no pacote`);
+        continue;
+      }
+
+      const absolutePath = path.resolve(packageRoot, mappedPath);
+      const exists = await pathExists(absolutePath);
+      if (exists) {
+        lines.push(`  - ${preset}: ${absolutePath}`);
+      } else {
+        lines.push(`  - ${preset}: caminho esperado nao encontrado (${absolutePath})`);
+      }
+    }
+
+    process.stdout.write(`${lines.join("\n")}\n`);
     return;
   }
 
-  const packageRoot = path.resolve(__dirname, "..", "..");
   const manifestPath = parsed.manifestPath
     ? path.resolve(parsed.manifestPath)
     : path.resolve(packageRoot, "manifest", "assets-manifest.json");

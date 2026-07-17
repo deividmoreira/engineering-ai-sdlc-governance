@@ -10,6 +10,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "manifest",
     ".github/agents",
     ".github/hooks",

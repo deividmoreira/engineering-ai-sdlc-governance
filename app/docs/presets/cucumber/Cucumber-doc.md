@@ -9,6 +9,16 @@ Use o agente quando voce tiver:
 - Uma spec OpenAPI/Swagger ou Postman
 - (Opcional) arquivos de apoio como `application.yml` e payloads
 
+## 1.1 Como localizar este guia no filesystem
+
+Se voce instalou pelo Nexus e quer apenas descobrir o caminho local deste `.md`, execute:
+
+```text
+npx sdlc-governance help --preset cucumber
+```
+
+O comando imprime no console o caminho absoluto da documentacao do preset cucumber.
+
 ## 2. Como chamar o agente
 
 O agente aceita dois formatos:

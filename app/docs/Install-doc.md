@@ -4,7 +4,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 ## O que foi implementado
 
-- CLI em TypeScript com comando `init`
+- CLI em TypeScript com comandos `init` e `help`
 - Manifesto versionado em `app/manifest/assets-manifest.json`
 - Presets `cucumber`, `backend-java`, `frontend-react` e `governance-maintainer`
 - Selecao por preset, include e exclude
@@ -52,6 +52,36 @@ Voce pode executar com `npx`:
 
 ```bash
 npx sdlc-governance --help
+```
+
+## Comando help para localizar documentacao no filesystem
+
+Quando quiser apenas descobrir onde os arquivos `.md` estao no disco (sem abrir editor), use:
+
+```bash
+npx sdlc-governance help
+```
+
+Esse comando exibe no console os caminhos absolutos de documentacao do pacote instalado, incluindo:
+
+- pasta de docs do pacote
+- guia geral do installer (`Install-doc.md`)
+- docs dedicadas por preset (quando mapeadas)
+
+Para mostrar o caminho da doc de um preset especifico:
+
+```bash
+npx sdlc-governance help --preset cucumber
+```
+
+Saida esperada (exemplo):
+
+```text
+Documentacao no filesystem:
+- Pasta de docs: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs
+- Guia do installer: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs\Install-doc.md
+- Docs por preset:
+	- cucumber: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs\presets\cucumber\Cucumber-doc.md
 ```
 
 ## Preset cucumber (caso principal)

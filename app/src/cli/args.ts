@@ -1,7 +1,7 @@
 import type { ConflictPolicy } from "../copy/copyEngine";
 
 export interface CliArgs {
-  command: "init";
+  command: "init" | "help";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -30,14 +30,14 @@ function readOptionValue(argv: string[], index: number, option: string): string 
 }
 
 export function parseCliArgs(argv: string[]): CliArgs {
-  let command: "init" = "init";
+  let command: "init" | "help" = "init";
   let pointer = 0;
 
   if (argv[0] && !argv[0].startsWith("-")) {
-    if (argv[0] !== "init") {
+    if (argv[0] !== "init" && argv[0] !== "help") {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
-    command = "init";
+    command = argv[0];
     pointer = 1;
   }
 
@@ -133,6 +133,10 @@ export function parseCliArgs(argv: string[]): CliArgs {
     throw new Error(`Flag nao reconhecida: ${token}`);
   }
 
+  if (command === "help") {
+    args.help = true;
+  }
+
   return args;
 }
 
@@ -140,6 +144,8 @@ export function getHelpText(): string {
   return [
     "Uso:",
     "  sdlc-governance init [opcoes]",
+    "  sdlc-governance help [opcoes]",
+    "  sdlc-governance --help",
     "",
     "Opcoes:",
     "  --all                          Atalho para --preset all (todos os diretorios .github)",
@@ -155,11 +161,16 @@ export function getHelpText(): string {
     "  --list-presets                 Lista presets disponiveis",
     "  --help                         Exibe ajuda",
     "",
+    "Comando de ajuda:",
+    "  help                           Exibe ajuda e os caminhos dos arquivos .md de documentacao no filesystem",
+    "",
     "Exemplos:",
     "  sdlc-governance init                           Instala todos os diretorios de .github",
     "  sdlc-governance init --all                     Instala todos os diretorios de .github",
     "  sdlc-governance init --cucumber --target ../meu-repo",
     "  sdlc-governance init --preset cucumber --include hooks --dry-run",
-    "  sdlc-governance init --preset cucumber --exclude prompts --on-conflict overwrite"
+    "  sdlc-governance init --preset cucumber --exclude prompts --on-conflict overwrite",
+    "  sdlc-governance help                           Exibe caminhos locais da documentacao",
+    "  sdlc-governance help --preset cucumber         Exibe caminho da doc do preset cucumber"
   ].join("\n");
 }
