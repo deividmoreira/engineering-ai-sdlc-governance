@@ -27,7 +27,9 @@
     ],
     "cucumber": [
       "agents/fiserv-cucumber-automator.agent.md",
-      "skills/cucumber-step-implementor"
+      "skills/cucumber-step-implementor",
+      "agents/fiserv-qtest.agent.md",
+      "skills/zephyr-qtest-tag-reference"
     ],
     "backend-java": [
       "agents/fiserv-implementation.agent.md",
