@@ -49,7 +49,7 @@ fi
 
 # Detecta comandos de conclusão de tarefa: commit, push, PR, merge, tag
 if echo "$COMMAND" | grep -qE '(git (commit|push|tag|merge)|gh pr (create|merge|ready)|git-cz|cz commit)'; then
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"DOD GATE ATIVO: arquivos editados sem validacao de DoD. Execute: @task-reviewer Valide o DoD desta tarefa. Apos o relatorio APROVADO o gate e liberado automaticamente."}}\n'
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"DOD GATE ATIVO: arquivos editados sem validacao de DoD. Execute: @fiserv-dod Valide o DoD desta tarefa. Apos o relatorio APROVADO o gate e liberado automaticamente."}}\n'
   exit 0
 fi
 
