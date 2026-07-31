@@ -1,6 +1,6 @@
 ---
 name: fiserv-techdocs
-description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, ou decisões arquiteturais. Também invocado automaticamente pelo task-reviewer como Etapa 6 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage."
+description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 6 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage."
 argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural)"
 tools: ['read', 'edit', 'search', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
