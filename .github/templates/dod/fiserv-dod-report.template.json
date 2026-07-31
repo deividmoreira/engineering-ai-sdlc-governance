@@ -1,0 +1,220 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "{{TASK_ID}}",
+  "branchName": "{{BRANCH_NAME}}",
+  "commitSha": "{{COMMIT_SHA}}",
+  "generatedAt": "{{ISO_TIMESTAMP}}",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "{{APPROVED_OR_BLOCKED}}",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "tests",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "security",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "approval",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "AUTOMATED",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "MANUAL",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "{{Concluido_Atencao_Pendente}}",
+      "decisionSource": "MANUAL",
+      "summary": "{{SUMMARY}}",
+      "evidence": "{{EVIDENCE_OR_NULL}}",
+      "applicability": "{{APPLICABLE_OR_NOT_APPLICABLE}}",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "{{ISO_TIMESTAMP}}"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [
+    {
+      "stageKey": "{{STAGE_KEY}}",
+      "criterionId": "{{CRITERION_ID}}",
+      "description": "{{BLOCKING_DESCRIPTION}}",
+      "severity": "{{LOW_MEDIUM_HIGH_CRITICAL}}"
+    }
+  ],
+  "nextActions": [
+    {
+      "action": "{{ACTION_TEXT}}",
+      "owner": null,
+      "priority": "{{LOW_MEDIUM_HIGH}}"
+    }
+  ]
+}

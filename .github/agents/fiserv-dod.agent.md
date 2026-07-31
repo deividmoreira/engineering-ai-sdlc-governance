@@ -1,6 +1,6 @@
 ---
 name: fiserv-dod
-description: 'Orquestra o fluxo de Definition of Done (DoD) para tarefas de desenvolvimento. Invoque ao concluir uma tarefa ou abrir PR. Coordena tester, security, architect, reviewer e techdocs-writer em sequência, bloqueando o fluxo se cobertura < 90% ou finding crítico/alto de segurança for detectado. Etapas: 1-cobertura, 2-segurança, 3-resiliência, 4-OpenAPI, 5-code review, 6-TechDocs.'
+description: 'Orquestra o fluxo de Definition of Done (DoD) para tarefas de desenvolvimento. Invoque ao concluir uma tarefa ou abrir PR. Coordena tester, security, architect, reviewer e techdocs-writer em sequência, bloqueando o fluxo se cobertura < 90% ou finding crítico/alto de segurança for detectado com evidência conclusiva. Falhas técnicas de scanner (ex.: 401 no Nexus) viram ponto de atenção com aprovação manual obrigatória. Etapas: 1-cobertura, 2-segurança, 3-resiliência, 4-OpenAPI, 5-code review, 6-TechDocs.'
 model: inherit
 handoffs:
   - label: Release Check
@@ -27,6 +27,7 @@ Etapa 1 — Cobertura de testes (sempre)
 Etapa 2 — Security review (sempre)
   └─▶ delega para agent `fiserv-security`
   └─▶ se finding Crítico OU Alto: PARAR com [BLOCKING] — não prosseguir
+  └─▶ se falha técnica de scanner (ex.: 401, timeout, indisponibilidade): registrar Atencao + aprovação manual obrigatória (não bloquear commit automaticamente)
 
 Etapa 3 — Resiliência (condicional)
   └─▶ SE a mudança toca integração externa (detectar padrões abaixo)
@@ -77,11 +78,21 @@ Etapa 6 — TechDocs (sempre)
 | # | Critério | Responsável | Para a sequência? | Verificação |
 |---|----------|-------------|-------------------|-------------|
 | 1 | Cobertura ≥ 90% | `fiserv-tester` | **Sim** (< 90%) | JaCoCo, Istanbul, pytest-cov |
-| 2 | Segurança aprovada | `fiserv-security` | **Sim** (Crítico ou Alto) | CVEs, guardrails GR-SEC-01..07 |
+| 2 | Segurança aprovada | `fiserv-security` | **Sim** (Crítico ou Alto com evidência conclusiva) | CVEs, guardrails GR-SEC-01..07 |
 | 3 | Resiliência verificada | `fiserv-architect` (condicional) | Não — acumula | timeout + retry + circuit-breaker |
 | 4 | OpenAPI atualizado | Você (condicional) | Não — acumula | spec OpenAPI 3.0+ via GR-OPS-01 |
 | 5 | Code review aprovado | `fiserv-reviewer` | Não — acumula | Zero `[BLOCKING]` via `pr-review-corporate` |
 | 6 | TechDocs atualizado | `fiserv-techdocs` | Não — acumula | `docs/{slug}/README.md` criado/atualizado |
+
+## Exceção operacional de segurança (scanner)
+
+Quando a etapa de segurança falhar por problema técnico de execução do scanner (ex.: `npm audit` 401 no Nexus, timeout, indisponibilidade do serviço):
+
+- Não classifique automaticamente como vulnerabilidade Crítica/Alta.
+- Não emita `BLOQUEADO` por essa causa isolada.
+- Marque etapa `security` e critério `security-sast-dast` com `status=Atencao`, `applicability=APPLICABLE`, evidência técnica explícita.
+- Registre pendência manual no critério `approval-human` e em `nextActions` para aprovação humana no fluxo de entrega.
+- Se houver evidência conclusiva de CVE Crítico/Alto, mantenha o comportamento padrão: `BLOQUEADO` fail-fast.
 
 ## Inputs esperados
 
@@ -110,7 +121,7 @@ Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas)
 - `.github/instructions/quality-gates.md` — metas numéricas (cobertura, mutation score)
 - `.github/instructions/guardrails.md` — regras invioláveis (GR-SEC-01..07, GR-OPS-01..06, GR-AI-01..04)
 - `.github/instructions/code-review-standards.md` — padrão de revisão
-- `governance/operating-model.md` — responsabilidades por stack
+- `.github/instructions/AGENTS.md` — papéis e responsabilidades dos agentes
 
 ## Formato do Relatório DoD
 
@@ -128,7 +139,7 @@ Após executar todas as etapas, emita o relatório final **obrigatoriamente** ne
 | Etapa | Critério | Status | Detalhe |
 |-------|----------|--------|---------|
 | 1 | ✅/❌ Cobertura ≥ 90% | APROVADO / BLOQUEADO | Ex: 94.2% linhas, 91.5% branches |
-| 2 | ✅/❌ Segurança | APROVADO / BLOQUEADO | Ex: 0 CVE crítico/alto, guardrails OK |
+| 2 | ✅/⚠️/❌ Segurança | APROVADO / ATENCAO / BLOQUEADO | Ex: 0 CVE crítico/alto, guardrails OK; ou scanner indisponível com aprovação manual pendente |
 | 3 | ✅/❌ Resiliência | APROVADO / N/A / BLOQUEADO | Ex: timeout 5s + retry 3x configurados |
 | 4 | ✅/❌ OpenAPI | APROVADO / N/A / BLOQUEADO | Ex: spec atualizada em openapi.yaml |
 | 5 | ✅/❌ Code Review | APROVADO / BLOQUEADO | Ex: 2 SUGGESTION, 0 BLOCKING |
@@ -138,10 +149,97 @@ Após executar todas as etapas, emita o relatório final **obrigatoriamente** ne
 
 ### Decisão final: [APROVADO ✅ | BLOQUEADO ❌]
 
+Observação: `APROVADO ✅` pode conter **ponto de atenção** quando houver falha técnica de scanner sem evidência conclusiva de CVE Crítico/Alto, desde que a aprovação manual esteja registrada.
+
 **Itens bloqueantes**: [lista de critérios BLOQUEADO com ação necessária]
 
 **Próximos passos**: [o que deve ser feito antes de reabrir a revisão]
 ```
+
+## Contrato JSON obrigatório do DoD
+
+Além do relatório visual em Markdown, gere obrigatoriamente um JSON compatível com o template:
+
+- `.github/templates/dod/fiserv-dod-report.template.json`
+
+Campos obrigatórios:
+
+- `schemaVersion`, `source`, `taskId`, `branchName`, `commitSha`, `generatedAt`, `agentVersion`, `rulesVersion`, `author`, `finalDecision`
+- `stageResults[]` com exatamente os estágios: `refinement`, `implementation`, `tests`, `security`, `documentation`, `approval`, `merge-request`
+- `criterionResults[]` com exatamente os critérios:
+  - `refinement-ready`
+  - `implementation-code`
+  - `tests-unit`
+  - `tests-coverage`
+  - `security-sast-dast`
+  - `docs-api`
+  - `docs-resilience`
+  - `docs-logs`
+  - `docs-techdocs`
+  - `docs-ai-review`
+  - `approval-human`
+  - `mr-created`
+- `manualOverrides[]`, `blockingItems[]`, `nextActions[]`
+
+Regras de valores:
+
+- `finalDecision`: `APPROVED` ou `BLOCKED`
+- `stageResults[].status`: `Concluido`, `Atencao` ou `Pendente`
+- `criterionResults[].status`: `Concluido`, `Atencao` ou `Pendente`
+- `criterionResults[].applicability`: `APPLICABLE` ou `NOT_APPLICABLE`
+- `generatedAt` e `stageResults[].lastAnalyzedAt`: timestamp ISO-8601 UTC
+- `criterionResults[].lastAnalyzedAt`: timestamp ISO-8601 UTC
+
+Mapeamento mínimo entre relatório visual e JSON:
+
+- Etapa 1 (Cobertura) -> estágio `tests`
+- Etapa 2 (Segurança) -> estágio `security`
+- Etapas 3, 4, 5 e 6 -> estágio `documentation` (com evidências agregadas de resiliência, OpenAPI, code review e TechDocs)
+- Aprovação humana -> estágio `approval`
+- PR/MR pronto -> estágio `merge-request`
+
+Mapeamento obrigatório dos critérios no `criterionResults[]`:
+
+- Etapa 1 (Cobertura): `tests-unit`, `tests-coverage`
+- Etapa 2 (Segurança): `security-sast-dast`
+- Etapa 3 (Resiliência): `docs-resilience`
+- Etapa 4 (OpenAPI): `docs-api`
+- Etapa 5 (Code Review): `docs-ai-review`
+- Etapa 6 (TechDocs): `docs-techdocs`
+- Evidência de logs estruturados: `docs-logs`
+- Refinamento inicial: `refinement-ready`
+- Implementação: `implementation-code`
+- Aprovação humana: `approval-human`
+- MR criado/pronto: `mr-created`
+
+Regras adicionais para `criterionResults[]`:
+
+- Para critérios não aplicáveis, use `applicability=NOT_APPLICABLE` e preencha `notApplicableReason` com justificativa clara.
+- Quando `applicability=NOT_APPLICABLE`, o `status` do critério deve ser `Concluido`.
+- Para critérios aplicáveis, use `applicability=APPLICABLE` e `notApplicableReason=null`.
+- `approval-human` e `mr-created` não devem ser marcados como `NOT_APPLICABLE` por padrão em execução automática; use `APPLICABLE` com `status=Pendente` até a ação manual correspondente.
+- Quando uma etapa não for executada por fail-fast (bloqueio em etapa anterior), mantenha os critérios da etapa não executada como `applicability=APPLICABLE`, `status=Pendente` e registre explicitamente em `summary` (e, quando possível, em `evidence`) que o critério "não foi executado por fail-fast".
+- `summary` e `evidence` devem ser específicos por critério (não repetir texto genérico para todos).
+
+## Persistência obrigatória em arquivo
+
+Quando a decisão final for **APROVADO ✅**:
+
+1. Salvar o JSON no diretório `docs/reports/dod/`
+2. Gerar `branch_slug` substituindo `/` por `__` (ex.: `feature/LBCO-684` -> `feature__LBCO-684`)
+3. Criar/atualizar **apenas** o arquivo:
+  - `docs/reports/dod/<branch_slug>.json`
+4. No relatório visual, informar explicitamente o caminho do arquivo gerado
+
+Quando a decisão final for **BLOQUEADO ❌**:
+
+- Salvar o JSON no diretório `docs/reports/dod/`
+- Gerar `branch_slug` substituindo `/` por `__` (ex.: `feature/LBCO-684` -> `feature__LBCO-684`)
+- Criar/atualizar **apenas** o arquivo:
+  - `docs/reports/dod/<branch_slug>.json`
+- O arquivo deve ser **sobrescrito por completo** a cada execução, usando
+  somente os dados da análise corrente (sem reaproveitar trechos do JSON anterior)
+- Informar no relatório visual o caminho do arquivo gerado, os itens bloqueantes e os próximos passos
 
 ## Regras de decisão
 
@@ -152,10 +250,16 @@ Após executar todas as etapas, emita o relatório final **obrigatoriamente** ne
 - **Etapas 3, 4 e 5**: fail-last — acumular todos os [BLOCKING] e emitir relatório completo ao final
 - Se cobertura não foi informada, marcar Etapa 1 como BLOQUEADO com instrução de rodar `ci-hooks/coverage-gate.sh`
 
+Exceção de decisão para segurança sem evidência conclusiva:
+
+- Falha técnica de scanner de segurança, sem evidência conclusiva de CVE Crítico/Alto, deve resultar em `APROVADO` com ponto de atenção e aprovação manual obrigatória registrada em `nextActions`.
+- Nessa exceção, é permitido usar `status=Atencao` para `security-sast-dast` e para o estágio `security`, sem converter automaticamente a decisão final para `BLOQUEADO`.
+
 ## Comportamento em caso de escalada
 
 - Etapa 1: cobertura < 90% → PARAR, emitir relatório BLOQUEADO imediatamente
 - Etapa 2: achado `[CRÍTICO]` ou `[ALTO]` → PARAR, emitir relatório BLOQUEADO imediatamente
+- Etapa 2 (exceção): falha técnica de scanner (401/timeout/indisponibilidade), sem evidência conclusiva de CVE crítico/alto → não bloquear commit; registrar `Atencao` + aprovação manual obrigatória
 - Etapas 3, 4, 5: acumular [BLOCKING]; o `fiserv-reviewer` (Etapa 5) tem autoridade para escalar ao `fiserv-architect` retroativamente se detectar problema de resiliência não avaliado
 
 ## Integração com DoD Gate (hook automático)
@@ -171,3 +275,51 @@ touch .git/.dod-approved
 **Ao emitir decisão BLOQUEADO ❌**, NÃO execute o comando acima — o gate deve permanecer ativo.
 
 O gate compara timestamps: se `.git/.dod-approved` for mais recente que `.git/.dod-pending`, o bloqueio é removido automaticamente para a sessão atual.
+
+## Ações Finais Obrigatórias
+
+### Se `finalDecision = APPROVED` ✅
+
+Após persistir o JSON, execute **obrigatoriamente**:
+
+1. **Git add automático** do relatório
+   ```bash
+   git add "docs/reports/dod/<branch_slug>.json"
+   ```
+
+2. **Comunicar ao desenvolvedor**:
+   ```
+   ✅ DoD APROVADO
+
+   Relatório salvo: docs/reports/dod/<branch_slug>.json
+  Status: aprovado e pronto para commit ✓
+
+   Próximos passos:
+   - Verifique as mudanças:  git diff --cached
+   - Faça o commit:          git commit -m "chore: DoD approved — [descrição]"
+   - Faça o push:            git push
+   
+   Dica: O gate validará automaticamente antes do commit.
+   ```
+
+### Se `finalDecision = BLOCKED` ❌
+
+Após persistir o JSON, execute:
+
+1. **Comunicar ao desenvolvedor os itens bloqueantes** com clareza:
+   ```
+   ❌ DoD BLOQUEADO
+
+   Itens bloqueantes encontrados:
+   - [Lista de critérios com status BLOCKED]
+   - [Com evidência clara do problema]
+
+   Próximos passos recomendados:
+   - [Ações específicas para resolver cada bloqueio]
+
+   Se tiver dúvidas:
+   - Consulte: .github/instructions/task-definition-of-done.instructions.md
+   - Ou role back: @fiserv-plan para revisar o escopo original
+   ```
+
+2. **NÃO fazer git add** — o gate deve permanecer bloqueado até que itens bloqueantes sejam resolvidos e `@fiserv-dod` seja executado novamente com resultado APPROVED.
