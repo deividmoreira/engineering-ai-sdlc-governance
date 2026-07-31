@@ -1,7 +1,7 @@
 #!/bin/bash
 # DoD Gate — postToolUse hook
 # Marca .git/.dod-pending quando arquivos de código-fonte são editados.
-# O gate é liberado apenas após o agent task-reviewer emitir relatório APROVADO.
+# O gate é liberado apenas após o agent fiserv-dod emitir relatório APROVADO.
 #
 # Environment variables:
 #   SKIP_DOD_GATE - "true" para desabilitar (default: unset)

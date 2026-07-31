@@ -25,4 +25,4 @@ PENDING_AT=$(stat -f "%Sm" -t "%Y-%m-%d %H:%M" .git/.dod-pending 2>/dev/null \
   || stat --format="%y" .git/.dod-pending 2>/dev/null | cut -c1-16 \
   || echo "recente")
 
-printf '{"systemMessage":"⚠️ DOD GATE ATIVO: arquivos de código foram editados em %s sem validação de DoD. Antes de encerrar, execute o task-reviewer."}\n' "$PENDING_AT"
+printf '{"systemMessage":"⚠️ DOD GATE ATIVO: arquivos de código foram editados em %s sem validação de DoD. Antes de encerrar, execute o fiserv-dod."}\n' "$PENDING_AT"

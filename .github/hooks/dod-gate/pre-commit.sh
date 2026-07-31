@@ -1,6 +1,6 @@
 #!/bin/bash
 # DoD Gate — git pre-commit hook
-# Bloqueia o commit se o DoD ainda não foi validado pelo agent task-reviewer.
+# Bloqueia o commit se o DoD ainda não foi validado pelo agent fiserv-dod.
 #
 # Instalação:
 #   bash .github/hooks/dod-gate/install.sh
@@ -37,7 +37,7 @@ cat << EOF
 
   ▶  Para liberar, execute no Copilot Chat (modo Agent):
 
-       @task-reviewer Valide o DoD desta tarefa: [descrição]
+       @fiserv-dod Valide o DoD desta tarefa: [descrição]
 
   O agent irá verificar em sequência:
     1. Cobertura ≥ 90%          → bloqueante imediato

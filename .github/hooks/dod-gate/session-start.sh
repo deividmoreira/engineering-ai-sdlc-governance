@@ -29,7 +29,7 @@ Código foi editado em uma sessão anterior sem validação do DoD.
 O gate de commit/push está ativo até a validação ser concluída.
 
 Para validar:
-  @task-reviewer Valide o DoD desta tarefa: [descrição da mudança]
+  @fiserv-dod Valide o DoD desta tarefa: [descrição da mudança]
 
 Para ignorar temporariamente (apenas desenvolvimento local):
   export SKIP_DOD_GATE=true

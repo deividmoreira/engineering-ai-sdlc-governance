@@ -1,6 +1,6 @@
 #!/bin/bash
 # DoD Gate — SubagentStop hook
-# Verifica se o @task-reviewer emitiu APROVADO no transcript antes de encerrar.
+# Verifica se o @fiserv-dod emitiu APROVADO no transcript antes de encerrar.
 #
 # Comportamento:
 #   - APROVADO encontrado → marca .git/.dod-approved automaticamente → libera gate
@@ -55,8 +55,8 @@ else
   AGENT_TYPE=$(printf '%s' "$INPUT" | grep -oE '"agent_type"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"agent_type"[[:space:]]*:[[:space:]]*"//;s/"//')
 fi
 
-# Só intercepta o agente task-reviewer
-if [[ "$AGENT_TYPE" != "task-reviewer" ]]; then
+# Só intercepta o agente fiserv-dod
+if [[ "$AGENT_TYPE" != "fiserv-dod" ]]; then
   exit 0
 fi
 
@@ -86,6 +86,6 @@ if [[ "$APROVADO_FOUND" == "true" ]]; then
   exit 0
 fi
 
-# APROVADO não encontrado — bloqueia encerramento do task-reviewer
-printf '{"hookSpecificOutput":{"hookEventName":"SubagentStop","decision":"block","reason":"O @task-reviewer nao emitiu APROVADO no output. Conclua a validacao do DoD e emita explicitamente:\n  - APROVADO \u2705  (se todos os criterios forem atendidos)\n  - REPROVADO \u274c (com lista de pendencias)\n\nO gate permanecera bloqueado ate que APROVADO seja emitido."}}\n'
+# APROVADO não encontrado — bloqueia encerramento do fiserv-dod
+printf '{"hookSpecificOutput":{"hookEventName":"SubagentStop","decision":"block","reason":"O @fiserv-dod nao emitiu APROVADO no output. Conclua a validacao do DoD e emita explicitamente:\n  - APROVADO \u2705  (se todos os criterios forem atendidos)\n  - REPROVADO \u274c (com lista de pendencias)\n\nO gate permanecera bloqueado ate que APROVADO seja emitido."}}\n'
 exit 0
