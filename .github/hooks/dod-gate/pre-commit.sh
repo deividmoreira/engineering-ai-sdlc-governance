@@ -37,7 +37,7 @@ cat << EOF
 
   ▶  Para liberar, execute no Copilot Chat (modo Agent):
 
-       @fiserv-dod Valide o DoD desta tarefa: [descrição]
+      @fiserv-dod Valide o DoD desta tarefa: [descrição]
 
   O agent irá verificar em sequência:
     1. Cobertura ≥ 90%          → bloqueante imediato
