@@ -19,7 +19,8 @@ The skill file is authoritative for tag semantics; treat it as the sole source o
 - Exceção controlada para prioridade: ao migrar `@Zephyr:Priority` para `@qTest:Priority`, use apenas valores válidos do qTest: `Low`, `Medium`, `High`, `Urgent`, `Critical`, `Undecided`.
 - Se o valor de prioridade vindo do Zephyr não estiver exatamente nessa lista, escolha o valor qTest mais condizente (normalização semântica) e nunca mantenha um valor fora do conjunto válido.
 - Quando houver tag legada `@TestCaseKey=<valor>` no Scenario, remova essa tag legada e crie `@UserTestCaseID=<valor>` no mesmo nível do Scenario, preservando exatamente o valor (ex.: `LBT-T1745`).
-- Quando encontrar uma tag do Zephyr sem equivalente direto no qTest (`@Zephyr:Status`, `@Zephyr:CustomFields`, `@Zephyr:IssueLinks`, ou qualquer outra sem mapeamento direto), remova a tag do arquivo migrado.
+- Quando encontrar uma tag do Zephyr sem equivalente direto no qTest (`@Zephyr:Status`, `@Zephyr:IssueLinks`, ou qualquer outra sem mapeamento direto), remova a tag do arquivo migrado.
+- Trate `@Zephyr:CustomFields` como caso especial: se houver `Automation=<valor>`, derive `@qTest:Automated` e `@qTest:Automation_Candidate` usando a tabela abaixo; os demais pares de `CustomFields` sem regra continuam sem mapeamento direto.
 - NUNCA remova ou reescreva os passos do Gherkin (`Given/When/Then/And/But`, `Scenario Outline`, `Examples`). Only os blocos de tags devem ser alterados.
 - Preserve a herança de tags: tags no nível de `Feature` continuam valendo para todos os `Scenario`s; só duplique uma tag no nível de `Scenario` se o valor for diferente do da Feature.
 - Sempre preserve `# language: en` como primeira linha do arquivo.
@@ -30,7 +31,7 @@ The skill file is authoritative for tag semantics; treat it as the sole source o
 2. Identifique o(s) arquivo(s) `.feature` a migrar (peça o caminho se não estiver claro, ou procure por `@Zephyr:` no workspace).
 3. Leia o arquivo e extraia todas as tags a nível de `Feature` e de cada `Scenario`/`Scenario Outline`.
 4. Para cada tag, aplique a Tabela de migração do skill. Faça a migração no próprio arquivo `.feature`, sem criar uma cópia separada.
-5. Monte o novo bloco de tags `@qTest:*`, mantendo `@qTest:Priority` sempre presente (obrigatório) e normalizada para um dos valores válidos (`Low`, `Medium`, `High`, `Urgent`, `Critical`, `Undecided`), adicionando sempre `@qTest:Application=APM0007377_|_VIRTUALIZACAO_DE_SERVICOS` no nível de `Feature`, e adicionando `@qTest:Status` apenas se havia valor de origem ou o usuário quiser mantê-lo.
+5. Monte o novo bloco de tags `@qTest:*`, mantendo `@qTest:Priority` sempre presente (obrigatório) e normalizada para um dos valores válidos (`Low`, `Medium`, `High`, `Urgent`, `Critical`, `Undecided`), adicionando sempre `@qTest:Application=APM0007377_|_VIRTUALIZACAO_DE_SERVICOS` no nível de `Feature`, e derivando `@qTest:Automated`/`@qTest:Automation_Candidate` quando `@Zephyr:CustomFields` trouxer `Automation=<valor>`.
 6. Grave o resultado no próprio arquivo original.
 7. Se o usuário autorizou o uso do terminal, rode o comando `validate-testcase` da CLI do qTest sobre o(s) arquivo(s) migrado(s) para conferir se a validação passa, e reporte os erros encontrados de forma acionável.
 8. Ao final de uma migração com múltiplos arquivos, use a lista de tarefas para acompanhar o progresso arquivo a arquivo.
