@@ -12,9 +12,9 @@ necessário está aqui.
 
 ## Regras globais (ambos os sistemas)
 
+- Guardrail operacional desta skill: usar este conteúdo apenas para orientar migração e edição de tags em arquivos `.feature`; não executar comandos de terminal/prompt/CLI (ex.: `mvn`, `gradle`, `npm`, `qtest-cli`, `zephyr-cli`, `validate-testcase`).
 - As tags diferenciam maiúsculas/minúsculas e seguem o padrão `@Prefixo:Chave=Valor` (um único `=`, sem espaços ao redor).
-- **Codificação:** um espaço dentro de um *valor* de tag é escrito como `_` (underscore), pois tags Gherkin
-  não podem conter espaços em branco. Exemplo: `@qTest:Automated=Yes_-_Full` → valor `Yes - Full`.
+- **Regra de ouro de codificação:** em qualquer *valor* de tag, cada espaço em branco deve ser substituído por `_` (underscore). Exemplo obrigatório: `APM0007377 | VIRTUALIZACAO DE SERVICOS` -> `APM0007377_|_VIRTUALIZACAO_DE_SERVICOS`. Exemplo adicional: `@qTest:Automated=Yes_-_Full` → valor `Yes - Full`.
   Isso **não** se aplica aos nomes das tags, a `ProjectKey`, `TestCaseKey`, nem às chaves de issues do Jira.
 - A CLI do qTest valida explicitamente que os valores de tag não contenham espaços em branco crus (erro: *"Tag invalida...
   Valores @qTest nao podem conter espacos em branco; use '_' para representar espacos."*). A CLI do Zephyr
@@ -50,9 +50,9 @@ necessário está aqui.
 | `@qTest:ProjectLabel=LBBCT` | Feature (herdado) | Sim | Rótulo textual do projeto no qTest. Nesta migração, substitui o `@Zephyr:ProjectKey`. |
 | `@qTest:Modules=/A2/Playwright/Comprar_itens` | Feature (herdado) | Sim | Caminho do módulo na árvore de Design do qTest. Nesta migração, substitui o `@Zephyr:Folder`; o valor do caminho é preservado. |
 | `@qTest:Description=Texto` | Feature/Scenario (herdado) | Não | Descrição do caso de teste. Se ausente, a CLI a gera automaticamente a partir dos passos BDD (para `Scenario Outline`, o outline completo + tabela de `Examples` é preservado). Se presente, o valor da tag é usado e os passos BDD são anexados abaixo dele. Sem equivalente no Zephyr. |
-| `@qTest:Application=APM0007377` | Feature/Scenario (herdado) | **Sim (nesta migração)** | Campo customizado "Application". Nesta migração, o valor deve ser perguntado ao usuário (número do APM) e aplicado preferencialmente no nível de `Feature` para herança. Se o usuário não tiver APM, a migração deve ser interrompida até validação com o QA Lead da squad. |
+| `@qTest:Application=APM0007377_|_VIRTUALIZACAO_DE_SERVICOS_|_Virtualizacao` | Feature/Scenario (herdado) | **Sim (nesta migração)** | Campo customizado "Application". Nesta migração, o valor deve ser perguntado ao usuário (número do APM) e aplicado preferencialmente no nível de `Feature` para herança. Na pergunta ao usuário, aceite valor com espaços (ex.: `APM0007377 | VIRTUALIZACAO DE SERVICOS | Virtualizacao`); a normalização (` ` -> `_`) é responsabilidade do agent. Se o usuário não tiver APM, a migração deve ser interrompida até validação com o QA Lead da squad. |
 | `@qTest:Automated=Yes_-_Partial` | Feature/Scenario (herdado) | Não | Campo customizado "Automated" (status de automação), ex.: `Yes_-_Full`, `Yes_-_Partial`, `No`, `Undefined`. Sem equivalente no Zephyr. |
-| `@qTest:Automation_Candidate=Yes_In_Release` | Feature/Scenario (herdado) | Não | Campo customizado "Automation Candidate", ex.: `Yes_In_Release`, `No_-_Not_Automatable`. Sem equivalente no Zephyr. |
+| `@qTest:Automation_Candidate=Yes_-_In_Release` | Feature/Scenario (herdado) | Não | Campo customizado "Automation Candidate", ex.: `Yes_-_In_Release`, `No_-_Not_Automatable`. Sem equivalente no Zephyr. |
 | `@qTest:Automation_Tool=BRA_Framework-API` | Feature/Scenario (herdado) | Não | Campo customizado "Automation Tool" (ex.: `Karate`, `Selenium`, `Playwright`, `BRA Framework-API`). Sem equivalente no Zephyr. |
 | `@qTest:Priority=Medium` | Feature/Scenario (herdado) | **Sim** | Campo customizado "Priority"; equivalente conceitual ao `@Zephyr:Priority`; continua obrigatório — a validação falha sem ele em todo cenário (após a herança ser aplicada). Valores válidos no qTest: `Low`, `Medium`, `High`, `Urgent`, `Critical`, `Undecided`. |
 | `@UserTestCaseID=LBT-T1745` | Scenario | Não | Identificador funcional do caso legado para rastreabilidade na migração. Quando existir `@TestCaseKey` legado no Zephyr, remover a tag legada e criar `@UserTestCaseID` com o mesmo valor no Scenario. |
@@ -71,22 +71,22 @@ necessário está aqui.
 | `@Zephyr:CustomFields=...` | derivada / parcialmente removida | Se contiver `Automation=<valor>`, derive `@qTest:Automated` e `@qTest:Automation_Candidate` conforme a tabela abaixo; os demais pares sem regra continuam sem mapeamento direto. |
 | `@Zephyr:IssueLinks=...` | removida | Não há mapeamento direto nesta migração; descarte a tag. |
 | `@TestCaseKey=LBT-T1745` (Zephyr) | `@UserTestCaseID=LBT-T1745` | Remova `@TestCaseKey` legado e crie `@UserTestCaseID` no mesmo Scenario com o valor idêntico. |
-| (sem origem) | `@qTest:Application=<APM_informado>` | Tag exclusiva do qTest e **obrigatória nesta migração**; sempre perguntar ao usuário (número do APM) e adicionar no nível de `Feature` para herança. |
+| (sem origem) | `@qTest:Application=<APM_informado>` | Tag exclusiva do qTest e **obrigatória nesta migração**; sempre perguntar ao usuário (número do APM), aceitando entrada com espaços (ex.: `APM0007377 | VIRTUALIZACAO DE SERVICOS | Virtualizacao`), e adicionar no nível de `Feature` para herança após normalização automática pelo agent. |
 | (sem origem) | `@qTest:Automated=Undefined` | Default obrigatório nesta migração quando não houver derivação por `Automation=<valor>` no Zephyr. |
-| (sem origem) | `@qTest:Automation_Candidate=Yes_In_Release` | Default obrigatório nesta migração quando não houver derivação por `Automation=<valor>` no Zephyr. |
+| (sem origem) | `@qTest:Automation_Candidate=Yes_-_In_Release` | Default obrigatório nesta migração quando não houver derivação por `Automation=<valor>` no Zephyr. |
 | (sem origem) | `@qTest:Automation_Tool=BRA_Framework-API|BRA_Framework-Web|BRA_Framework-Mobile` | Se ausente, perguntar ao usuário se o projeto é api/web/mobile e aplicar o valor correspondente. |
 
 ### Derivação de `Automation` a partir de `@Zephyr:CustomFields`
 
 | Automation no Zephyr | `@qTest:Automated` | `@qTest:Automation_Candidate` |
 |---|---|---|
-| `Pending` | `Yes_-_Partial` | `Yes_In_Release` |
-| `Fuzzing` | `Yes_-_Partial` | `Yes_In_Release` |
-| `Automated` | `Yes_-_Full` | `Yes_In_Release` |
+| `Pending` | `Yes_-_Partial` | `Yes_-_In_Release` |
+| `Fuzzing` | `Yes_-_Partial` | `Yes_-_In_Release` |
+| `Automated` | `Yes_-_Full` | `Yes_-_In_Release` |
 | `Non-Automatable` | `No` | `No_-_Not_Automatable` |
 | `Undefined` | `Undefined` | `No_-_Not_Automatable` |
 
-Se o valor de `Automation` for diferente dos itens acima, não invente um novo valor: aplique os defaults `@qTest:Automated=Undefined` e `@qTest:Automation_Candidate=Yes_In_Release`.
+Se o valor de `Automation` for diferente dos itens acima, não invente um novo valor: aplique os defaults `@qTest:Automated=Undefined` e `@qTest:Automation_Candidate=Yes_-_In_Release`.
 
 ### Normalização de prioridade (Zephyr -> qTest)
 
@@ -108,10 +108,10 @@ Se o valor de `Automation` for diferente dos itens acima, não invente um novo v
   configurada daquele projeto. Ao migrar, não assuma que um valor do Zephyr é automaticamente válido no qTest.
 - A migração deste projeto substitui `@Zephyr:ProjectKey` por `@qTest:ProjectLabel` e `@Zephyr:Folder` por `@qTest:Modules`.
 - Para `@qTest:Priority`, os únicos valores aceitos são `Low`, `Medium`, `High`, `Urgent`, `Critical`, `Undecided`; normalize valores Zephyr fora desse conjunto para o equivalente mais condizente.
-- Regra obrigatória desta migração: sempre perguntar ao usuário e incluir `@qTest:Application=<APM_informado>` em toda feature migrada (preferencialmente no nível de `Feature`, usando herança para os cenários).
+- Regra obrigatória desta migração: sempre perguntar ao usuário e incluir `@qTest:Application=<APM_informado>` em toda feature migrada (preferencialmente no nível de `Feature`, usando herança para os cenários), aceitando entrada com espaços e aplicando a normalização automaticamente no agent.
 - Regra obrigatória desta migração: sempre perguntar ao usuário e incluir `@qTest:ProjectKey=<id_numerico_informado>` no nível de `Feature`.
-- Regra de codificação obrigatória: quando o valor de qualquer tag tiver espaços, substitua por `_`.
-- Regra obrigatória desta migração: na ausência de derivação por `Automation=<valor>`, usar `@qTest:Automated=Undefined` e `@qTest:Automation_Candidate=Yes_In_Release`.
+- Regra de codificação obrigatória (regra de ouro): quando o valor de qualquer tag tiver espaços, substitua cada espaço por `_` (incluindo espaços ao redor de `|`, que viram `_|_`).
+- Regra obrigatória desta migração: na ausência de derivação por `Automation=<valor>`, usar `@qTest:Automated=Undefined` e `@qTest:Automation_Candidate=Yes_-_In_Release`.
 - Regra obrigatória desta migração: quando `@qTest:Automation_Tool` estiver ausente, perguntar api/web/mobile e preencher `BRA_Framework-API`, `BRA_Framework-Web` ou `BRA_Framework-Mobile`.
 - Tags do Zephyr sem equivalência direta (`@Zephyr:Status`, `@Zephyr:IssueLinks`) são removidas do arquivo migrado. `@Zephyr:CustomFields` só gera efeito quando contém `Automation=<valor>` com mapeamento conhecido.
 - A CLI do qTest rejeita valores legados de `@TestCaseKey` no formato `PROJETO-T123` — não copie esses valores
@@ -141,7 +141,7 @@ Feature: Credit Card
 @qTest:ProjectLabel=PAY
 @qTest:Modules=/Payments/Credit_Card
 @qTest:ProjectKey=321
-@qTest:Application=APM0007377
+@qTest:Application=APM0007377_|_VIRTUALIZACAO_DE_SERVICOS_|_Virtualizacao
 @qTest:Priority=High
 Feature: Credit Card
 
