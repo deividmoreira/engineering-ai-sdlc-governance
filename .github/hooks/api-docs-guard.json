@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/api-docs-guard/check-file-edit.sh",
+        "cwd": ".",
+        "timeout": 10
+      }
+    ],
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": ".github/hooks/api-docs-guard/session-start.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ]
+  }
+}
