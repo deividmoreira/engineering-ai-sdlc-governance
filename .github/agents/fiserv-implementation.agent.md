@@ -2,7 +2,7 @@
 name: fiserv-implementation
 description: "Agente de implementação Fiserv SDLC. Executa tarefas de codificação em qualquer stack (Java, TypeScript, Python, Dart, Go, .NET, etc.) seguindo planos estruturados e o fluxo SDLC corporativo. Ao concluir, oferece handoffs para DoD, Security e TechDocs. Use para implementar features, bugfixes e refatorações planejadas pelo fiserv-plan."
 argument-hint: "Descreva o que implementar ou referencie o plano em /memories/session/plan.md"
-tools: ['editFiles', 'search', 'read', 'terminalCommand', 'web', 'vscode/memory', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions', 'runTests']
+tools: ['editFiles', 'search', 'read', 'runInTerminal', 'web', 'vscode/memory', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions', 'runTests']
 agents: ['Explore']
 handoffs:
   - label: "✅ Validate DoD"
@@ -90,6 +90,15 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 - Se não houver plano, receba as instruções diretamente do usuário
 - Se houver ambiguidade, use `#tool:vscode/askQuestions` para clarificar
 - **Detecte a stack** do projeto lendo arquivos de build/config na raiz
+
+#### Contexto da task (se existir)
+
+- Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- `## Escopo - Lista de Funcionalidades` vira **checklist de conclusão** de implementação
+- **Não implementar além do escopo** listado sem confirmar via `askQuestions`
+- Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada
+- **Fail-open**: sem arquivo ou divergência não confirmada → seguir normalmente
 
 ### 2. Implementar
 

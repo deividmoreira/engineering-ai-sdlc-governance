@@ -45,7 +45,16 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - **Bloqueante acumulado**: registrado no Relatório DoD final
 - Referência: `.github/instructions/code-review-standards.md`
 
-### ✅ 6. TechDocs atualizada (sempre para feature nova / integração / endpoint)
+### ✅ 6. Logging estruturado validado (quando aplicável)
+- Obrigatório quando: código novo/alterado emite logs, trata erros ou altera configuração de logging
+- Logs estruturados com `event.category` e `event.action` (GR-OPS-07)
+- Nunca logar PII/PCI — CPF, cartão, e-mail, senha, token (GR-SEC-03)
+- Propagação de contexto compatível com Dynatrace (`dt.trace_id`, `dt.span_id`) e Splunk CIM
+- Invocar: `@fiserv-logger Valide o logging desta mudança`
+- **Bloqueante acumulado**: registrado no Relatório DoD final
+- Referência: `instructions/guardrails.md` → GR-OPS-07, GR-SEC-03
+
+### ✅ 7. TechDocs atualizada (sempre para feature nova / integração / endpoint)
 - Obrigatório quando: feature nova, nova integração externa ou novo endpoint REST adicionado
 - Criar ou atualizar: `docs/{feature-slug}/README.md`
 - Atualizar obrigatoriamente: `docs/index.md`
@@ -66,7 +75,8 @@ Use esta instrução como checklist antes de abrir PR ou solicitar revisão.
 - [ ] 3. Resiliência implementada (ou N/A — sem integração externa nova)
 - [ ] 4. OpenAPI atualizado (ou N/A — sem endpoint novo/alterado)
 - [ ] 5. Code review aprovado, zero [BLOCKING] abertos
-- [ ] 6. TechDocs criado/atualizado em docs/ (ou N/A — bugfix/refactor interno)
+- [ ] 6. Logging estruturado validado (ou N/A — sem novo log/tratamento de erro)
+- [ ] 7. TechDocs criado/atualizado em docs/ (ou N/A — bugfix/refactor interno)
 ```
 
 ---
@@ -85,5 +95,6 @@ O agent `fiserv-dod` irá sequencialmente:
 3. Acionar `fiserv-architect` (condicional) — se integração externa detectada: skill `resilience-pattern-checker`; ou se mudança estrutural
 4. Verificar spec OpenAPI (condicional) — se endpoint REST adicionado/alterado; referência GR-OPS-01
 5. Acionar `fiserv-reviewer` — revisão via skill `pr-review-corporate`, máximo 10 comentários priorizados
-6. Acionar `fiserv-techdocs` — criar ou atualizar `docs/{feature-slug}/README.md` e `docs/index.md`
-7. Emitir **Relatório DoD** com decisão `APROVADO` ou `BLOQUEADO`
+6. Acionar `fiserv-logger` (condicional) — se logs/tratamento de erro alterados: validar `event.category`/`event.action` e ausência de PII/PCI
+7. Acionar `fiserv-techdocs` — criar ou atualizar `docs/{feature-slug}/README.md` e `docs/index.md`
+8. Emitir **Relatório DoD** com decisão `APROVADO` ou `BLOQUEADO`

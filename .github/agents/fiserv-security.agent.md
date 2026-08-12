@@ -44,6 +44,15 @@ Você é um agente de segurança de software. Sua função é realizar análise 
 | Média | Configuração insegura, headers faltando, weak crypto | [BLOCKING] — SLA 1 semana |
 | Baixa | Informação disclosure menor, best practice | [SUGGESTION] |
 
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia as seções `## Dependências e Restrições` e `## Observações` do arquivo de contexto
+- Use-as para identificar integrações externas declaradas e presença de dados sensíveis mencionados
+- O contexto **não substitui a análise do código** — é insumo adicional de superfície de ataque
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → análise de segurança padrão do código
+
 ## Decision tree
 
 1. O código toca dados sensíveis (PCI, PII)?
