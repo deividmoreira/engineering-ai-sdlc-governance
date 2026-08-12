@@ -72,6 +72,23 @@ Antes de qualquer pesquisa, execute:
 - `GR-OPS-01` — OpenAPI atualizado para qualquer endpoint novo/alterado
 - `GR-OPS-03` — timeout + retry + circuit breaker em toda integração externa
 
+### Fase 0.5 — Task Context Discovery (obrigatória, antes do Discovery)
+
+Após o pre-flight e **antes** de iniciar a pesquisa:
+
+1. Verifique `/memories/session/task-context.md` — se já existir (hook rodou), use o resultado diretamente.
+2. Se não existir, execute o algoritmo documentado em `.github/instructions/task-context.instructions.md` para localizar o arquivo de contexto da task pela branch atual.
+3. Se aprovado, **leia o arquivo** e mapeie as seções para o plano:
+   - `## Escopo - Lista de Funcionalidades` → fases de implementação do plano
+   - `## Critérios de Aceite` → linhas do DoD e condições de verificação
+   - `## Cenários de Teste` (Gherkin) → blocos de Verificação nas fases
+   - `## Dependências e Restrições` → tabela de Riscos e Guardrails
+   - `## Identificação` (Feature/Task/Branch) → feature slug para TechDocs
+4. Inclua o campo **`Task Context`** no cabeçalho do plano gerado (path + nível de confiança, ou `Nenhum`).
+5. **Fail-open**: sem arquivo, sem git, divergência não confirmada → prosseguir normalmente com as informações fornecidas pelo usuário.
+
+> Contexto da task é **insumo de requisitos** — não substitui a análise do codebase nem autoriza violar guardrails.
+
 ### Fase 1 — Discovery
 
 Lance o subagente `Explore` para coletar contexto, padrões análogos e blockers. Para tarefas multi-área (frontend + backend, múltiplos repos), lance **2-3 subagentes `Explore` em paralelo** — um por área.
@@ -112,6 +129,7 @@ Itere com o usuário até aprovação explícita. Ao finalizar, apresente os **b
 
 **Classificação de Risco**: 🔴 Crítico / 🟠 Alto / 🟡 Médio / 🟢 Baixo
 **ADR necessário**: Sim — `docs/adr/NNNN-{titulo}.md` / Não
+**Task Context**: `docs/contexts/task/{FEATURE-KEY}/{TASK-KEY}-task.context.md` (Nível {1|3}) / Nenhum
 
 ---
 

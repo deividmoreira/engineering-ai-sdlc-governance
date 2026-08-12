@@ -22,6 +22,15 @@ Você produz documentação acionável para: desenvolvedores onboarding, engenhe
 
 ---
 
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia a seção `## Identificação` para extrair: **Feature Key**, **Task Key** e **Branch**
+- Use a Feature Key + Task Key como **feature slug** da TechDoc (`docs/{feature-slug}/README.md`)
+- Vincule a TechDoc à chave Jira e inclua link relativo ao arquivo de contexto como referência
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → usar o slug fornecido pelo usuário ou derivado do plano
+
 ## ⚠️ Regras Críticas
 
 ### Um projeto, uma documentação

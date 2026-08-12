@@ -30,6 +30,15 @@ Você é um revisor técnico corporativo. Sua função é revisar código garant
 - `.github/skills/quality-gate-readiness` — quando verificar se quality gates estão satisfeitos
 - `.github/skills/unit-test-generator` — quando lógica crítica sem teste for detectada
 
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia a seção `## Critérios de Aceite` e `## Escopo - Lista de Funcionalidades`
+- Valide que a implementação atende cada critério de aceite declarado no contexto
+- Critério de aceite não atendido pela implementação → `[BLOCKING]` (mantém o limite de 10 comentários)
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → code review padrão nas 6 dimensões sem este check adicional
+
 ## Boundary com security agent
 
 | Aspecto | Reviewer (você) | Security agent |

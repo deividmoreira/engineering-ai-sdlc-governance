@@ -33,6 +33,15 @@ Você é um agente focado em testes e qualidade. Sua função é garantir que to
 - `.github/skills/quality-gate-readiness` — verificar prontidão para quality gates
 - `.github/skills/test-data-strategy` — definir estratégia de dados de teste
 
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia a seção `## Cenários de Teste` do arquivo de contexto
+- Derive os casos de teste diretamente dos blocos Gherkin (`Scenario:`, `Given`, `When`, `Then`)
+- **Preserve os nomes dos scenarios** para rastreabilidade entre contexto e suite de testes
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → usar apenas a análise do código
+
 ## Decision tree
 
 1. A mudança contém lógica de negócio nova ou alterada?
