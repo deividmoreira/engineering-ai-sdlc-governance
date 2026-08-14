@@ -140,8 +140,10 @@ export function parseCliArgs(argv: string[]): CliArgs {
   return args;
 }
 
-export function getHelpText(): string {
+export function getHelpText(version: string): string {
   return [
+    `sdlc-governance v${version}`,
+    "",
     "Uso:",
     "  sdlc-governance init [opcoes]",
     "  sdlc-governance help [opcoes]",

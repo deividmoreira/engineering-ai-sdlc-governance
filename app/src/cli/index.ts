@@ -2,7 +2,7 @@
 
 import path from "node:path";
 import process from "node:process";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { collectAssetFiles } from "../copy/collectFiles";
 import { copySelectedAssets } from "../copy/copyEngine";
@@ -59,9 +59,22 @@ async function resolveSourceGithubRoot(packageRoot: string): Promise<string> {
   throw new Error(`Pasta .github de origem nao encontrada. Tentei em:\n${attemptedPaths}`);
 }
 
+async function loadCliVersion(packageRoot: string): Promise<string> {
+  const packageJsonPath = path.resolve(packageRoot, "package.json");
+  const rawContent = await readFile(packageJsonPath, "utf8");
+  const parsed = JSON.parse(rawContent) as { version?: unknown };
+
+  if (typeof parsed.version !== "string" || parsed.version.trim().length === 0) {
+    throw new Error("Campo version ausente ou invalido no package.json");
+  }
+
+  return parsed.version;
+}
+
 async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
   const packageRoot = path.resolve(__dirname, "..", "..");
+  const cliVersion = await loadCliVersion(packageRoot);
 
   if (parsed.help) {
     const docsRoot = path.resolve(packageRoot, "docs");
@@ -71,7 +84,7 @@ async function run(): Promise<void> {
       : Object.keys(PRESET_DOC_RELATIVE_PATHS).sort((a, b) => a.localeCompare(b));
 
     const lines: string[] = [
-      getHelpText(),
+      getHelpText(cliVersion),
       "",
       "Documentacao no filesystem:",
       `- Pasta de docs: ${docsRoot}`,
