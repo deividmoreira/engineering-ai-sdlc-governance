@@ -20,8 +20,12 @@ Este arquivo é a fonte única da verdade para migração. Se qualquer outro doc
 - Primeira linha deve ser #language: en.
 - Valores de tags não podem conter espaço cru; substituir espaço por underscore (_).
 - Herança de tags: tags em Feature valem para Scenarios, exceto quando o Scenario sobrescreve.
+- Em blocos de tags de Feature, preservar tags sem prefixo @qTest (ex.: @Login, @playwright) no topo do bloco.
+- Em blocos de tags de Feature, escrever as tags @qTest após as tags sem prefixo @qTest, para que a linha imediatamente acima de Feature seja @qTest:* (ou @ignore, quando aplicável).
 
 ## Allowlist oficial qTest (únicas tags permitidas)
+
+Observação: esta allowlist controla apenas tags @qTest e tags estruturais permitidas (@Id, @TestCaseKey, @UserTestCaseID, @ignore). Tags de domínio sem prefixo @qTest (ex.: @Login, @playwright) devem ser preservadas no nível de Feature e não entram como criação de nova tag qTest.
 
 ### Feature
 - @qTest:ProjectKey=<num> (obrigatória)
@@ -107,6 +111,11 @@ Nunca reutilizar automaticamente valor de execução anterior.
 
 ## Determinismo de saída
 
+### Precedência de grupos em Feature
+1. Primeiro: tags sem prefixo @qTest já existentes no arquivo (preservar e manter ordem relativa original).
+2. Depois: tags @qTest na ordem canônica abaixo.
+3. Consequência obrigatória: a última tag antes de Feature deve ser @qTest:* (ou @ignore, quando presente por último na ordem canônica).
+
 ### Ordem canônica em Feature
 1. @qTest:ProjectKey
 2. @qTest:ProjectLabel
@@ -135,6 +144,9 @@ Nunca reutilizar automaticamente valor de execução anterior.
 
 - Nenhuma tag fora da allowlist qTest.
 - Nenhuma tag @Zephyr:* remanescente.
+- Tags sem prefixo @qTest existentes na Feature preservadas (sem conversão para @qTest e sem remoção).
+- Em Feature com tags mistas, tags sem prefixo @qTest posicionadas acima das tags @qTest.
+- A linha imediatamente acima de Feature é @qTest:* (ou @ignore quando for a última tag canônica).
 - Sem espaços crus em valores de tags.
 - @qTest:ProjectKey presente na Feature.
 - @qTest:ProjectLabel presente na Feature.
