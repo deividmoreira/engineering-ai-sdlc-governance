@@ -23,6 +23,13 @@ Este arquivo é a fonte única da verdade para migração. Se qualquer outro doc
 - Em blocos de tags de Feature, preservar tags sem prefixo @qTest (ex.: @Login, @playwright) no topo do bloco.
 - Em blocos de tags de Feature, escrever as tags @qTest após as tags sem prefixo @qTest, para que a linha imediatamente acima de Feature seja @qTest:* (ou @ignore, quando aplicável).
 
+## Regras de codificação (obrigatórias)
+
+- A migração deve preservar exatamente o charset original de cada arquivo.
+- Não converter charset durante leitura/escrita (ex.: Windows-1252 -> UTF-8) sem solicitação explícita do usuário.
+- Não alterar corpo de passos/cenários; apenas tags. Qualquer mudança textual fora de tags é inválida.
+- Se o arquivo já apresentar sinais de mojibake (ex.: "geraÃ§Ã£o", "transaÃ§Ãµes", "â€“", "â€™"), interromper a migração e pedir direcionamento do usuário antes de salvar.
+
 ## Allowlist oficial qTest (únicas tags permitidas)
 
 Observação: esta allowlist controla apenas tags @qTest e tags estruturais permitidas (@Id, @TestCaseKey, @UserTestCaseID, @ignore). Tags de domínio sem prefixo @qTest (ex.: @Login, @playwright) devem ser preservadas no nível de Feature e não entram como criação de nova tag qTest.
@@ -154,3 +161,5 @@ Nunca reutilizar automaticamente valor de execução anterior.
 - @qTest:Priority presente em Feature ou em cada Scenario.
 - @qTest:Automated, @qTest:Automation_Candidate e @qTest:Automation_Tool presentes em Feature ou Scenario.
 - #language: en preservado na primeira linha.
+- Charset de saída idêntico ao charset de entrada.
+- Nenhum marcador de mojibake introduzido pela edição (ex.: "Ã", "Â", "â€“", "â€™").
