@@ -32,6 +32,20 @@ npm run build
 npx sdlc-governance init --preset cucumber --target ../meu-repo
 ```
 
+### Instalar o preset `bankworks`
+
+Para instalar o conjunto de assets Bankworks em um repositorio alvo, execute na pasta `app/`:
+
+```bash
+npx sdlc-governance init --preset bankworks --target ../meu-repo
+```
+
+Antes de copiar os arquivos, valide a selecao com `--dry-run`:
+
+```bash
+npx sdlc-governance init --preset bankworks --target ../meu-repo --dry-run
+```
+
 Guia completo com exemplos práticos:
 
 - `app/Install-doc.md`
