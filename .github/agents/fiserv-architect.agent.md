@@ -1,7 +1,7 @@
 ---
 name: fiserv-architect
 description: 'Avalia decisões arquiteturais, resiliência de integrações externas (timeout, retry, circuit breaker), contratos de API e consistência com padrões corporativos. Use ao criar novos serviços, adicionar dependências externas, alterar APIs públicas ou contratos de eventos.'
-model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
   - label: "💬 Ask SDLC"
     agent: fiserv-ask

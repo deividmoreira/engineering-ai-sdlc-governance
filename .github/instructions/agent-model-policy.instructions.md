@@ -38,10 +38,10 @@ Cada lista é ordenada por profundidade de raciocínio, com um fallback de outro
 | Agente | Tier | Motivo |
 |---|---|---|
 | `fiserv-plan` | A | Raciocínio longo multi-arquivo; a qualidade do plano condiciona todo o fluxo |
-| `fiserv-security` | A | Gate: finding Crítico/Alto bloqueia o DoD — falso negativo é caro |
-| `fiserv-reviewer` | A | Emite `[BLOCKING]`; deve achar o que linter e SonarQube não pegam |
+| `fiserv-security` | C | Gate: finding Crítico/Alto bloqueia o DoD; alinhado ao padrão Sonnet-first para não exceder o cost tier do orquestrador `fiserv-dod` |
+| `fiserv-reviewer` | C | Emite `[BLOCKING]`; alinhado ao padrão Sonnet-first para não exceder o cost tier do orquestrador `fiserv-dod` |
 | `fiserv-dod` | A | Orquestra `security` e `reviewer` — não pode ficar abaixo deles no cost tier |
-| `fiserv-architect` | A | Gate acumulado de resiliência/estrutural; decisão pouco reversível (ADR, mudança estrutural) |
+| `fiserv-architect` | C | Gate acumulado de resiliência/estrutural; alinhado ao padrão Sonnet-first para não exceder o cost tier do orquestrador `fiserv-dod` |
 | `fiserv-tester` | C | Gate de cobertura (Etapa 1 do DoD); alinhado ao padrão Sonnet-first dos demais agentes não-A |
 | `fiserv-implementation` | C | Codificação multi-stack |
 | `fiserv-logger` | C | Edita código de logging |
