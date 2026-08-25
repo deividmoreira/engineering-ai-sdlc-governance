@@ -1,8 +1,12 @@
 ---
 name: fiserv-reviewer
 description: 'Realiza code review técnico corporativo nas dimensões: design, segurança (superficial), testes, performance, legibilidade e operabilidade. Use ao revisar PRs ou solicitar feedback sobre código. Escala para security em achados de segurança e para architect em mudanças estruturais.'
-model: inherit
+model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre os comentários deste code review: '
+    send: false
   - label: Generate TechDocs
     agent: fiserv-techdocs
     prompt: 'Code review concluído. Crie ou atualize a TechDoc para esta feature/integração em docs/{feature-slug}/README.md e atualize docs/index.md.'

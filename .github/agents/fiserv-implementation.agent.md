@@ -2,9 +2,14 @@
 name: fiserv-implementation
 description: "Agente de implementação Fiserv SDLC. Executa tarefas de codificação em qualquer stack (Java, TypeScript, Python, Dart, Go, .NET, etc.) seguindo planos estruturados e o fluxo SDLC corporativo. Ao concluir, oferece handoffs para DoD, Security e TechDocs. Use para implementar features, bugfixes e refatorações planejadas pelo fiserv-plan."
 argument-hint: "Descreva o que implementar ou referencie o plano em /memories/session/plan.md"
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 tools: ['editFiles', 'search', 'read', 'runInTerminal', 'web', 'vscode/memory', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions', 'runTests']
 agents: ['Explore']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre a implementação desta tarefa: '
+    send: false
   - label: "✅ Validate DoD"
     agent: fiserv-dod
     prompt: 'Implementação concluída. Valide o DoD desta tarefa conforme o plano em /memories/session/plan.md'

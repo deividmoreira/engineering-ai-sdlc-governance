@@ -1,8 +1,12 @@
 ---
 name: fiserv-security
 description: 'Realiza análise profunda de segurança: OWASP Top 10, CVEs em dependências, findings Fortify, secrets expostos, dados PCI/PII em logs e auth/authz. Use quando houver mudança em endpoints, autenticação, dependências, dados sensíveis ou quando o reviewer escalar uma suspeita.'
-model: inherit
+model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre os achados de segurança desta análise: '
+    send: false
   - label: Code Review
     agent: fiserv-reviewer
     prompt: 'Segurança aprovada. Realize o code review corporativo nas 6 dimensões: design, segurança (superficial), testes, performance, legibilidade e operabilidade.'

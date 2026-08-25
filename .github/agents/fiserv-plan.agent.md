@@ -2,9 +2,14 @@
 name: fiserv-plan
 description: "Agente de planejamento corporativo Fiserv SDLC. Use quando precisar planejar uma nova feature, bugfix ou mudança arquitetural. Inclui: pre-flight de guardrails, classificação de risco, DoD embutido no plano, planejamento de TechDocs, detecção de ADRs necessários. Trigger words: planejar, plan, novo feature, nova integração, arquitetura, refatoração, PR, antes de implementar."
 argument-hint: "Descreva o objetivo ou problema a ser planejado"
+model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
 tools: ['search', 'read', 'web', 'vscode/memory', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions']
 agents: ['Explore', 'fiserv-architect', 'fiserv-security', 'fiserv-implementation']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre o plano em /memories/session/plan.md: '
+    send: false
   - label: "▶ Start Implementation"
     agent: fiserv-implementation
     prompt: 'Implemente o plano em /memories/session/plan.md seguindo exatamente os passos definidos.'

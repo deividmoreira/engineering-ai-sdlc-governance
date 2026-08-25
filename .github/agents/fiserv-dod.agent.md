@@ -1,8 +1,13 @@
 ---
 name: fiserv-dod
 description: 'Orquestra o fluxo de Definition of Done (DoD) para tarefas de desenvolvimento. Invoque ao concluir uma tarefa ou abrir PR. Coordena tester, security, architect, reviewer, logger e techdocs-writer em sequência, bloqueando o fluxo se cobertura < 90% ou finding crítico/alto de segurança for detectado com evidência conclusiva. Falhas técnicas de scanner (ex.: 401 no Nexus) viram ponto de atenção com aprovação manual obrigatória. Etapas: 1-cobertura, 2-segurança, 3-resiliência, 4-OpenAPI, 5-code review, 6-logging estruturado, 7-TechDocs.'
-model: inherit
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
+agents: ['fiserv-tester', 'fiserv-security', 'fiserv-architect', 'fiserv-reviewer', 'fiserv-logger', 'fiserv-techdocs']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre o relatório DoD desta tarefa: '
+    send: false
   - label: Release Check
     agent: fiserv-release
     prompt: 'DoD APROVADO. Verifique a prontidão para release: quality gates, documentação (README, runbook, changelog, OpenAPI), plano de rollback e critérios go/no-go.'
