@@ -4,7 +4,12 @@ description: "Cria e atualiza TechDocs estruturados para features, integrações
 argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural)"
 tools: ['read', 'edit', 'search', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre a TechDoc gerada para esta tarefa: '
+    send: false
   - label: Validate DoD (Full)
     agent: fiserv-dod
     prompt: 'TechDocs criada/atualizada. Valide o DoD completo desta tarefa: execute todas as 6 etapas e emita o Relatório DoD final.'
