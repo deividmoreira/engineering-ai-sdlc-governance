@@ -1,7 +1,7 @@
 ---
 name: fiserv-reviewer
 description: 'Realiza code review técnico corporativo nas dimensões: design, segurança (superficial), testes, performance, legibilidade e operabilidade. Use ao revisar PRs ou solicitar feedback sobre código. Escala para security em achados de segurança e para architect em mudanças estruturais.'
-model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
   - label: "💬 Ask SDLC"
     agent: fiserv-ask

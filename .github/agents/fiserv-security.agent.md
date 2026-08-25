@@ -1,7 +1,7 @@
 ---
 name: fiserv-security
 description: 'Realiza análise profunda de segurança: OWASP Top 10, CVEs em dependências, findings Fortify, secrets expostos, dados PCI/PII em logs e auth/authz. Use quando houver mudança em endpoints, autenticação, dependências, dados sensíveis ou quando o reviewer escalar uma suspeita.'
-model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
   - label: "💬 Ask SDLC"
     agent: fiserv-ask
