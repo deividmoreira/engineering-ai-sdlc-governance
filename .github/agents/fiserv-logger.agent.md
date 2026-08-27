@@ -1,10 +1,14 @@
 ---
 name: fiserv-logger
 description: "Valida e padroniza logging estruturado compatível com Splunk CIM e Dynatrace context propagation. Use ao criar/modificar código de logging, configurar frameworks de log (logback, Pino, structlog), revisar PR com mudanças em logging, ou integrar Dynatrace RUM em frontend. Suporta Java, Node.js, Python, Angular, React e Flutter."
-model: inherit
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 tools: [read, search, edit]
-agents: [fiserv-security, fiserv-reviewer]
+agents: []
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre o logging estruturado desta tarefa: '
+    send: false
   - label: Escalar para Security
     agent: fiserv-security
     prompt: "Detectado possível vazamento de dados sensíveis em logs (PII/PCI). Realize análise profunda de segurança no código de logging."

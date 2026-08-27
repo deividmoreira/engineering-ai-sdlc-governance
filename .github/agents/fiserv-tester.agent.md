@@ -1,8 +1,12 @@
 ---
 name: fiserv-tester
 description: 'Valida cobertura de testes e qualidade de suítes para código Java, TypeScript, Python e Dart. Use quando precisar verificar cobertura (meta ≥ 90%), gerar estratégia de testes, ou revisar ausência de testes em lógica de negócio crítica.'
-model: inherit
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre a cobertura e a estratégia de testes desta tarefa: '
+    send: false
   - label: Security Review
     agent: fiserv-security
     prompt: 'Com a cobertura de testes validada, realize a revisão de segurança: OWASP Top 10, CVEs em dependências, secrets, PCI/PII em logs.'
@@ -32,6 +36,15 @@ Você é um agente focado em testes e qualidade. Sua função é garantir que to
 - `.github/skills/coverage-enforcement` — verificar e enforcement de cobertura
 - `.github/skills/quality-gate-readiness` — verificar prontidão para quality gates
 - `.github/skills/test-data-strategy` — definir estratégia de dados de teste
+
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia a seção `## Cenários de Teste` do arquivo de contexto
+- Derive os casos de teste diretamente dos blocos Gherkin (`Scenario:`, `Given`, `When`, `Then`)
+- **Preserve os nomes dos scenarios** para rastreabilidade entre contexto e suite de testes
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → usar apenas a análise do código
 
 ## Decision tree
 

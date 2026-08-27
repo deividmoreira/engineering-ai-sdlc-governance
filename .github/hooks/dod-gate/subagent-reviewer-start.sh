@@ -1,6 +1,6 @@
 #!/bin/bash
 # DoD Gate — SubagentStart hook
-# Quando o @task-reviewer é invocado, injeta contexto adicional:
+# Quando o @fiserv-dod é invocado, injeta contexto adicional:
 #   - Lista de arquivos editados nesta sessão
 #   - Instrução explícita para emitir APROVADO ou REPROVADO no output
 #
@@ -27,8 +27,8 @@ else
   AGENT_TYPE=$(printf '%s' "$INPUT" | grep -oE '"agent_type"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"agent_type"[[:space:]]*:[[:space:]]*"//;s/"//')
 fi
 
-# Só intercepta o agente task-reviewer
-if [[ "$AGENT_TYPE" != "task-reviewer" ]]; then
+# Só intercepta o agente fiserv-dod
+if [[ "$AGENT_TYPE" != "fiserv-dod" ]]; then
   exit 0
 fi
 
@@ -38,9 +38,9 @@ if [[ -f ".git/.dod-edited-files" ]]; then
   EDITED_FILES=$(sort -u ".git/.dod-edited-files" 2>/dev/null || echo "")
 fi
 
-# Monta contexto adicional a ser injetado na conversa do task-reviewer
+# Monta contexto adicional a ser injetado na conversa do fiserv-dod
 CONTEXT="[DoD Gate — SubagentStart]
-Você foi invocado como @task-reviewer para validar o Definition of Done.
+Você foi invocado como @fiserv-dod para validar o Definition of Done.
 
 OBRIGATÓRIO: Ao concluir a análise, emita explicitamente uma das seguintes saídas no seu output:
   - APROVADO ✅  — se todos os critérios do DoD forem atendidos

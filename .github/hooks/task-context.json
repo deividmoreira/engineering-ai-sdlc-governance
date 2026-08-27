@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": ".github/hooks/task-context/session-start.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ]
+  }
+}

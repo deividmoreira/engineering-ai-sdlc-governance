@@ -1,0 +1,60 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/session-start.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/prompt-status.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/track-edit.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/check-gate.sh",
+        "cwd": ".",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/session-end.sh",
+        "cwd": ".",
+        "timeout": 10
+      }
+    ],
+    "SubagentStart": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/subagent-reviewer-start.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ],
+    "SubagentStop": [
+      {
+        "type": "command",
+        "command": ".github/hooks/dod-gate/subagent-reviewer-stop.sh",
+        "cwd": ".",
+        "timeout": 10
+      }
+    ]
+  }
+}

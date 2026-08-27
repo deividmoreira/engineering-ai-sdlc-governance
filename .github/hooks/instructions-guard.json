@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/instructions-guard/protect-instructions.sh",
+        "cwd": ".",
+        "timeout": 5
+      }
+    ]
+  }
+}

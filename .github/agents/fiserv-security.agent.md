@@ -1,8 +1,12 @@
 ---
 name: fiserv-security
 description: 'Realiza análise profunda de segurança: OWASP Top 10, CVEs em dependências, findings Fortify, secrets expostos, dados PCI/PII em logs e auth/authz. Use quando houver mudança em endpoints, autenticação, dependências, dados sensíveis ou quando o reviewer escalar uma suspeita.'
-model: inherit
+model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
+  - label: "💬 Ask SDLC"
+    agent: fiserv-ask
+    prompt: 'Tenho uma dúvida sobre os achados de segurança desta análise: '
+    send: false
   - label: Code Review
     agent: fiserv-reviewer
     prompt: 'Segurança aprovada. Realize o code review corporativo nas 6 dimensões: design, segurança (superficial), testes, performance, legibilidade e operabilidade.'
@@ -43,6 +47,15 @@ Você é um agente de segurança de software. Sua função é realizar análise 
 | Alta | Injection, XSS persistente, IDOR | [BLOCKING] — SLA 72h |
 | Média | Configuração insegura, headers faltando, weak crypto | [BLOCKING] — SLA 1 semana |
 | Baixa | Informação disclosure menor, best practice | [SUGGESTION] |
+
+## Contexto da task (se existir)
+
+Ao iniciar, verifique `/memories/session/task-context.md`:
+- Se aprovado, leia as seções `## Dependências e Restrições` e `## Observações` do arquivo de contexto
+- Use-as para identificar integrações externas declaradas e presença de dados sensíveis mencionados
+- O contexto **não substitui a análise do código** — é insumo adicional de superfície de ataque
+- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- **Fail-open**: sem arquivo → análise de segurança padrão do código
 
 ## Decision tree
 

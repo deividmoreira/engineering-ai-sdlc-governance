@@ -1,7 +1,7 @@
 #!/bin/bash
 # DoD Gate — Stop hook
 # BLOQUEIA o encerramento do agente se houver DoD pendente.
-# O agente é forçado a continuar e executar o task-reviewer automaticamente.
+# O agente é forçado a continuar e executar o fiserv-dod automaticamente.
 #
 # Documentação: https://code.visualstudio.com/docs/copilot/customization/hooks#_stop
 #
@@ -44,5 +44,5 @@ if [[ "$STOP_HOOK_ACTIVE" == "true" ]]; then
   exit 0
 fi
 
-# BLOQUEIA o encerramento: força o agente a continuar e executar o task-reviewer
-printf '{"hookSpecificOutput":{"hookEventName":"Stop","decision":"block","reason":"Arquivos de codigo foram editados nesta sessao sem validacao de DoD. Execute: @task-reviewer Valide o DoD desta tarefa e emita o relatorio APROVADO para liberar o gate."}}\n'
+# BLOQUEIA o encerramento: força o agente a continuar e executar o fiserv-dod
+printf '{"hookSpecificOutput":{"hookEventName":"Stop","decision":"block","reason":"Arquivos de codigo foram editados nesta sessao sem validacao de DoD. Execute: @fiserv-dod Valide o DoD desta tarefa e emita o relatorio APROVADO para liberar o gate."}}\n'
