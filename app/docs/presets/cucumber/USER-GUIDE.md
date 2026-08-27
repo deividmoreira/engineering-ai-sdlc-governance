@@ -1,6 +1,6 @@
 # Guia de Uso — Automação de Testes API com Cucumber
 
-Este guia é destinado aos usuários finais que desejam usar o pacote `engineering-ai-sdlc-governance-installer` para instalar e configurar a automação de testes Cucumber em seus repositórios.
+Este guia é destinado aos usuários finais que desejam usar o pacote `onefiserv-ai-flow` para instalar e configurar a automação de testes Cucumber em seus repositórios.
 
 ---
 
@@ -18,29 +18,29 @@ No seu repositório de testes, instale o pacote globalmente ou como devDependenc
 
 ```bash
 # Instalação global (recomendado para múltiplos projetos)
-npm install -g engineering-ai-sdlc-governance-installer
+npm install -g onefiserv-ai-flow
 
 # OU instalação local (apenas para este projeto)
-npm install --save-dev engineering-ai-sdlc-governance-installer
+npm install --save-dev onefiserv-ai-flow
 ```
 
 Para instalar do nexus:
 
 ```bash
-npm install --save-dev engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install --save-dev onefiserv-ai-flow@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser global:
 
 ```bash
-npm install -g engineering-ai-sdlc-governance-installer@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install -g onefiserv-ai-flow@0.1.0 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 
 ### Passo 2: Inicializar o Preset Cucumber
 
 Execute o comando para copiar os assets de automação Cucumber:
 
 ```bash
-npx sdlc-governance init --cucumber
+npx onefiserv-ai-flow init --cucumber
 ```
 
 Isto irá criar a seguinte estrutura em seu projeto:
@@ -549,7 +549,7 @@ Given request payload from resources "payload/large-payload.json"
 ls -la .github/agents/fiserv-cucumber-automator.agent.md
 
 # 2. Se não existir, execute novamente
-npx sdlc-governance init --cucumber
+npx onefiserv-ai-flow init --cucumber
 
 # 3. Reinicie o VS Code
 ```

@@ -29,7 +29,9 @@
       "agents/fiserv-cucumber-automator.agent.md",
       "skills/cucumber-step-implementor",
       "agents/fiserv-qtest.agent.md",
-      "skills/zephyr-qtest-tag-reference"
+      "skills/zephyr-qtest-tag-reference",
+      "instructions/task-context.instructions.md",
+      "instructions/agent-model-policy.instructions.md"
     ],
     "backend-java": [
       "agents/fiserv-implementation.agent.md",
@@ -41,12 +43,17 @@
       "instructions/springboot.instructions.md",
       "instructions/task-definition-of-done.instructions.md",
       "instructions/code-review.instructions.md",
+      "instructions/task-context.instructions.md",
+      "instructions/agent-model-policy.instructions.md",
+      "instructions/fortify.instructions.md",
       "skills/java-spring-boot-standards",
       "skills/unit-test-generator",
       "skills/quality-gate-readiness",
+      "skills/secure-coding-java",
       "hooks/coverage-guard",
       "hooks/code-review-guard",
-      "hooks/governance-guard"
+      "hooks/governance-guard",
+      "hooks/dod-gate"
     ],
     "frontend-react": [
       "agents/fiserv-implementation.agent.md",
@@ -56,6 +63,8 @@
       "instructions/accessibility.instructions.md",
       "instructions/design-tokens.instructions.md",
       "instructions/storybook.instructions.md",
+      "instructions/task-context.instructions.md",
+      "instructions/agent-model-policy.instructions.md",
       "skills/react-component-standards",
       "skills/frontend-test-generator",
       "skills/accessibility-testing",
@@ -63,17 +72,14 @@
       "hooks/lint-guard",
       "hooks/code-review-guard",
       "hooks/instructions-guard",
-      "hooks/governance-guard"
+      "hooks/governance-guard",
+      "hooks/logging-guard"
     ],
     "governance-maintainer": [
       "agents",
       "instructions",
       "hooks",
-      "skills/gitlab-pipeline-patterns",
-      "skills/release-readiness",
-      "skills/rollback-checklist",
-      "skills/sbom-generator",
-      "skills/change-risk-assessment",
+      "skills",
       "prompts"
     ],
     "bankworks": [
@@ -103,6 +109,10 @@
       "instructions/guardrails.md",
       "instructions/pci-data-handling.instructions.md",
       "instructions/quality-gates.md",
+      "instructions/task-context.instructions.md",
+      "instructions/agent-model-policy.instructions.md",
+      "instructions/task-definition-of-done.instructions.md",
+      "instructions/testing.instructions.md",
       "skills/acceptance-criteria-checker",
       "skills/adr-generator",
       "skills/ai-assisted-development",

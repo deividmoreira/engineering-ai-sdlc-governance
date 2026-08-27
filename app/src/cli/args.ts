@@ -142,12 +142,12 @@ export function parseCliArgs(argv: string[]): CliArgs {
 
 export function getHelpText(version: string): string {
   return [
-    `sdlc-governance v${version}`,
+    `onefiserv-ai-flow v${version}`,
     "",
     "Uso:",
-    "  sdlc-governance init [opcoes]",
-    "  sdlc-governance help [opcoes]",
-    "  sdlc-governance --help",
+    "  onefiserv-ai-flow init [opcoes]",
+    "  onefiserv-ai-flow help [opcoes]",
+    "  onefiserv-ai-flow --help",
     "",
     "Opcoes:",
     "  --all                          Atalho para --preset all (todos os diretorios .github)",
@@ -167,12 +167,12 @@ export function getHelpText(version: string): string {
     "  help                           Exibe ajuda e os caminhos dos arquivos .md de documentacao no filesystem",
     "",
     "Exemplos:",
-    "  sdlc-governance init                           Instala todos os diretorios de .github",
-    "  sdlc-governance init --all                     Instala todos os diretorios de .github",
-    "  sdlc-governance init --cucumber --target ../meu-repo",
-    "  sdlc-governance init --preset cucumber --include hooks --dry-run",
-    "  sdlc-governance init --preset cucumber --exclude prompts --on-conflict overwrite",
-    "  sdlc-governance help                           Exibe caminhos locais da documentacao",
-    "  sdlc-governance help --preset cucumber         Exibe caminho da doc do preset cucumber"
+    "  onefiserv-ai-flow init                           Instala todos os diretorios de .github",
+    "  onefiserv-ai-flow init --all                     Instala todos os diretorios de .github",
+    "  onefiserv-ai-flow init --cucumber --target ../meu-repo",
+    "  onefiserv-ai-flow init --preset cucumber --include hooks --dry-run",
+    "  onefiserv-ai-flow init --preset cucumber --exclude prompts --on-conflict overwrite",
+    "  onefiserv-ai-flow help                           Exibe caminhos locais da documentacao",
+    "  onefiserv-ai-flow help --preset cucumber         Exibe caminho da doc do preset cucumber"
   ].join("\n");
 }

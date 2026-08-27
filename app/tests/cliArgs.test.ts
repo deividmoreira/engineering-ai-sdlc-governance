@@ -12,6 +12,6 @@ describe("cli args", () => {
   it("shows package version in help text", () => {
     const helpText = getHelpText("1.2.0");
 
-    expect(helpText).toContain("sdlc-governance v1.2.0");
+    expect(helpText).toContain("onefiserv-ai-flow v1.2.0");
   });
 });

@@ -18,6 +18,7 @@ Atualmente o comando `--list-presets` retorna:
 
 - `all`
 - `backend-java`
+- `bankworks`
 - `cucumber`
 - `frontend-react`
 - `governance-maintainer`
@@ -37,13 +38,13 @@ npm run build
 ## Como instalar
 
 ```bash
-npm install --save-dev engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser global:
 
 ```bash
-npm install -g engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ## Como executar
@@ -51,7 +52,7 @@ npm install -g engineering-ai-sdlc-governance-installer@latest --registry=https:
 Voce pode executar com `npx`:
 
 ```bash
-npx sdlc-governance --help
+npx onefiserv-ai-flow --help
 ```
 
 ## Comando help para localizar documentacao no filesystem
@@ -59,7 +60,7 @@ npx sdlc-governance --help
 Quando quiser apenas descobrir onde os arquivos `.md` estao no disco (sem abrir editor), use:
 
 ```bash
-npx sdlc-governance help
+npx onefiserv-ai-flow help
 ```
 
 Esse comando exibe no console os caminhos absolutos de documentacao do pacote instalado, incluindo:
@@ -71,17 +72,17 @@ Esse comando exibe no console os caminhos absolutos de documentacao do pacote in
 Para mostrar o caminho da doc de um preset especifico:
 
 ```bash
-npx sdlc-governance help --preset cucumber
+npx onefiserv-ai-flow help --preset cucumber
 ```
 
 Saida esperada (exemplo):
 
 ```text
 Documentacao no filesystem:
-- Pasta de docs: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs
-- Guia do installer: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs\Install-doc.md
+- Pasta de docs: C:\...\node_modules\onefiserv-ai-flow\docs
+- Guia do installer: C:\...\node_modules\onefiserv-ai-flow\docs\Install-doc.md
 - Docs por preset:
-	- cucumber: C:\...\node_modules\engineering-ai-sdlc-governance-installer\docs\presets\cucumber\Cucumber-doc.md
+	- cucumber: C:\...\node_modules\onefiserv-ai-flow\docs\presets\cucumber\Cucumber-doc.md
 ```
 
 ## Preset cucumber (caso principal)
@@ -94,13 +95,13 @@ Este preset copia somente:
 ### Exemplo 1: instalacao direta no repositorio atual
 
 ```bash
-npx sdlc-governance init --cucumber
+npx onefiserv-ai-flow init --cucumber
 ```
 
 ### Exemplo 2: instalacao em outro repositorio
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo
 ```
 
 ## Preset backend-java
@@ -115,7 +116,7 @@ Recomendado para repositorios Java/Spring Boot. Inclui um conjunto focado em:
 Exemplo:
 
 ```bash
-npx sdlc-governance init --preset backend-java --target ../meu-servico-java
+npx onefiserv-ai-flow init --preset backend-java --target ../meu-servico-java
 ```
 
 ## Preset frontend-react
@@ -130,20 +131,40 @@ Recomendado para repositorios React. Inclui um conjunto focado em:
 Exemplo:
 
 ```bash
-npx sdlc-governance init --preset frontend-react --target ../meu-frontend
+npx onefiserv-ai-flow init --preset frontend-react --target ../meu-frontend
 ```
 
 ## Preset governance-maintainer
 
 Recomendado para manutencao completa de governanca. Inclui:
 
-- diretorios completos de `agents`, `instructions`, `hooks` e `prompts`
-- skills de pipeline, release, rollback, sbom e risco de mudanca
+- diretorios completos de `agents`, `instructions`, `hooks`, `skills` e `prompts`
 
 Exemplo:
 
 ```bash
-npx sdlc-governance init --preset governance-maintainer --target ../meu-repo
+npx onefiserv-ai-flow init --preset governance-maintainer --target ../meu-repo
+```
+
+## Preset bankworks
+
+Recomendado para repositorios que adotam o fluxo SDLC completo (plan, implementation, security, review, DoD, release e techdocs), sem instrucoes especificas de stack (Java/React/etc). Inclui:
+
+- agentes: `fiserv-dod`, `fiserv-implementation`, `fiserv-logger`, `fiserv-plan`, `fiserv-release`, `fiserv-reviewer`, `fiserv-security`, `fiserv-techdocs`
+- instrucoes de processo: guardrails, quality gates, code review, DoD, testing, branching/PR, PCI, fortify, ai-usage-policy
+- hooks: code-review, dod-gate, governance, instructions, lint, logging, resilience
+- skills de todo o ciclo: ADRs, risco de mudanca, hotfix, incident triage, postmortem, release readiness, rollback, runbook, SBOM, SLO, spike, story-splitting, logging estruturado, PCI, testes, entre outras
+
+Exemplo:
+
+```bash
+npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo
+```
+
+Antes de copiar os arquivos, valide a selecao com `--dry-run`:
+
+```bash
+npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
 ```
 
 ## Simulacao antes de copiar
@@ -151,7 +172,7 @@ npx sdlc-governance init --preset governance-maintainer --target ../meu-repo
 Use `--dry-run` para validar o plano sem alterar arquivos:
 
 ```bash
-npx sdlc-governance init --preset cucumber --target ../meu-repo --dry-run
+npx onefiserv-ai-flow init --preset cucumber --target ../meu-repo --dry-run
 ```
 
 Saida esperada (resumo):
@@ -170,7 +191,7 @@ Ele apenas lista os conflitos detectados para revisao antes da execucao real.
 Use quando quiser complementar um preset:
 
 ```bash
-npx sdlc-governance init --preset cucumber --include hooks --target ../meu-repo
+npx onefiserv-ai-flow init --preset cucumber --include hooks --target ../meu-repo
 ```
 
 Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
@@ -180,7 +201,7 @@ Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
 Use quando quiser remover algo da selecao final:
 
 ```bash
-npx sdlc-governance init --preset cucumber --include prompts --exclude prompts --target ../meu-repo
+npx onefiserv-ai-flow init --preset cucumber --include prompts --exclude prompts --target ../meu-repo
 ```
 
 O resultado final nao inclui `prompts`.
@@ -192,25 +213,25 @@ Quando ja existe arquivo no destino, use `--on-conflict`:
 ### 1. Perguntar por arquivo (padrao)
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo --on-conflict ask
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict ask
 ```
 
 ### 2. Sobrescrever automaticamente
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo --on-conflict overwrite
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict overwrite
 ```
 
 ### 3. Ignorar arquivos em conflito
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo --on-conflict skip
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict skip
 ```
 
 ### 4. Abort on first conflict
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo --on-conflict abort
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict abort
 ```
 
 ## Confirmacao automatica
@@ -218,13 +239,13 @@ npx sdlc-governance init --cucumber --target ../meu-repo --on-conflict abort
 Para execucao nao interativa com modo `ask`, use `--yes`:
 
 ```bash
-npx sdlc-governance init --cucumber --target ../meu-repo --yes
+npx onefiserv-ai-flow init --cucumber --target ../meu-repo --yes
 ```
 
 ## Listar presets disponiveis
 
 ```bash
-npx sdlc-governance --list-presets
+npx onefiserv-ai-flow --list-presets
 ```
 
 ## Exemplo usando multiplos presets
@@ -232,7 +253,7 @@ npx sdlc-governance --list-presets
 Voce pode combinar presets na mesma execucao:
 
 ```bash
-npx sdlc-governance init --preset cucumber,frontend-react --target ../meu-repo
+npx onefiserv-ai-flow init --preset cucumber,frontend-react --target ../meu-repo
 ```
 
 ## Atualizacao de versoes via Nexus (npm i)
@@ -244,19 +265,19 @@ Quando sair uma nova versao do instalador no Nexus, o fluxo recomendado para o u
 Para consumir a ultima versao publicada:
 
 ```bash
-npm install --save-dev engineering-ai-sdlc-governance-installer@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser previsibilidade (ex.: pipeline), instale versao fixa:
 
 ```bash
-npm i engineering-ai-sdlc-governance-installer@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm i onefiserv-ai-flow@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ### 6. Confirmar a versao instalada
 
 ```bash
-npm ls engineering-ai-sdlc-governance-installer
+npm ls onefiserv-ai-flow
 ```
 
 ### 7. Aplicar a atualizacao dos assets `.github`
@@ -264,19 +285,19 @@ npm ls engineering-ai-sdlc-governance-installer
 Primeiro simule:
 
 ```bash
-npx sdlc-governance init --preset cucumber --target . --dry-run
+npx onefiserv-ai-flow init --preset cucumber --target . --dry-run
 ```
 
 Depois aplique com politica de conflito adequada:
 
 ```bash
-npx sdlc-governance init --preset cucumber --target . --on-conflict overwrite
+npx onefiserv-ai-flow init --preset cucumber --target . --on-conflict overwrite
 ```
 
 Opcao para revisao manual de conflitos:
 
 ```bash
-npx sdlc-governance init --preset cucumber --target . --on-conflict ask
+npx onefiserv-ai-flow init --preset cucumber --target . --on-conflict ask
 ```
 
 ## Manifesto e expansao futura
