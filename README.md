@@ -29,7 +29,7 @@ Exemplo rápido:
 cd app
 npm install
 npm run build
-npx sdlc-governance init --preset cucumber --target ../meu-repo
+npx onefiserv-ai-flow init --preset cucumber --target ../meu-repo
 ```
 
 ### Instalar o preset `bankworks`
@@ -37,13 +37,13 @@ npx sdlc-governance init --preset cucumber --target ../meu-repo
 Para instalar o conjunto de assets Bankworks em um repositorio alvo, execute na pasta `app/`:
 
 ```bash
-npx sdlc-governance init --preset bankworks --target ../meu-repo
+npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo
 ```
 
 Antes de copiar os arquivos, valide a selecao com `--dry-run`:
 
 ```bash
-npx sdlc-governance init --preset bankworks --target ../meu-repo --dry-run
+npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
 ```
 
 Guia completo com exemplos práticos:
