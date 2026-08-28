@@ -9,7 +9,10 @@ import { copySelectedAssets } from "../copy/copyEngine";
 import { loadManifest } from "../manifest/loadManifest";
 import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
-import { parseCliArgs, getHelpText } from "./args";
+import { resolveRegistryUrl } from "../update/constants";
+import { checkForUpdateNotification } from "../update/notifier";
+import { runSelfUpdate } from "../update/runUpdate";
+import { parseCliArgs, getHelpText, type CliArgs } from "./args";
 
 const INSTALL_DOC_RELATIVE_PATH = path.join("docs", "Install-doc.md");
 const PRESET_DOC_RELATIVE_PATHS: Record<string, string> = {
@@ -71,11 +74,7 @@ async function loadCliVersion(packageRoot: string): Promise<string> {
   return parsed.version;
 }
 
-async function run(): Promise<void> {
-  const parsed = parseCliArgs(process.argv.slice(2));
-  const packageRoot = path.resolve(__dirname, "..", "..");
-  const cliVersion = await loadCliVersion(packageRoot);
-
+async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: string): Promise<void> {
   if (parsed.help) {
     const docsRoot = path.resolve(packageRoot, "docs");
     const installDocPath = path.resolve(packageRoot, INSTALL_DOC_RELATIVE_PATH);
@@ -183,6 +182,30 @@ async function run(): Promise<void> {
   });
 
   process.stdout.write(`${summary}\n`);
+}
+
+async function run(): Promise<void> {
+  const parsed = parseCliArgs(process.argv.slice(2));
+  const packageRoot = path.resolve(__dirname, "..", "..");
+  const cliVersion = await loadCliVersion(packageRoot);
+
+  if (parsed.command === "update") {
+    const result = await runSelfUpdate({
+      currentVersion: cliVersion,
+      registryUrl: resolveRegistryUrl(parsed.registryUrl),
+      checkOnly: parsed.checkOnly,
+      assumeYes: parsed.yes
+    });
+    process.stdout.write(`${result.message}\n`);
+    return;
+  }
+
+  await runInitOrHelp(parsed, packageRoot, cliVersion);
+
+  const updateBanner = await checkForUpdateNotification(cliVersion);
+  if (updateBanner) {
+    process.stderr.write(`${updateBanner}\n`);
+  }
 }
 
 run().catch((error: unknown) => {

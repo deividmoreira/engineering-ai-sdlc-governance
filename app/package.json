@@ -1,6 +1,6 @@
 {
   "name": "onefiserv-ai-flow",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "type": "commonjs",
   "description": "CLI para instalação seletiva de assets .github em repositórios alvo.",
   "license": "UNLICENSED",
@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "rimraf": "^6.0.1",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"

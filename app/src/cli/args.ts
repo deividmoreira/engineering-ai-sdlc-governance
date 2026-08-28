@@ -1,7 +1,7 @@
 import type { ConflictPolicy } from "../copy/copyEngine";
 
 export interface CliArgs {
-  command: "init" | "help";
+  command: "init" | "help" | "update";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -12,6 +12,8 @@ export interface CliArgs {
   manifestPath?: string;
   conflictPolicy: ConflictPolicy;
   help: boolean;
+  checkOnly: boolean;
+  registryUrl?: string;
 }
 
 function splitCommaValues(value: string): string[] {
@@ -30,11 +32,11 @@ function readOptionValue(argv: string[], index: number, option: string): string 
 }
 
 export function parseCliArgs(argv: string[]): CliArgs {
-  let command: "init" | "help" = "init";
+  let command: "init" | "help" | "update" = "init";
   let pointer = 0;
 
   if (argv[0] && !argv[0].startsWith("-")) {
-    if (argv[0] !== "init" && argv[0] !== "help") {
+    if (argv[0] !== "init" && argv[0] !== "help" && argv[0] !== "update") {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
     command = argv[0];
@@ -51,7 +53,8 @@ export function parseCliArgs(argv: string[]): CliArgs {
     yes: false,
     listPresets: false,
     conflictPolicy: "ask",
-    help: false
+    help: false,
+    checkOnly: false
   };
 
   for (let i = pointer; i < argv.length; i += 1) {
@@ -74,6 +77,17 @@ export function parseCliArgs(argv: string[]): CliArgs {
 
     if (token === "--list-presets") {
       args.listPresets = true;
+      continue;
+    }
+
+    if (token === "--check") {
+      args.checkOnly = true;
+      continue;
+    }
+
+    if (token === "--registry") {
+      args.registryUrl = readOptionValue(argv, i, token);
+      i += 1;
       continue;
     }
 
@@ -147,6 +161,7 @@ export function getHelpText(version: string): string {
     "Uso:",
     "  onefiserv-ai-flow init [opcoes]",
     "  onefiserv-ai-flow help [opcoes]",
+    "  onefiserv-ai-flow update [opcoes]",
     "  onefiserv-ai-flow --help",
     "",
     "Opcoes:",
@@ -159,12 +174,19 @@ export function getHelpText(version: string): string {
     "  --manifest <arquivo>           Usa manifesto customizado",
     "  --on-conflict <policy>         ask | overwrite | skip | abort (default: ask)",
     "  --dry-run                      Simula sem copiar",
-    "  --yes                          Responde sim para confirmacoes de conflito",
+    "  --yes                          Responde sim para confirmacoes de conflito ou confirma o update",
     "  --list-presets                 Lista presets disponiveis",
+    "  --check                        Apenas verifica se ha versao nova (usado com update)",
+    "  --registry <url>               Sobrescreve o registry usado para verificar/instalar",
     "  --help                         Exibe ajuda",
     "",
     "Comando de ajuda:",
     "  help                           Exibe ajuda e os caminhos dos arquivos .md de documentacao no filesystem",
+    "",
+    "Comando de atualizacao:",
+    "  update                         Verifica e atualiza o pacote onefiserv-ai-flow via npm",
+    "  update --check                 Apenas informa se ha versao nova, sem instalar",
+    "  update --yes                   Executa a atualizacao via 'npm install -g' automaticamente",
     "",
     "Exemplos:",
     "  onefiserv-ai-flow init                           Instala todos os diretorios de .github",
@@ -173,6 +195,8 @@ export function getHelpText(version: string): string {
     "  onefiserv-ai-flow init --preset cucumber --include hooks --dry-run",
     "  onefiserv-ai-flow init --preset cucumber --exclude prompts --on-conflict overwrite",
     "  onefiserv-ai-flow help                           Exibe caminhos locais da documentacao",
-    "  onefiserv-ai-flow help --preset cucumber         Exibe caminho da doc do preset cucumber"
+    "  onefiserv-ai-flow help --preset cucumber         Exibe caminho da doc do preset cucumber",
+    "  onefiserv-ai-flow update --check                 Verifica se ha versao nova",
+    "  onefiserv-ai-flow update --yes                   Atualiza para a ultima versao"
   ].join("\n");
 }

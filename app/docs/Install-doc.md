@@ -55,6 +55,44 @@ Voce pode executar com `npx`:
 npx onefiserv-ai-flow --help
 ```
 
+## Atualizar o CLI
+
+O comando `update` verifica a versao mais recente publicada no Nexus e, opcionalmente, executa a atualizacao via `npm install -g`.
+
+Apenas verificar se ha versao nova (nao instala nada):
+
+```bash
+npx onefiserv-ai-flow update --check
+```
+
+Ver a sugestao de comando sem executar (comportamento padrao, sem `--yes`):
+
+```bash
+npx onefiserv-ai-flow update
+```
+
+Executar a atualizacao automaticamente:
+
+```bash
+npx onefiserv-ai-flow update --yes
+```
+
+Usar um registry diferente do padrao:
+
+```bash
+npx onefiserv-ai-flow update --yes --registry https://outro-registry.exemplo.com/repository/npm/
+```
+
+### Notificacao automatica de nova versao
+
+Ao final de `init` e `help`, o CLI verifica silenciosamente (com cache de 24h) se ha uma versao mais nova disponivel e exibe um aviso em `stderr`, sem interromper o comando. Essa checagem:
+
+- nunca falha nem atrasa o comando principal (fail-open) caso o registry esteja indisponivel
+- usa um cache local em `~/.onefiserv-ai-flow/version-check.json` para nao consultar a rede a cada execucao
+- pode ser desativada com a variavel de ambiente `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`
+
+O registry usado na checagem/atualizacao segue esta precedencia: flag `--registry` > variavel de ambiente `ONEFISERV_AI_FLOW_REGISTRY` > registry padrao configurado no CLI.
+
 ## Comando help para localizar documentacao no filesystem
 
 Quando quiser apenas descobrir onde os arquivos `.md` estao no disco (sem abrir editor), use:
