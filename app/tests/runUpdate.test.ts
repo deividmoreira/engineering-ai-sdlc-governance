@@ -10,14 +10,14 @@ vi.mock("node:child_process", () => ({
   }
 }));
 
-vi.mock("../src/update/registryClient", () => ({
-  fetchLatestVersion: vi.fn()
+vi.mock("../src/update/versionResolver", () => ({
+  resolveLatestVersion: vi.fn()
 }));
 
-import { fetchLatestVersion } from "../src/update/registryClient";
+import { resolveLatestVersion } from "../src/update/versionResolver";
 import { runSelfUpdate } from "../src/update/runUpdate";
 
-const fetchLatestVersionMock = vi.mocked(fetchLatestVersion);
+const fetchLatestVersionMock = vi.mocked(resolveLatestVersion);
 
 describe("runSelfUpdate", () => {
   beforeEach(() => {
@@ -79,6 +79,7 @@ describe("runSelfUpdate", () => {
 
     expect(result.updateAvailable).toBe(true);
     expect(result.message).toContain("npm install -g onefiserv-ai-flow@2.0.0");
+    expect(result.message).toContain("agente de IA");
     expect(execFileCalls).toHaveLength(0);
   });
 

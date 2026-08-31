@@ -6,18 +6,18 @@ vi.mock("../src/update/versionCache", () => ({
   isCacheExpired: vi.fn()
 }));
 
-vi.mock("../src/update/registryClient", () => ({
-  fetchLatestVersion: vi.fn()
+vi.mock("../src/update/versionResolver", () => ({
+  resolveLatestVersion: vi.fn()
 }));
 
-import { fetchLatestVersion } from "../src/update/registryClient";
+import { resolveLatestVersion } from "../src/update/versionResolver";
 import { readVersionCache, writeVersionCache, isCacheExpired } from "../src/update/versionCache";
 import { buildUpdateBanner, checkForUpdateNotification } from "../src/update/notifier";
 
 const readVersionCacheMock = vi.mocked(readVersionCache);
 const writeVersionCacheMock = vi.mocked(writeVersionCache);
 const isCacheExpiredMock = vi.mocked(isCacheExpired);
-const fetchLatestVersionMock = vi.mocked(fetchLatestVersion);
+const fetchLatestVersionMock = vi.mocked(resolveLatestVersion);
 
 const KILL_SWITCH_ENV_VAR = "ONEFISERV_AI_FLOW_NO_UPDATE_CHECK";
 
@@ -35,6 +35,7 @@ describe("buildUpdateBanner", () => {
     expect(banner).toContain("1.6.0");
     expect(banner).toContain("1.7.0");
     expect(banner).toContain("onefiserv-ai-flow update");
+    expect(banner).toContain("agente de IA");
   });
 });
 

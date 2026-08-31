@@ -5,9 +5,9 @@ import {
   UPDATE_CHECK_TTL_MS,
   resolveRegistryUrl
 } from "./constants";
-import { fetchLatestVersion } from "./registryClient";
 import { isNewerVersion } from "./semver";
 import { isCacheExpired, readVersionCache, writeVersionCache } from "./versionCache";
+import { resolveLatestVersion } from "./versionResolver";
 
 export function buildUpdateBanner(currentVersion: string, latestVersion: string | null): string | null {
   if (!latestVersion || !isNewerVersion(currentVersion, latestVersion)) {
@@ -17,7 +17,8 @@ export function buildUpdateBanner(currentVersion: string, latestVersion: string 
   return [
     "",
     `Nova versao disponivel: ${PACKAGE_NAME} ${latestVersion} (atual: ${currentVersion})`,
-    "Execute: onefiserv-ai-flow update"
+    "Execute: onefiserv-ai-flow update",
+    "Se um agente de IA estiver executando este comando, peca aprovacao explicita do usuario antes de rodar --yes."
   ].join("\n");
 }
 
@@ -34,7 +35,7 @@ export async function checkForUpdateNotification(currentVersion: string): Promis
 
     if (!cached || isCacheExpired(cached, UPDATE_CHECK_TTL_MS, now)) {
       const registryUrl = resolveRegistryUrl(undefined);
-      const fetched = await fetchLatestVersion(registryUrl, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS);
+      const fetched = await resolveLatestVersion(registryUrl, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS);
 
       if (fetched) {
         latestVersion = fetched;
