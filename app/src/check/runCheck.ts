@@ -1,5 +1,7 @@
 import { access, constants } from "node:fs/promises";
 import path from "node:path";
+import { renderStatusPanel, type StatusRow } from "../cli/helpPanels";
+import type { StepTracker } from "../cli/stepTracker";
 
 export interface CheckItem {
   name: string;
@@ -59,19 +61,38 @@ async function checkManifestReadable(manifestPath: string): Promise<CheckItem> {
 }
 
 // Valida pre-requisitos de ambiente antes de rodar 'init'/'update' (padrao 'specify check' do spec-kit).
-export async function runCheck(targetRoot: string, manifestPath: string): Promise<CheckReport> {
-  const items = [
-    checkNodeVersion(),
-    await checkTargetWritable(targetRoot),
-    await checkManifestReadable(manifestPath)
-  ];
+// 'tracker' e opcional: quando fornecido, reporta o progresso de cada verificacao.
+export async function runCheck(targetRoot: string, manifestPath: string, tracker?: StepTracker): Promise<CheckReport> {
+  tracker?.add("node", "Node.js >= 18");
+  tracker?.start("node");
+  const nodeItem = checkNodeVersion();
+  tracker?.[nodeItem.ok ? "complete" : "error"]("node", nodeItem.detail);
+
+  tracker?.add("target", "Pasta alvo gravavel");
+  tracker?.start("target");
+  const targetItem = await checkTargetWritable(targetRoot);
+  tracker?.[targetItem.ok ? "complete" : "error"]("target", targetItem.detail);
+
+  tracker?.add("manifest", "Manifesto legivel");
+  tracker?.start("manifest");
+  const manifestItem = await checkManifestReadable(manifestPath);
+  tracker?.[manifestItem.ok ? "complete" : "error"]("manifest", manifestItem.detail);
+
+  const items = [nodeItem, targetItem, manifestItem];
 
   return { items, ok: items.every((item) => item.ok) };
 }
 
 export function formatCheckReport(report: CheckReport): string {
-  const lines = report.items.map((item) => `${item.ok ? "[OK]" : "[FALHA]"} ${item.name} - ${item.detail}`);
-  lines.push("");
-  lines.push(report.ok ? "Status: OK" : "Status: FALHAS ENCONTRADAS");
-  return lines.join("\n");
+  const rows: StatusRow[] = report.items.map((item) => ({
+    label: item.name,
+    detail: item.detail,
+    status: item.ok ? "ok" : "fail"
+  }));
+
+  return [
+    renderStatusPanel("Pre-requisitos", rows),
+    "",
+    report.ok ? "Status: OK" : "Status: FALHAS ENCONTRADAS"
+  ].join("\n");
 }

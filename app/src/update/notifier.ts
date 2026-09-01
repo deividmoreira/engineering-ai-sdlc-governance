@@ -1,4 +1,5 @@
 import {
+  CLI_BIN_NAME,
   NO_UPDATE_CHECK_ENV_VAR,
   PACKAGE_NAME,
   REGISTRY_FETCH_TIMEOUT_MS,
@@ -17,7 +18,7 @@ export function buildUpdateBanner(currentVersion: string, latestVersion: string 
   return [
     "",
     `Nova versao disponivel: ${PACKAGE_NAME} ${latestVersion} (atual: ${currentVersion})`,
-    "Execute: onefiserv-ai-flow update",
+    `Execute: ${CLI_BIN_NAME} update`,
     "Se um agente de IA estiver executando este comando, peca aprovacao explicita do usuario antes de rodar --yes."
   ].join("\n");
 }

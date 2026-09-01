@@ -1,4 +1,6 @@
 export const PACKAGE_NAME = "onefiserv-ai-flow";
+// Nome do comando executavel exposto pelo bin (pode divergir do nome do pacote npm).
+export const CLI_BIN_NAME = "1flow-sdlc";
 
 export const DEFAULT_REGISTRY_URL =
   "https://nexus-ci.onefiserv.net/repository/npm-br-gpd-acqu-prd-private-snapshots/";

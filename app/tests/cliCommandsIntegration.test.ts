@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -21,6 +21,7 @@ async function createTempRoot(prefix: string): Promise<string> {
 
 interface RunCliResult {
   stdout: string;
+  stderr: string;
   status: number;
 }
 
@@ -32,10 +33,10 @@ function runCli(args: string[]): RunCliResult {
       encoding: "utf8",
       env: { ...process.env, ONEFISERV_AI_FLOW_NO_UPDATE_CHECK: "1" }
     });
-    return { stdout, status: 0 };
+    return { stdout, stderr: "", status: 0 };
   } catch (error) {
-    const execError = error as { stdout?: string; status?: number | null };
-    return { stdout: execError.stdout ?? "", status: execError.status ?? 1 };
+    const execError = error as { stdout?: string; stderr?: string; status?: number | null };
+    return { stdout: execError.stdout ?? "", stderr: execError.stderr ?? "", status: execError.status ?? 1 };
   }
 }
 
@@ -152,5 +153,50 @@ describe("cli commands integration (doctor/check/--json)", () => {
     const parsed = JSON.parse(result.stdout) as { updateAvailable: boolean; message: string };
     expect(typeof parsed.updateAvailable).toBe("boolean");
     expect(typeof parsed.message).toBe("string");
+  });
+
+  it("--json mode never leaks spinner/step-tracker output onto stderr (doctor/check/update)", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("json-silent-");
+    await mkdir(path.join(targetRoot, ".github"), { recursive: true });
+
+    for (const args of [
+      ["doctor", "--target", targetRoot, "--json"],
+      ["check", "--target", targetRoot, "--json"],
+      ["update", "--check", "--json"]
+    ]) {
+      const spawned = spawnSync("node", [DIST_ENTRY, ...args], {
+        encoding: "utf8",
+        env: { ...process.env, ONEFISERV_AI_FLOW_NO_UPDATE_CHECK: "1" }
+      });
+
+      expect(spawned.stderr.trim()).toBe("");
+      expect(() => JSON.parse(spawned.stdout)).not.toThrow();
+    }
+  });
+
+  it("degrades to plain output with no raw ANSI escape codes when stdout is piped (non-TTY)", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("non-tty-");
+    await mkdir(path.join(targetRoot, ".github", "agents"), { recursive: true });
+    await writeFile(
+      path.join(targetRoot, ".github", "agents", "foo.agent.md"),
+      "---\nname: foo\ndescription: bar\n---\n",
+      "utf8"
+    );
+
+    const spawned = spawnSync("node", [DIST_ENTRY, "doctor", "--target", targetRoot], {
+      encoding: "utf8",
+      env: { ...process.env, ONEFISERV_AI_FLOW_NO_UPDATE_CHECK: "1" }
+    });
+
+    expect(spawned.stdout).not.toContain("\x1b[");
+    expect(spawned.stderr).not.toContain("\x1b[");
   });
 });

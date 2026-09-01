@@ -40,7 +40,7 @@ npm install -g onefiserv-ai-flow@0.1.0 --registry=https://nexus-ci.onefiserv.net
 Execute o comando para copiar os assets de automação Cucumber:
 
 ```bash
-npx onefiserv-ai-flow init --cucumber
+npx 1flow-sdlc init --cucumber
 ```
 
 Isto irá criar a seguinte estrutura em seu projeto:
@@ -549,7 +549,7 @@ Given request payload from resources "payload/large-payload.json"
 ls -la .github/agents/fiserv-cucumber-automator.agent.md
 
 # 2. Se não existir, execute novamente
-npx onefiserv-ai-flow init --cucumber
+npx 1flow-sdlc init --cucumber
 
 # 3. Reinicie o VS Code
 ```

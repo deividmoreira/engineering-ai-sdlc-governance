@@ -194,47 +194,13 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--help", description: "Exibe ajuda" }
 ];
 
-export function getHelpText(version: string): string {
+export function getHelpText(): string {
   return [
-    `onefiserv-ai-flow v${version}`,
-    "",
     "Uso:",
-    "  onefiserv-ai-flow init [opcoes]",
-    "  onefiserv-ai-flow help [opcoes]",
-    "  onefiserv-ai-flow update [opcoes]",
-    "  onefiserv-ai-flow doctor [opcoes]",
-    "  onefiserv-ai-flow check [opcoes]",
-    "  onefiserv-ai-flow --help",
+    "  1flow-sdlc <comando> [opcoes]",
     "",
     renderPanel("Comandos", COMMAND_ROWS),
     "",
-    renderPanel("Opcoes", OPTION_ROWS),
-    "",
-    "Comando de ajuda:",
-    "  help                           Exibe ajuda e os caminhos dos arquivos .md de documentacao no filesystem",
-    "",
-    "Comando de atualizacao:",
-    "  update                         Verifica e atualiza o pacote onefiserv-ai-flow via npm",
-    "  update --check                 Apenas informa se ha versao nova, sem instalar",
-    "  update --yes                   Executa a atualizacao via 'npm install -g' automaticamente",
-    "",
-    "Comando de diagnostico:",
-    "  doctor                         Valida os assets .github ja instalados no repositorio alvo",
-    "",
-    "Comando de pre-requisitos:",
-    "  check                          Valida Node.js, permissao de escrita e manifesto antes de instalar",
-    "",
-    "Exemplos:",
-    "  onefiserv-ai-flow init                           Instala todos os diretorios de .github",
-    "  onefiserv-ai-flow init --all                     Instala todos os diretorios de .github",
-    "  onefiserv-ai-flow init --cucumber --target ../meu-repo",
-    "  onefiserv-ai-flow init --preset cucumber --include hooks --dry-run",
-    "  onefiserv-ai-flow init --preset cucumber --exclude prompts --on-conflict overwrite",
-    "  onefiserv-ai-flow help                           Exibe caminhos locais da documentacao",
-    "  onefiserv-ai-flow help --preset cucumber         Exibe caminho da doc do preset cucumber",
-    "  onefiserv-ai-flow update --check                 Verifica se ha versao nova",
-    "  onefiserv-ai-flow update --yes                   Atualiza para a ultima versao",
-    "  onefiserv-ai-flow doctor --target ../meu-repo     Valida os assets instalados em outro repo",
-    "  onefiserv-ai-flow check --target ../meu-repo      Valida pre-requisitos antes de instalar"
+    renderPanel("Opcoes", OPTION_ROWS)
   ].join("\n");
 }

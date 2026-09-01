@@ -15,16 +15,16 @@ afterEach(() => {
 
 describe("renderBanner", () => {
   it("includes the CLI name suffix and the SDD tagline", () => {
-    const banner = renderBanner();
+    const banner = renderBanner("1.6.5");
 
-    expect(banner).toContain("AI CLI");
-    expect(banner).toContain("SDD - Spec Driven Development Toolkit");
+    expect(banner).toContain("1Flow CLI - SDD Spec Driven Development Toolkit v1.6.5");
+    expect(banner).not.toContain("onefiserv-ai-flow v1.6.5");
   });
 
   it("renders plain text without ANSI escape codes when not a TTY", () => {
     Object.defineProperty(process.stdout, "isTTY", { value: false, configurable: true });
 
-    const banner = renderBanner();
+    const banner = renderBanner("1.6.5");
 
     expect(banner).not.toContain("\x1b[");
   });
@@ -33,18 +33,18 @@ describe("renderBanner", () => {
     Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
     process.env.NO_COLOR = "1";
 
-    const banner = renderBanner();
+    const banner = renderBanner("1.6.5");
 
     expect(banner).not.toContain("\x1b[");
   });
 
-  it("mixes Fiserv orange and blue ANSI truecolor codes when colors are enabled", () => {
+  it("uses mostly Fiserv orange with a single small touch of blue when colors are enabled", () => {
     Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
     delete process.env.NO_COLOR;
 
-    const banner = renderBanner();
+    const banner = renderBanner("1.6.5");
 
-    expect(banner).toContain("\x1b[38;2;255;102;0m"); // Fiserv Brand Orange
-    expect(banner).toContain("\x1b[38;2;46;139;201m"); // Fiserv Blue 500
+    expect(banner).toContain("\x1b[38;2;255;102;0m"); // Fiserv Brand Orange (predominante)
+    expect(banner).toContain("\x1b[38;2;43;86;129m"); // Fiserv Blue 800 (unico toque de azul)
   });
 });

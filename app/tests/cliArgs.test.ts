@@ -9,10 +9,11 @@ describe("cli args", () => {
     expect(parsed.command).toBe("init");
   });
 
-  it("shows package version in help text", () => {
-    const helpText = getHelpText("1.2.0");
+  it("shows concise usage guidance in help text", () => {
+    const helpText = getHelpText();
 
-    expect(helpText).toContain("onefiserv-ai-flow v1.2.0");
+    expect(helpText).not.toContain("onefiserv-ai-flow v1.2.0");
+    expect(helpText).toContain("Uso:");
   });
 
   it("parses the update command with --check", () => {

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS } from "./constants";
+import { CLI_BIN_NAME, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS } from "./constants";
 import { isNewerVersion } from "./semver";
 import { resolveLatestVersion } from "./versionResolver";
 
@@ -21,7 +21,16 @@ export interface RunSelfUpdateResult {
   message: string;
 }
 
-export async function runSelfUpdate(input: RunSelfUpdateInput): Promise<RunSelfUpdateResult> {
+export interface RunSelfUpdateHooks {
+  onCheckingRegistry?: () => void;
+  onInstalling?: () => void;
+}
+
+export async function runSelfUpdate(
+  input: RunSelfUpdateInput,
+  hooks: RunSelfUpdateHooks = {}
+): Promise<RunSelfUpdateResult> {
+  hooks.onCheckingRegistry?.();
   const latestVersion = await resolveLatestVersion(input.registryUrl, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS);
 
   if (!latestVersion) {
@@ -43,7 +52,7 @@ export async function runSelfUpdate(input: RunSelfUpdateInput): Promise<RunSelfU
       updateAvailable: true,
       message:
         `Nova versao disponivel: ${latestVersion} (atual: ${input.currentVersion}). ` +
-        "Execute 'onefiserv-ai-flow update --yes' para atualizar."
+        `Execute '${CLI_BIN_NAME} update --yes' para atualizar.`
     };
   }
 
@@ -69,6 +78,7 @@ export async function runSelfUpdate(input: RunSelfUpdateInput): Promise<RunSelfU
     };
   }
 
+  hooks.onInstalling?.();
   await execFileAsync("npm", installArgs, { shell: false });
 
   return {

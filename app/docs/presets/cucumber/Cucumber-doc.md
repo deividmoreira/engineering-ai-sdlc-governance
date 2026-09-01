@@ -14,7 +14,7 @@ Use o agente quando voce tiver:
 Se voce instalou pelo Nexus e quer apenas descobrir o caminho local deste `.md`, execute:
 
 ```text
-npx onefiserv-ai-flow help --preset cucumber
+npx 1flow-sdlc help --preset cucumber
 ```
 
 O comando imprime no console o caminho absoluto da documentacao do preset cucumber.

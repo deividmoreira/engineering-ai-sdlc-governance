@@ -32,8 +32,8 @@ describe("cli dist gate", () => {
 
     const output = execFileSync("node", [DIST_ENTRY, "--help"], { encoding: "utf8" });
 
-    expect(output).toContain("onefiserv-ai-flow init");
-    expect(output).toContain("onefiserv-ai-flow help");
-    expect(output).toContain("onefiserv-ai-flow update");
+    expect(output).toMatch(/│ init\s/);
+    expect(output).toMatch(/│ help\s/);
+    expect(output).toMatch(/│ update\s/);
   });
 });

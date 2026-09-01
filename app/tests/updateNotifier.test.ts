@@ -34,7 +34,7 @@ describe("buildUpdateBanner", () => {
     const banner = buildUpdateBanner("1.6.0", "1.7.0");
     expect(banner).toContain("1.6.0");
     expect(banner).toContain("1.7.0");
-    expect(banner).toContain("onefiserv-ai-flow update");
+    expect(banner).toContain("1flow-sdlc update");
     expect(banner).toContain("agente de IA");
   });
 });

@@ -2,6 +2,8 @@
 
 Este documento mostra exemplos reais de como usar o instalador seletivo de assets de governanca.
 
+> **Nome do comando**: o pacote npm continua `onefiserv-ai-flow`, mas o comando executavel (bin) e `1flow-sdlc`. Apos instalacao global (`npm install -g onefiserv-ai-flow`), use `1flow-sdlc <comando>` diretamente.
+
 ## O que foi implementado
 
 - CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` e `check`
@@ -54,7 +56,7 @@ npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.ne
 Voce pode executar com `npx`:
 
 ```bash
-npx onefiserv-ai-flow --help
+npx 1flow-sdlc --help
 ```
 
 ## Atualizar o CLI
@@ -64,25 +66,25 @@ O comando `update` verifica a versao mais recente publicada no Nexus e, opcional
 Apenas verificar se ha versao nova (nao instala nada):
 
 ```bash
-npx onefiserv-ai-flow update --check
+npx 1flow-sdlc update --check
 ```
 
 Ver a sugestao de comando sem executar (comportamento padrao, sem `--yes`):
 
 ```bash
-npx onefiserv-ai-flow update
+npx 1flow-sdlc update
 ```
 
 Executar a atualizacao automaticamente:
 
 ```bash
-npx onefiserv-ai-flow update --yes
+npx 1flow-sdlc update --yes
 ```
 
 Usar um registry diferente do padrao:
 
 ```bash
-npx onefiserv-ai-flow update --yes --registry https://outro-registry.exemplo.com/repository/npm/
+npx 1flow-sdlc update --yes --registry https://outro-registry.exemplo.com/repository/npm/
 ```
 
 ### Notificacao automatica de nova versao
@@ -100,18 +102,31 @@ O registry usado na checagem/atualizacao segue esta precedencia: flag `--registr
 
 Se um agente de IA (ex: GitHub Copilot, Claude) estiver operando este CLI em nome de um usuario, ele **nao deve** executar `update --yes` (ou qualquer instalacao global) sem antes pedir aprovacao explicita do usuario. O aviso de nova versao e as mensagens do comando `update` reforcam essa instrucao.
 
+## Experiencia de terminal
+
+Todos os comandos (`init`, `doctor`, `check`, `update`, `--help`) usam paineis com bordas Unicode e as cores da marca Fiserv (laranja `#FF6600` e azuis do FIDS), com animacao (spinner ou trilha de etapas) durante operacoes de I/O mais longas (copia de arquivos, consulta ao registry, `npm install -g`). O CLI e **zero-dependency**: essa renderizacao e feita inteiramente com codigos ANSI proprios, sem bibliotecas de terminal de terceiros.
+
+A apresentacao se adapta automaticamente ao contexto (modos `rich` / `plain` / `silent`):
+
+- **`rich`** — Terminal interativo (TTY): paineis coloridos e animacao ao vivo (spinner com frames, trilha de etapas redesenhada)
+- **`plain`** — Pipe ou variavel `CI` definida: sem animacao — cada etapa vira uma linha estatica, sem sequencias de cursor, seguro para logs de CI
+- **`NO_COLOR=1`**: mesma estrutura de paineis do modo `rich`/`plain` conforme o contexto, sem nenhum codigo de cor
+- **`silent`** — `--json`: nenhuma animacao em nenhum stream; `stdout` recebe apenas o JSON e `stderr` fica silencioso
+
+**Importante para scripts e automacao**: o texto humano (paineis, mensagens, palavras como "Status: OK") pode mudar de formato entre versoes do CLI. O contrato estavel para automacao e sempre `--json` — nunca faca parsing do texto human-readable em pipelines.
+
 ## Diagnostico dos assets instalados (`doctor`)
 
 Apos um `init`, use `doctor` para validar a integridade dos assets `.github` no repositorio alvo (frontmatter de `.agent.md`/`SKILL.md`, skills sem `SKILL.md`, e o recibo de instalacao se existir):
 
 ```bash
-npx onefiserv-ai-flow doctor --target ../meu-repo
+npx 1flow-sdlc doctor --target ../meu-repo
 ```
 
 Saida em JSON (util em CI):
 
 ```bash
-npx onefiserv-ai-flow doctor --target ../meu-repo --json
+npx 1flow-sdlc doctor --target ../meu-repo --json
 ```
 
 O comando encerra com exit code `1` se encontrar qualquer problema — pode ser usado como gate de CI.
@@ -121,7 +136,7 @@ O comando encerra com exit code `1` se encontrar qualquer problema — pode ser 
 Valida Node.js >= 18, permissao de escrita na pasta alvo e se o manifesto e legivel, antes de rodar `init`:
 
 ```bash
-npx onefiserv-ai-flow check --target ../meu-repo
+npx 1flow-sdlc check --target ../meu-repo
 ```
 
 ## Recibo de instalacao
@@ -133,7 +148,7 @@ Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow
 Quando quiser apenas descobrir onde os arquivos `.md` estao no disco (sem abrir editor), use:
 
 ```bash
-npx onefiserv-ai-flow help
+npx 1flow-sdlc help
 ```
 
 Esse comando exibe no console os caminhos absolutos de documentacao do pacote instalado, incluindo:
@@ -145,7 +160,7 @@ Esse comando exibe no console os caminhos absolutos de documentacao do pacote in
 Para mostrar o caminho da doc de um preset especifico:
 
 ```bash
-npx onefiserv-ai-flow help --preset cucumber
+npx 1flow-sdlc help --preset cucumber
 ```
 
 Saida esperada (exemplo):
@@ -168,13 +183,13 @@ Este preset copia somente:
 ### Exemplo 1: instalacao direta no repositorio atual
 
 ```bash
-npx onefiserv-ai-flow init --cucumber
+npx 1flow-sdlc init --cucumber
 ```
 
 ### Exemplo 2: instalacao em outro repositorio
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo
+npx 1flow-sdlc init --cucumber --target ../meu-repo
 ```
 
 ## Preset backend-java
@@ -189,7 +204,7 @@ Recomendado para repositorios Java/Spring Boot. Inclui um conjunto focado em:
 Exemplo:
 
 ```bash
-npx onefiserv-ai-flow init --preset backend-java --target ../meu-servico-java
+npx 1flow-sdlc init --preset backend-java --target ../meu-servico-java
 ```
 
 ## Preset frontend-react
@@ -204,7 +219,7 @@ Recomendado para repositorios React. Inclui um conjunto focado em:
 Exemplo:
 
 ```bash
-npx onefiserv-ai-flow init --preset frontend-react --target ../meu-frontend
+npx 1flow-sdlc init --preset frontend-react --target ../meu-frontend
 ```
 
 ## Preset governance-maintainer
@@ -216,7 +231,7 @@ Recomendado para manutencao completa de governanca. Inclui:
 Exemplo:
 
 ```bash
-npx onefiserv-ai-flow init --preset governance-maintainer --target ../meu-repo
+npx 1flow-sdlc init --preset governance-maintainer --target ../meu-repo
 ```
 
 ## Preset bankworks
@@ -231,13 +246,13 @@ Recomendado para repositorios que adotam o fluxo SDLC completo (plan, implementa
 Exemplo:
 
 ```bash
-npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo
+npx 1flow-sdlc init --preset bankworks --target ../meu-repo
 ```
 
 Antes de copiar os arquivos, valide a selecao com `--dry-run`:
 
 ```bash
-npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
+npx 1flow-sdlc init --preset bankworks --target ../meu-repo --dry-run
 ```
 
 ## Simulacao antes de copiar
@@ -245,7 +260,7 @@ npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
 Use `--dry-run` para validar o plano sem alterar arquivos:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --target ../meu-repo --dry-run
+npx 1flow-sdlc init --preset cucumber --target ../meu-repo --dry-run
 ```
 
 Saida esperada (resumo):
@@ -264,7 +279,7 @@ Ele apenas lista os conflitos detectados para revisao antes da execucao real.
 Use quando quiser complementar um preset:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --include hooks --target ../meu-repo
+npx 1flow-sdlc init --preset cucumber --include hooks --target ../meu-repo
 ```
 
 Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
@@ -274,7 +289,7 @@ Neste caso, alem do preset cucumber, tambem copia todo `.github/hooks/`.
 Use quando quiser remover algo da selecao final:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --include prompts --exclude prompts --target ../meu-repo
+npx 1flow-sdlc init --preset cucumber --include prompts --exclude prompts --target ../meu-repo
 ```
 
 O resultado final nao inclui `prompts`.
@@ -286,25 +301,25 @@ Quando ja existe arquivo no destino, use `--on-conflict`:
 ### 1. Perguntar por arquivo (padrao)
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict ask
+npx 1flow-sdlc init --cucumber --target ../meu-repo --on-conflict ask
 ```
 
 ### 2. Sobrescrever automaticamente
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict overwrite
+npx 1flow-sdlc init --cucumber --target ../meu-repo --on-conflict overwrite
 ```
 
 ### 3. Ignorar arquivos em conflito
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict skip
+npx 1flow-sdlc init --cucumber --target ../meu-repo --on-conflict skip
 ```
 
 ### 4. Abort on first conflict
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict abort
+npx 1flow-sdlc init --cucumber --target ../meu-repo --on-conflict abort
 ```
 
 ## Confirmacao automatica
@@ -312,13 +327,13 @@ npx onefiserv-ai-flow init --cucumber --target ../meu-repo --on-conflict abort
 Para execucao nao interativa com modo `ask`, use `--yes`:
 
 ```bash
-npx onefiserv-ai-flow init --cucumber --target ../meu-repo --yes
+npx 1flow-sdlc init --cucumber --target ../meu-repo --yes
 ```
 
 ## Listar presets disponiveis
 
 ```bash
-npx onefiserv-ai-flow --list-presets
+npx 1flow-sdlc --list-presets
 ```
 
 ## Exemplo usando multiplos presets
@@ -326,7 +341,7 @@ npx onefiserv-ai-flow --list-presets
 Voce pode combinar presets na mesma execucao:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber,frontend-react --target ../meu-repo
+npx 1flow-sdlc init --preset cucumber,frontend-react --target ../meu-repo
 ```
 
 ## Atualizacao de versoes via Nexus (npm i)
@@ -358,19 +373,19 @@ npm ls onefiserv-ai-flow
 Primeiro simule:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --target . --dry-run
+npx 1flow-sdlc init --preset cucumber --target . --dry-run
 ```
 
 Depois aplique com politica de conflito adequada:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --target . --on-conflict overwrite
+npx 1flow-sdlc init --preset cucumber --target . --on-conflict overwrite
 ```
 
 Opcao para revisao manual de conflitos:
 
 ```bash
-npx onefiserv-ai-flow init --preset cucumber --target . --on-conflict ask
+npx 1flow-sdlc init --preset cucumber --target . --on-conflict ask
 ```
 
 ## Manifesto e expansao futura

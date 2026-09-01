@@ -17,6 +17,9 @@ import { checkForUpdateNotification } from "../update/notifier";
 import { runSelfUpdate } from "../update/runUpdate";
 import { parseCliArgs, getHelpText, type CliArgs } from "./args";
 import { renderBanner } from "./banner";
+import { renderListPanel, renderTextPanel } from "./helpPanels";
+import { Spinner } from "./spinner";
+import { StepTracker } from "./stepTracker";
 
 const INSTALL_DOC_RELATIVE_PATH = path.join("docs", "Install-doc.md");
 const PRESET_DOC_RELATIVE_PATHS: Record<string, string> = {
@@ -80,7 +83,7 @@ async function loadCliVersion(packageRoot: string): Promise<string> {
 
 async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: string): Promise<void> {
   if (parsed.help) {
-    process.stdout.write(`${renderBanner()}\n`);
+    process.stdout.write(`${renderBanner(cliVersion)}\n`);
 
     const docsRoot = path.resolve(packageRoot, "docs");
     const installDocPath = path.resolve(packageRoot, INSTALL_DOC_RELATIVE_PATH);
@@ -89,7 +92,7 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
       : Object.keys(PRESET_DOC_RELATIVE_PATHS).sort((a, b) => a.localeCompare(b));
 
     const lines: string[] = [
-      getHelpText(cliVersion),
+      getHelpText(),
       "",
       "Documentacao no filesystem:",
       `- Pasta de docs: ${docsRoot}`,
@@ -125,97 +128,123 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
     ? path.resolve(parsed.manifestPath)
     : path.resolve(packageRoot, "manifest", "assets-manifest.json");
 
-  const manifestLoad = await loadManifest(manifestPath);
+  const tracker = new StepTracker("Instalacao", parsed.json);
 
-  if (parsed.listPresets) {
-    const names = Object.keys(manifestLoad.manifest.presets).sort((a, b) => a.localeCompare(b));
-    process.stdout.write(`Presets disponiveis (${names.length}):\n`);
-    for (const name of names) {
-      process.stdout.write(`- ${name}\n`);
+  try {
+    tracker.add("manifest", "Carregar manifesto");
+    tracker.start("manifest");
+    const manifestLoad = await loadManifest(manifestPath);
+    tracker.complete("manifest");
+
+    if (parsed.listPresets) {
+      const names = Object.keys(manifestLoad.manifest.presets).sort((a, b) => a.localeCompare(b));
+      tracker.stop();
+      process.stdout.write(`${renderListPanel(`Presets disponiveis (${names.length})`, names)}\n`);
+      return;
     }
-    return;
-  }
 
-  const resolved = resolveSelection({
-    manifest: manifestLoad.manifest,
-    presets: parsed.presets.length > 0 ? parsed.presets : ["all"],
-    includes: parsed.includes,
-    excludes: parsed.excludes
-  });
-
-  if (resolved.errors.length > 0) {
-    throw new Error(`Falha ao resolver selecao:\n- ${resolved.errors.join("\n- ")}`);
-  }
-
-  if (resolved.selectedAssets.length === 0) {
-    throw new Error("Nenhum asset selecionado. Use --all, --preset, --cucumber ou --include.");
-  }
-
-  if (parsed.conflictPolicy === "ask" && !parsed.yes && !process.stdin.isTTY) {
-    throw new Error("Conflitos requerem input interativo. Use --yes ou --on-conflict overwrite|skip|abort.");
-  }
-
-  const sourceGithubRoot = await resolveSourceGithubRoot(packageRoot);
-  const files = await collectAssetFiles(sourceGithubRoot, resolved.selectedAssets);
-  const targetRoot = path.resolve(parsed.targetRoot);
-
-  const report = await copySelectedAssets({
-    files,
-    targetRoot,
-    dryRun: parsed.dryRun,
-    conflictPolicy: parsed.conflictPolicy,
-    confirmOverwrite: async (relativeAssetPath) => {
-      if (parsed.dryRun) {
-        return false;
-      }
-
-      if (parsed.conflictPolicy !== "ask") {
-        return parsed.conflictPolicy === "overwrite";
-      }
-      if (parsed.yes) {
-        return true;
-      }
-      return askOverwrite(relativeAssetPath);
-    }
-  });
-
-  const summary = buildSummary({
-    dryRun: parsed.dryRun,
-    targetRoot,
-    selectedAssets: resolved.selectedAssets,
-    totalFilesResolved: files.length,
-    report
-  });
-
-  if (!parsed.dryRun) {
-    await writeInstallReceipt(targetRoot, {
-      cliVersion,
-      installedAt: new Date().toISOString(),
-      presets: parsed.presets,
+    tracker.add("selection", "Resolver selecao de assets");
+    tracker.start("selection");
+    const resolved = resolveSelection({
+      manifest: manifestLoad.manifest,
+      presets: parsed.presets.length > 0 ? parsed.presets : ["all"],
       includes: parsed.includes,
-      excludes: parsed.excludes,
-      fileCount: files.length
+      excludes: parsed.excludes
     });
-  }
 
-  if (parsed.json) {
-    process.stdout.write(
-      `${JSON.stringify(
-        {
-          dryRun: parsed.dryRun,
-          targetRoot,
-          selectedAssets: resolved.selectedAssets,
-          totalFilesResolved: files.length,
-          report
-        },
-        null,
-        2
-      )}\n`
-    );
-    return;
-  }
+    if (resolved.errors.length > 0) {
+      tracker.error("selection", "falha ao resolver");
+      throw new Error(`Falha ao resolver selecao:\n- ${resolved.errors.join("\n- ")}`);
+    }
 
-  process.stdout.write(`${summary}\n`);
+    if (resolved.selectedAssets.length === 0) {
+      tracker.error("selection", "nenhum asset selecionado");
+      throw new Error("Nenhum asset selecionado. Use --all, --preset, --cucumber ou --include.");
+    }
+    tracker.complete("selection", `${resolved.selectedAssets.length} assets`);
+
+    if (parsed.conflictPolicy === "ask" && !parsed.yes && !process.stdin.isTTY) {
+      throw new Error("Conflitos requerem input interativo. Use --yes ou --on-conflict overwrite|skip|abort.");
+    }
+
+    tracker.add("source", "Localizar .github de origem");
+    tracker.start("source");
+    const sourceGithubRoot = await resolveSourceGithubRoot(packageRoot);
+    tracker.complete("source");
+
+    tracker.add("collect", "Coletar arquivos");
+    tracker.start("collect");
+    const files = await collectAssetFiles(sourceGithubRoot, resolved.selectedAssets);
+    tracker.complete("collect", `${files.length} arquivos`);
+
+    const targetRoot = path.resolve(parsed.targetRoot);
+
+    tracker.add("copy", "Copiar arquivos");
+    tracker.start("copy");
+    const report = await copySelectedAssets({
+      files,
+      targetRoot,
+      dryRun: parsed.dryRun,
+      conflictPolicy: parsed.conflictPolicy,
+      confirmOverwrite: async (relativeAssetPath) => {
+        if (parsed.dryRun) {
+          return false;
+        }
+
+        if (parsed.conflictPolicy !== "ask") {
+          return parsed.conflictPolicy === "overwrite";
+        }
+        if (parsed.yes) {
+          return true;
+        }
+        return askOverwrite(relativeAssetPath);
+      }
+    });
+    tracker.complete("copy", `${report.copied.length} copiados`);
+
+    const summary = buildSummary({
+      dryRun: parsed.dryRun,
+      targetRoot,
+      selectedAssets: resolved.selectedAssets,
+      totalFilesResolved: files.length,
+      report
+    });
+
+    if (!parsed.dryRun) {
+      tracker.add("receipt", "Gravar recibo de instalacao");
+      tracker.start("receipt");
+      await writeInstallReceipt(targetRoot, {
+        cliVersion,
+        installedAt: new Date().toISOString(),
+        presets: parsed.presets,
+        includes: parsed.includes,
+        excludes: parsed.excludes,
+        fileCount: files.length
+      });
+      tracker.complete("receipt");
+    }
+
+    if (parsed.json) {
+      process.stdout.write(
+        `${JSON.stringify(
+          {
+            dryRun: parsed.dryRun,
+            targetRoot,
+            selectedAssets: resolved.selectedAssets,
+            totalFilesResolved: files.length,
+            report
+          },
+          null,
+          2
+        )}\n`
+      );
+      return;
+    }
+
+    process.stdout.write(`${summary}\n`);
+  } finally {
+    tracker.stop();
+  }
 }
 
 async function run(): Promise<void> {
@@ -224,23 +253,32 @@ async function run(): Promise<void> {
   const cliVersion = await loadCliVersion(packageRoot);
 
   if (parsed.command === "update") {
-    const result = await runSelfUpdate({
-      currentVersion: cliVersion,
-      registryUrl: resolveRegistryUrl(parsed.registryUrl),
-      checkOnly: parsed.checkOnly,
-      assumeYes: parsed.yes
-    });
+    const spinner = new Spinner(parsed.json);
+    const result = await runSelfUpdate(
+      {
+        currentVersion: cliVersion,
+        registryUrl: resolveRegistryUrl(parsed.registryUrl),
+        checkOnly: parsed.checkOnly,
+        assumeYes: parsed.yes
+      },
+      {
+        onCheckingRegistry: () => spinner.start("Consultando registry"),
+        onInstalling: () => spinner.update("Instalando nova versao (pode levar alguns minutos)")
+      }
+    ).finally(() => spinner.stop());
+
     if (parsed.json) {
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     } else {
-      process.stdout.write(`${result.message}\n`);
+      process.stdout.write(`${renderTextPanel("Atualizacao", result.message)}\n`);
     }
     return;
   }
 
   if (parsed.command === "doctor") {
     const targetRoot = path.resolve(parsed.targetRoot);
-    const report = await runDoctor(targetRoot);
+    const tracker = new StepTracker("Diagnostico", parsed.json);
+    const report = await runDoctor(targetRoot, tracker).finally(() => tracker.stop());
     if (parsed.json) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else {
@@ -257,7 +295,8 @@ async function run(): Promise<void> {
     const manifestPath = parsed.manifestPath
       ? path.resolve(parsed.manifestPath)
       : path.resolve(packageRoot, "manifest", "assets-manifest.json");
-    const report = await runCheck(targetRoot, manifestPath);
+    const tracker = new StepTracker("Pre-requisitos", parsed.json);
+    const report = await runCheck(targetRoot, manifestPath, tracker).finally(() => tracker.stop());
     if (parsed.json) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else {
@@ -273,7 +312,7 @@ async function run(): Promise<void> {
 
   const updateBanner = await checkForUpdateNotification(cliVersion);
   if (updateBanner) {
-    process.stderr.write(`${updateBanner}\n`);
+    process.stderr.write(`${renderTextPanel("Nova versao disponivel", updateBanner.trim())}\n`);
   }
 }
 

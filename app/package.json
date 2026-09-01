@@ -1,12 +1,12 @@
 {
   "name": "onefiserv-ai-flow",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "type": "commonjs",
   "description": "CLI para instalação seletiva de assets .github em repositórios alvo.",
   "license": "UNLICENSED",
   "private": false,
   "bin": {
-    "onefiserv-ai-flow": "dist/cli/index.js"
+    "1flow-sdlc": "dist/cli/index.js"
   },
   "files": [
     "dist",
@@ -22,7 +22,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.json",
+    "build": "rimraf dist && tsc -p tsconfig.json && chmod +x dist/cli/index.js",
     "test": "vitest run",
     "dev": "tsc -w -p tsconfig.json",
     "prepack": "npm run build && node scripts/prepare-package-assets.js",
