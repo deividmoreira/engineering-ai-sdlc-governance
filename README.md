@@ -46,6 +46,15 @@ Antes de copiar os arquivos, valide a selecao com `--dry-run`:
 npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
 ```
 
+### Manter o CLI atualizado
+
+```bash
+npx onefiserv-ai-flow update --check
+npx onefiserv-ai-flow update --yes
+```
+
+O CLI também avisa automaticamente (com cache de 24h) quando há uma versão nova disponível ao final de `init`/`help`. Detalhes em `app/docs/Install-doc.md`.
+
 Guia completo com exemplos práticos:
 
 - `app/Install-doc.md`

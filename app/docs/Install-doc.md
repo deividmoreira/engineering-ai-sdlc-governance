@@ -4,13 +4,15 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 ## O que foi implementado
 
-- CLI em TypeScript com comandos `init` e `help`
+- CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` e `check`
 - Manifesto versionado em `app/manifest/assets-manifest.json`
-- Presets `cucumber`, `backend-java`, `frontend-react` e `governance-maintainer`
+- Presets `cucumber`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
 - Selecao por preset, include e exclude
 - Preservacao da estrutura dentro de `.github`
 - Protecao contra sobrescrita com politicas de conflito
 - Modo `dry-run` para simulacao segura
+- Recibo de instalacao (`.github/.onefiserv-ai-flow-install.json`) gravado apos todo `init` bem-sucedido
+- Saida `--json` em `init`, `update`, `doctor` e `check` para uso em automacao/CI
 
 ## Presets disponiveis
 
@@ -97,6 +99,34 @@ O registry usado na checagem/atualizacao segue esta precedencia: flag `--registr
 ### Uso por agentes de IA
 
 Se um agente de IA (ex: GitHub Copilot, Claude) estiver operando este CLI em nome de um usuario, ele **nao deve** executar `update --yes` (ou qualquer instalacao global) sem antes pedir aprovacao explicita do usuario. O aviso de nova versao e as mensagens do comando `update` reforcam essa instrucao.
+
+## Diagnostico dos assets instalados (`doctor`)
+
+Apos um `init`, use `doctor` para validar a integridade dos assets `.github` no repositorio alvo (frontmatter de `.agent.md`/`SKILL.md`, skills sem `SKILL.md`, e o recibo de instalacao se existir):
+
+```bash
+npx onefiserv-ai-flow doctor --target ../meu-repo
+```
+
+Saida em JSON (util em CI):
+
+```bash
+npx onefiserv-ai-flow doctor --target ../meu-repo --json
+```
+
+O comando encerra com exit code `1` se encontrar qualquer problema — pode ser usado como gate de CI.
+
+## Pre-requisitos de ambiente (`check`)
+
+Valida Node.js >= 18, permissao de escrita na pasta alvo e se o manifesto e legivel, antes de rodar `init`:
+
+```bash
+npx onefiserv-ai-flow check --target ../meu-repo
+```
+
+## Recibo de instalacao
+
+Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow-install.json` com a versao do CLI, os presets/includes/excludes usados, o timestamp e a quantidade de arquivos copiados. O comando `doctor` le esse recibo automaticamente. Falha ao gravar o recibo nunca interrompe o `init` (e apenas metadado auxiliar).
 
 ## Comando help para localizar documentacao no filesystem
 

@@ -9,10 +9,14 @@ import { copySelectedAssets } from "../copy/copyEngine";
 import { loadManifest } from "../manifest/loadManifest";
 import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
+import { writeInstallReceipt } from "../receipt/installReceipt";
+import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
+import { formatCheckReport, runCheck } from "../check/runCheck";
 import { resolveRegistryUrl } from "../update/constants";
 import { checkForUpdateNotification } from "../update/notifier";
 import { runSelfUpdate } from "../update/runUpdate";
 import { parseCliArgs, getHelpText, type CliArgs } from "./args";
+import { renderBanner } from "./banner";
 
 const INSTALL_DOC_RELATIVE_PATH = path.join("docs", "Install-doc.md");
 const PRESET_DOC_RELATIVE_PATHS: Record<string, string> = {
@@ -76,6 +80,8 @@ async function loadCliVersion(packageRoot: string): Promise<string> {
 
 async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: string): Promise<void> {
   if (parsed.help) {
+    process.stdout.write(`${renderBanner()}\n`);
+
     const docsRoot = path.resolve(packageRoot, "docs");
     const installDocPath = path.resolve(packageRoot, INSTALL_DOC_RELATIVE_PATH);
     const requestedPresets = parsed.presets.length > 0
@@ -181,6 +187,34 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
     report
   });
 
+  if (!parsed.dryRun) {
+    await writeInstallReceipt(targetRoot, {
+      cliVersion,
+      installedAt: new Date().toISOString(),
+      presets: parsed.presets,
+      includes: parsed.includes,
+      excludes: parsed.excludes,
+      fileCount: files.length
+    });
+  }
+
+  if (parsed.json) {
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          dryRun: parsed.dryRun,
+          targetRoot,
+          selectedAssets: resolved.selectedAssets,
+          totalFilesResolved: files.length,
+          report
+        },
+        null,
+        2
+      )}\n`
+    );
+    return;
+  }
+
   process.stdout.write(`${summary}\n`);
 }
 
@@ -196,7 +230,42 @@ async function run(): Promise<void> {
       checkOnly: parsed.checkOnly,
       assumeYes: parsed.yes
     });
-    process.stdout.write(`${result.message}\n`);
+    if (parsed.json) {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else {
+      process.stdout.write(`${result.message}\n`);
+    }
+    return;
+  }
+
+  if (parsed.command === "doctor") {
+    const targetRoot = path.resolve(parsed.targetRoot);
+    const report = await runDoctor(targetRoot);
+    if (parsed.json) {
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else {
+      process.stdout.write(`${formatDoctorReport(report)}\n`);
+    }
+    if (!report.ok) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (parsed.command === "check") {
+    const targetRoot = path.resolve(parsed.targetRoot);
+    const manifestPath = parsed.manifestPath
+      ? path.resolve(parsed.manifestPath)
+      : path.resolve(packageRoot, "manifest", "assets-manifest.json");
+    const report = await runCheck(targetRoot, manifestPath);
+    if (parsed.json) {
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else {
+      process.stdout.write(`${formatCheckReport(report)}\n`);
+    }
+    if (!report.ok) {
+      process.exitCode = 1;
+    }
     return;
   }
 

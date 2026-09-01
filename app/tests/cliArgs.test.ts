@@ -30,4 +30,29 @@ describe("cli args", () => {
     expect(parsed.registryUrl).toBe("https://example.com/repo/");
     expect(parsed.yes).toBe(true);
   });
+
+  it("parses the doctor command", () => {
+    const parsed = parseCliArgs(["doctor", "--target", "../meu-repo"]);
+
+    expect(parsed.command).toBe("doctor");
+    expect(parsed.targetRoot).toBe("../meu-repo");
+  });
+
+  it("parses the check command", () => {
+    const parsed = parseCliArgs(["check"]);
+
+    expect(parsed.command).toBe("check");
+  });
+
+  it("parses --json", () => {
+    const parsed = parseCliArgs(["init", "--json"]);
+
+    expect(parsed.json).toBe(true);
+  });
+
+  it("defaults json to false", () => {
+    const parsed = parseCliArgs(["init"]);
+
+    expect(parsed.json).toBe(false);
+  });
 });
