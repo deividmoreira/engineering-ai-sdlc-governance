@@ -6,7 +6,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 ## O que foi implementado
 
-- CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` e `check`
+- CLI em TypeScript com comandos `init`, `help`, `update` e `doctor` (pre-requisitos de ambiente + integridade dos assets + versao)
 - Manifesto versionado em `app/manifest/assets-manifest.json`
 - Presets `cucumber`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
 - Selecao por preset, include e exclude
@@ -14,7 +14,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 - Protecao contra sobrescrita com politicas de conflito
 - Modo `dry-run` para simulacao segura
 - Recibo de instalacao (`.github/.onefiserv-ai-flow-install.json`) gravado apos todo `init` bem-sucedido
-- Saida `--json` em `init`, `update`, `doctor` e `check` para uso em automacao/CI
+- Saida `--json` em `init`, `update` e `doctor` para uso em automacao/CI
 
 ## Presets disponiveis
 
@@ -104,7 +104,7 @@ Se um agente de IA (ex: GitHub Copilot, Claude) estiver operando este CLI em nom
 
 ## Experiencia de terminal
 
-Todos os comandos (`init`, `doctor`, `check`, `update`, `--help`) usam paineis com bordas Unicode e as cores da marca Fiserv (laranja `#FF6600` e azuis do FIDS), com animacao (spinner ou trilha de etapas) durante operacoes de I/O mais longas (copia de arquivos, consulta ao registry, `npm install -g`). O CLI e **zero-dependency**: essa renderizacao e feita inteiramente com codigos ANSI proprios, sem bibliotecas de terminal de terceiros.
+Todos os comandos (`init`, `doctor`, `update`, `--help`) usam paineis com bordas Unicode e as cores da marca Fiserv (laranja `#FF6600` e azuis do FIDS), com animacao (spinner ou trilha de etapas) durante operacoes de I/O mais longas (copia de arquivos, consulta ao registry, `npm install -g`). O CLI e **zero-dependency**: essa renderizacao e feita inteiramente com codigos ANSI proprios, sem bibliotecas de terminal de terceiros.
 
 A apresentacao se adapta automaticamente ao contexto (modos `rich` / `plain` / `silent`):
 
@@ -115,9 +115,21 @@ A apresentacao se adapta automaticamente ao contexto (modos `rich` / `plain` / `
 
 **Importante para scripts e automacao**: o texto humano (paineis, mensagens, palavras como "Status: OK") pode mudar de formato entre versoes do CLI. O contrato estavel para automacao e sempre `--json` — nunca faca parsing do texto human-readable em pipelines.
 
-## Diagnostico dos assets instalados (`doctor`)
+## Diagnostico de ambiente e dos assets instalados (`doctor`)
 
-Apos um `init`, use `doctor` para validar a integridade dos assets `.github` no repositorio alvo (frontmatter de `.agent.md`/`SKILL.md`, skills sem `SKILL.md`, e o recibo de instalacao se existir):
+Apos um `init`, use `doctor` para validar, em uma unica chamada:
+
+- **Pre-requisitos de ambiente** (antigo comando `check`): Node.js >= 18, permissao de escrita na pasta alvo e se o manifesto e legivel
+- **Integridade dos assets `.github`**: frontmatter de `.agent.md`/`SKILL.md`, skills sem `SKILL.md`, e o recibo de instalacao se existir
+- **Versao**: compara a versao instalada com a mais recente publicada no registry (mesma logica do aviso automatico de `update`)
+
+O painel "Assets" tambem reporta, apenas como contagem informativa (sem validar conteudo/frontmatter e sem afetar o status geral):
+
+- **Hooks** — total de arquivos encontrados recursivamente em `.github/hooks`
+- **Instructions** — total de arquivos encontrados recursivamente em `.github/instructions`
+- **Templates** — total de arquivos encontrados recursivamente em `templates/`, na raiz do repositorio alvo (irmao de `.github`, nao dentro dele)
+
+Diferente de `agents`/`skills`, esses 3 campos sempre aparecem com status "ok" e nunca reprovam o `doctor` — servem apenas de visibilidade sobre o volume de assets instalados.
 
 ```bash
 npx 1flow-sdlc doctor --target ../meu-repo
@@ -129,15 +141,7 @@ Saida em JSON (util em CI):
 npx 1flow-sdlc doctor --target ../meu-repo --json
 ```
 
-O comando encerra com exit code `1` se encontrar qualquer problema — pode ser usado como gate de CI.
-
-## Pre-requisitos de ambiente (`check`)
-
-Valida Node.js >= 18, permissao de escrita na pasta alvo e se o manifesto e legivel, antes de rodar `init`:
-
-```bash
-npx 1flow-sdlc check --target ../meu-repo
-```
+O comando encerra com exit code `1` se encontrar qualquer problema de pre-requisito ou de assets — pode ser usado como gate de CI antes do `init`. A comparacao de versao nunca falha o comando (e apenas informativa); desative-a com `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`.
 
 ## Recibo de instalacao
 

@@ -9,7 +9,9 @@ const tempRoots: string[] = [];
 async function createGithubRoot(): Promise<string> {
   const directory = await mkdtemp(path.join(os.tmpdir(), "scan-github-assets-"));
   tempRoots.push(directory);
-  return directory;
+  const githubRoot = path.join(directory, ".github");
+  await mkdir(githubRoot, { recursive: true });
+  return githubRoot;
 }
 
 async function writeFixture(filePath: string, content: string): Promise<void> {
@@ -24,13 +26,16 @@ afterEach(async () => {
 });
 
 describe("scanGithubAssets", () => {
-  it("reports zero totals when agents/skills directories are absent", async () => {
+  it("reports zero totals when asset directories are absent", async () => {
     const githubRoot = await createGithubRoot();
 
     const report = await scanGithubAssets(githubRoot);
 
     expect(report.agents).toEqual({ total: 0, invalid: [] });
     expect(report.skills).toEqual({ total: 0, invalid: [], missingSkillMd: [] });
+    expect(report.hooks).toEqual({ total: 0 });
+    expect(report.instructions).toEqual({ total: 0 });
+    expect(report.templates).toEqual({ total: 0 });
   });
 
   it("counts valid agents and skills without flagging them", async () => {
@@ -45,6 +50,19 @@ describe("scanGithubAssets", () => {
     expect(report.skills.total).toBe(1);
     expect(report.skills.invalid).toEqual([]);
     expect(report.skills.missingSkillMd).toEqual([]);
+  });
+
+  it("counts hooks, instructions, and templates", async () => {
+    const githubRoot = await createGithubRoot();
+    await writeFixture(path.join(githubRoot, "hooks", "governance-guard.sh"), "#!/bin/sh\n");
+    await writeFixture(path.join(githubRoot, "instructions", "quality.instructions.md"), "quality\n");
+    await writeFixture(path.join(path.dirname(githubRoot), "templates", "plan-template.md"), "plan\n");
+
+    const report = await scanGithubAssets(githubRoot);
+
+    expect(report.hooks.total).toBe(1);
+    expect(report.instructions.total).toBe(1);
+    expect(report.templates.total).toBe(1);
   });
 
   it("flags an agent missing required frontmatter fields", async () => {

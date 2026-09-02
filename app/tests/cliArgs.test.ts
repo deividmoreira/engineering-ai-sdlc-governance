@@ -32,17 +32,16 @@ describe("cli args", () => {
     expect(parsed.yes).toBe(true);
   });
 
-  it("parses the doctor command", () => {
-    const parsed = parseCliArgs(["doctor", "--target", "../meu-repo"]);
+  it("parses the doctor command with --manifest", () => {
+    const parsed = parseCliArgs(["doctor", "--target", "../meu-repo", "--manifest", "custom-manifest.json"]);
 
     expect(parsed.command).toBe("doctor");
     expect(parsed.targetRoot).toBe("../meu-repo");
+    expect(parsed.manifestPath).toBe("custom-manifest.json");
   });
 
-  it("parses the check command", () => {
-    const parsed = parseCliArgs(["check"]);
-
-    expect(parsed.command).toBe("check");
+  it("rejects an unknown command", () => {
+    expect(() => parseCliArgs(["bogus"])).toThrow("Comando invalido: bogus");
   });
 
   it("parses --json", () => {

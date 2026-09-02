@@ -1,22 +1,110 @@
+import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { renderKeyValuePanel, renderStatusPanel, type KeyValueEntry, type StatusRow } from "../cli/helpPanels";
 import type { StepTracker } from "../cli/stepTracker";
 import { readInstallReceipt, type InstallReceipt } from "../receipt/installReceipt";
+import { NO_UPDATE_CHECK_ENV_VAR, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS } from "../update/constants";
+import { isNewerVersion } from "../update/semver";
+import { resolveLatestVersion } from "../update/versionResolver";
 import { scanGithubAssets, type GithubAssetsScanReport } from "../validation/scanGithubAssets";
+
+export interface PrerequisiteItem {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface RunDoctorOptions {
+  targetRoot: string;
+  manifestPath: string;
+  cliVersion: string;
+  registryUrl: string;
+}
 
 export interface DoctorReport {
   targetRoot: string;
+  prerequisites: PrerequisiteItem[];
   receipt: InstallReceipt | null;
   assets: GithubAssetsScanReport;
+  installedVersion: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
   ok: boolean;
 }
 
-// Diagnostica os assets .github ja instalados num repositorio alvo: le o recibo de
-// instalacao (se existir) e valida a estrutura minima de agents/skills encontrados.
+const MIN_NODE_MAJOR = 18;
+
+function checkNodeVersion(): PrerequisiteItem {
+  const major = Number(process.versions.node.split(".")[0]);
+  const ok = Number.isFinite(major) && major >= MIN_NODE_MAJOR;
+  return {
+    name: "Node.js >= 18",
+    ok,
+    detail: `Versao detectada: ${process.version}`
+  };
+}
+
+async function findClosestExistingDir(dir: string): Promise<string> {
+  let current = dir;
+  while (true) {
+    const exists = await access(current, constants.F_OK).then(() => true).catch(() => false);
+    if (exists) {
+      return current;
+    }
+    const parent = path.dirname(current);
+    if (parent === current) {
+      return current;
+    }
+    current = parent;
+  }
+}
+
+async function checkTargetWritable(targetRoot: string): Promise<PrerequisiteItem> {
+  const existingDir = await findClosestExistingDir(targetRoot);
+  try {
+    await access(existingDir, constants.W_OK);
+    return { name: "Pasta alvo gravavel", ok: true, detail: `${targetRoot} (verificado via ${existingDir})` };
+  } catch {
+    return { name: "Pasta alvo gravavel", ok: false, detail: `Sem permissao de escrita em ${existingDir}` };
+  }
+}
+
+async function checkManifestReadable(manifestPath: string): Promise<PrerequisiteItem> {
+  try {
+    await access(manifestPath, constants.R_OK);
+    return { name: "Manifesto legivel", ok: true, detail: manifestPath };
+  } catch {
+    return { name: "Manifesto legivel", ok: false, detail: `Nao encontrado ou sem permissao: ${manifestPath}` };
+  }
+}
+
+// Resolve a versao mais recente publicada no registry. Fail-open: nunca lanca, respeita o
+// kill-switch de update (mesma env var usada pelo aviso automatico de nova versao).
+async function resolveLatestVersionSafe(registryUrl: string): Promise<string | null> {
+  if (process.env[NO_UPDATE_CHECK_ENV_VAR] === "1") {
+    return null;
+  }
+  return resolveLatestVersion(registryUrl, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS).catch(() => null);
+}
+
+// Diagnostica o ambiente e os assets .github ja instalados num repositorio alvo: valida
+// pre-requisitos (Node, permissao de escrita, manifesto legivel — antigo comando 'check'),
+// le o recibo de instalacao (se existir), valida a estrutura minima de agents/skills
+// encontrados e compara a versao instalada com a mais recente publicada no registry.
 // scanGithubAssets e fail-open (retorna zeros quando .github nao existe), entao nunca lanca.
-// 'tracker' e opcional: quando fornecido, reporta o progresso das duas etapas de I/O.
-export async function runDoctor(targetRoot: string, tracker?: StepTracker): Promise<DoctorReport> {
+// 'tracker' e opcional: quando fornecido, reporta o progresso de cada etapa.
+export async function runDoctor(options: RunDoctorOptions, tracker?: StepTracker): Promise<DoctorReport> {
+  const { targetRoot, manifestPath, cliVersion, registryUrl } = options;
   const githubRoot = path.join(targetRoot, ".github");
+
+  tracker?.add("prereqs", "Verificar pre-requisitos de ambiente");
+  tracker?.start("prereqs");
+  const nodeItem = checkNodeVersion();
+  const targetItem = await checkTargetWritable(targetRoot);
+  const manifestItem = await checkManifestReadable(manifestPath);
+  const prerequisites = [nodeItem, targetItem, manifestItem];
+  const prereqsOk = prerequisites.every((item) => item.ok);
+  tracker?.[prereqsOk ? "complete" : "error"]("prereqs", prereqsOk ? "OK" : "falhas encontradas");
 
   tracker?.add("receipt", "Ler recibo de instalacao");
   tracker?.start("receipt");
@@ -27,18 +115,50 @@ export async function runDoctor(targetRoot: string, tracker?: StepTracker): Prom
   tracker?.start("assets");
   const assets = await scanGithubAssets(githubRoot);
 
-  const ok =
+  const assetsOk =
     assets.agents.invalid.length === 0 &&
     assets.skills.invalid.length === 0 &&
     assets.skills.missingSkillMd.length === 0;
 
-  tracker?.[ok ? "complete" : "error"]("assets", `${assets.agents.total} agents, ${assets.skills.total} skills`);
+  tracker?.[assetsOk ? "complete" : "error"](
+    "assets",
+    `${assets.agents.total} agents, ${assets.skills.total} skills, ${assets.hooks.total} hooks, ${assets.instructions.total} instructions, ${assets.templates.total} templates`
+  );
 
-  return { targetRoot, receipt, assets, ok };
+  tracker?.add("version", "Consultar versao mais recente");
+  tracker?.start("version");
+  const latestVersion = await resolveLatestVersionSafe(registryUrl);
+  const updateAvailable = latestVersion !== null && isNewerVersion(cliVersion, latestVersion);
+  tracker?.complete("version", latestVersion ? `atual v${cliVersion}, disponivel v${latestVersion}` : "nao verificado");
+
+  const ok = prereqsOk && assetsOk;
+
+  return {
+    targetRoot,
+    prerequisites,
+    receipt,
+    assets,
+    installedVersion: cliVersion,
+    latestVersion,
+    updateAvailable,
+    ok
+  };
 }
 
 export function formatDoctorReport(report: DoctorReport): string {
-  const summaryEntries: KeyValueEntry[] = [{ key: "Alvo", value: report.targetRoot }];
+  const summaryEntries: KeyValueEntry[] = [
+    { key: "Alvo", value: report.targetRoot },
+    {
+      key: "Versao instalada",
+      value: report.updateAvailable
+        ? `${report.installedVersion} (nova versao disponivel: ${report.latestVersion})`
+        : report.installedVersion
+    },
+    {
+      key: "Versao mais recente",
+      value: report.latestVersion ?? "nao verificado (offline, indisponivel, ou ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1)"
+    }
+  ];
 
   if (report.receipt) {
     summaryEntries.push(
@@ -54,6 +174,12 @@ export function formatDoctorReport(report: DoctorReport): string {
       value: "Nenhum recibo de instalacao encontrado (.github/.onefiserv-ai-flow-install.json ausente)."
     });
   }
+
+  const prerequisiteRows: StatusRow[] = report.prerequisites.map((item) => ({
+    label: item.name,
+    detail: item.detail,
+    status: item.ok ? "ok" : "fail"
+  }));
 
   const assetRows: StatusRow[] = [
     {
@@ -89,12 +215,21 @@ export function formatDoctorReport(report: DoctorReport): string {
     });
   }
 
+  assetRows.push(
+    { label: "Hooks", detail: `${report.assets.hooks.total} encontrados`, status: "ok" },
+    { label: "Instructions", detail: `${report.assets.instructions.total} encontradas`, status: "ok" },
+    { label: "Templates", detail: `${report.assets.templates.total} encontrados`, status: "ok" }
+  );
+
   return [
     renderKeyValuePanel("Diagnostico", summaryEntries),
+    "",
+    renderStatusPanel("Pre-requisitos", prerequisiteRows),
     "",
     renderStatusPanel("Assets", assetRows),
     "",
     report.ok ? "Status: OK" : "Status: PROBLEMAS ENCONTRADOS"
   ].join("\n");
 }
+
 

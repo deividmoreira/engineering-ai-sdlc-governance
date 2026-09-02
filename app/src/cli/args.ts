@@ -2,7 +2,7 @@ import type { ConflictPolicy } from "../copy/copyEngine";
 import { renderPanel, type PanelRow } from "./helpPanels";
 
 export interface CliArgs {
-  command: "init" | "help" | "update" | "doctor" | "check";
+  command: "init" | "help" | "update" | "doctor";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -34,7 +34,7 @@ function readOptionValue(argv: string[], index: number, option: string): string 
 }
 
 export function parseCliArgs(argv: string[]): CliArgs {
-  let command: "init" | "help" | "update" | "doctor" | "check" = "init";
+  let command: "init" | "help" | "update" | "doctor" = "init";
   let pointer = 0;
 
   if (argv[0] && !argv[0].startsWith("-")) {
@@ -42,8 +42,7 @@ export function parseCliArgs(argv: string[]): CliArgs {
       argv[0] !== "init" &&
       argv[0] !== "help" &&
       argv[0] !== "update" &&
-      argv[0] !== "doctor" &&
-      argv[0] !== "check"
+      argv[0] !== "doctor"
     ) {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
@@ -172,8 +171,7 @@ const COMMAND_ROWS: PanelRow[] = [
   { label: "init", description: "Instala assets .github no repositorio alvo (comando padrao)" },
   { label: "help", description: "Exibe ajuda e caminhos dos arquivos de documentacao" },
   { label: "update", description: "Verifica e atualiza o pacote onefiserv-ai-flow via npm" },
-  { label: "doctor", description: "Valida os assets .github ja instalados no repositorio alvo" },
-  { label: "check", description: "Valida pre-requisitos antes de instalar" }
+  { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" }
 ];
 
 const OPTION_ROWS: PanelRow[] = [
@@ -190,7 +188,7 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--list-presets", description: "Lista presets disponiveis" },
   { label: "--check", description: "Apenas verifica se ha versao nova (usado com update)" },
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
-  { label: "--json", description: "Saida em JSON (init, update, doctor, check)" },
+  { label: "--json", description: "Saida em JSON (init, update, doctor)" },
   { label: "--help", description: "Exibe ajuda" }
 ];
 

@@ -11,7 +11,6 @@ import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
 import { writeInstallReceipt } from "../receipt/installReceipt";
 import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
-import { formatCheckReport, runCheck } from "../check/runCheck";
 import { resolveRegistryUrl } from "../update/constants";
 import { checkForUpdateNotification } from "../update/notifier";
 import { runSelfUpdate } from "../update/runUpdate";
@@ -277,30 +276,18 @@ async function run(): Promise<void> {
 
   if (parsed.command === "doctor") {
     const targetRoot = path.resolve(parsed.targetRoot);
+    const manifestPath = parsed.manifestPath
+      ? path.resolve(parsed.manifestPath)
+      : path.resolve(packageRoot, "manifest", "assets-manifest.json");
     const tracker = new StepTracker("Diagnostico", parsed.json);
-    const report = await runDoctor(targetRoot, tracker).finally(() => tracker.stop());
+    const report = await runDoctor(
+      { targetRoot, manifestPath, cliVersion, registryUrl: resolveRegistryUrl(parsed.registryUrl) },
+      tracker
+    ).finally(() => tracker.stop());
     if (parsed.json) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else {
       process.stdout.write(`${formatDoctorReport(report)}\n`);
-    }
-    if (!report.ok) {
-      process.exitCode = 1;
-    }
-    return;
-  }
-
-  if (parsed.command === "check") {
-    const targetRoot = path.resolve(parsed.targetRoot);
-    const manifestPath = parsed.manifestPath
-      ? path.resolve(parsed.manifestPath)
-      : path.resolve(packageRoot, "manifest", "assets-manifest.json");
-    const tracker = new StepTracker("Pre-requisitos", parsed.json);
-    const report = await runCheck(targetRoot, manifestPath, tracker).finally(() => tracker.stop());
-    if (parsed.json) {
-      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-    } else {
-      process.stdout.write(`${formatCheckReport(report)}\n`);
     }
     if (!report.ok) {
       process.exitCode = 1;

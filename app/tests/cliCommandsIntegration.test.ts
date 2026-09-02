@@ -44,7 +44,7 @@ afterEach(async () => {
   await Promise.all(tempRoots.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-describe("cli commands integration (doctor/check/--json)", () => {
+describe("cli commands integration (doctor/--json)", () => {
   it("doctor exits 0 for a repo with only valid assets", async () => {
     if (!(await distExists())) {
       return;
@@ -79,6 +79,19 @@ describe("cli commands integration (doctor/check/--json)", () => {
     expect(result.stdout).toContain("PROBLEMAS ENCONTRADOS");
   });
 
+  it("doctor exits 1 when the manifest path does not exist (antigo comando 'check')", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("doctor-missing-manifest-");
+
+    const result = runCli(["doctor", "--target", targetRoot, "--manifest", path.join(targetRoot, "missing.json")]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("PROBLEMAS ENCONTRADOS");
+  });
+
   it("doctor --json emits parseable json matching the report shape", async () => {
     if (!(await distExists())) {
       return;
@@ -90,36 +103,16 @@ describe("cli commands integration (doctor/check/--json)", () => {
     const result = runCli(["doctor", "--target", targetRoot, "--json"]);
 
     expect(result.status).toBe(0);
-    const parsed = JSON.parse(result.stdout) as { ok: boolean; targetRoot: string };
+    const parsed = JSON.parse(result.stdout) as {
+      ok: boolean;
+      targetRoot: string;
+      installedVersion: string;
+      latestVersion: string | null;
+    };
     expect(parsed.ok).toBe(true);
     expect(parsed.targetRoot).toBe(targetRoot);
-  });
-
-  it("check exits 1 when the manifest path does not exist", async () => {
-    if (!(await distExists())) {
-      return;
-    }
-
-    const targetRoot = await createTempRoot("check-invalid-");
-
-    const result = runCli(["check", "--target", targetRoot, "--manifest", path.join(targetRoot, "missing.json")]);
-
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain("FALHAS ENCONTRADAS");
-  });
-
-  it("check --json exits 0 with the default manifest and emits parseable json", async () => {
-    if (!(await distExists())) {
-      return;
-    }
-
-    const targetRoot = await createTempRoot("check-valid-");
-
-    const result = runCli(["check", "--target", targetRoot, "--json"]);
-
-    expect(result.status).toBe(0);
-    const parsed = JSON.parse(result.stdout) as { ok: boolean };
-    expect(parsed.ok).toBe(true);
+    expect(typeof parsed.installedVersion).toBe("string");
+    expect(parsed.latestVersion).toBeNull();
   });
 
   it("init --json writes an install receipt and emits parseable json", async () => {
@@ -155,7 +148,7 @@ describe("cli commands integration (doctor/check/--json)", () => {
     expect(typeof parsed.message).toBe("string");
   });
 
-  it("--json mode never leaks spinner/step-tracker output onto stderr (doctor/check/update)", async () => {
+  it("--json mode never leaks spinner/step-tracker output onto stderr (doctor/update)", async () => {
     if (!(await distExists())) {
       return;
     }
@@ -165,7 +158,6 @@ describe("cli commands integration (doctor/check/--json)", () => {
 
     for (const args of [
       ["doctor", "--target", targetRoot, "--json"],
-      ["check", "--target", targetRoot, "--json"],
       ["update", "--check", "--json"]
     ]) {
       const spawned = spawnSync("node", [DIST_ENTRY, ...args], {
