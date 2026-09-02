@@ -54,7 +54,7 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia as seções `## Dependências e Restrições` e `## Observações` do arquivo de contexto
 - Use-as para identificar integrações externas declaradas e presença de dados sensíveis mencionados
 - O contexto **não substitui a análise do código** — é insumo adicional de superfície de ataque
-- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
 - **Fail-open**: sem arquivo → análise de segurança padrão do código
 
 ## Decision tree

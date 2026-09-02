@@ -57,7 +57,7 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 | PCI Data Handling | `.github/instructions/pci-data-handling.instructions.md` | Compliance | Approved |
 | OpenAPI | `.github/instructions/openapi.instructions.md` | API | Approved |
 | Docker | `.github/instructions/docker.instructions.md` | Infra | Approved |
-| Code Review | `.github/instructions/code-review.instructions.md` | Multi-stack | Approved |
+| Code Review | `.github/skills/code-review-corporate-rules/SKILL.md` | Multi-stack | Approved |
 | Fortify | `.github/instructions/fortify.instructions.md` | Security | Approved |
 | React | `.github/instructions/react.instructions.md` | Frontend | Approved |
 | Angular | `.github/instructions/angular.instructions.md` | Frontend | Approved |

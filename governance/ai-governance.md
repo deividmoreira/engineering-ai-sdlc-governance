@@ -15,6 +15,16 @@ Política corporativa para uso de IA no ciclo de desenvolvimento de software (SD
 
 ---
 
+## Context budget (custo de tokens/AI Credits)
+
+Customizações always-on (`AGENTS.md`, `.instructions.md` com `applyTo: "**"`) são injetadas em **100% dos turnos de chat**, independente da relevância para a tarefa atual, e pesam no consumo de tokens/AI Credits.
+
+- Reservar `applyTo: "**"` só para regras verdadeiramente universais; protocolos usados por um subconjunto de agentes devem virar skill sob demanda (progressive disclosure)
+- Manter `AGENTS.md` enxuto — detalhes, exemplos e troubleshooting vivem em documentos referenciados, não inline
+- Ver decisão completa e baseline medido em [ADR-0003](../docs/adr/0003-context-budget-progressive-disclosure.md)
+
+---
+
 ## Catálogo de ferramentas aprovadas
 
 | Ferramenta | Categoria | Casos de uso permitidos | Restrições |

@@ -2,7 +2,7 @@
 # Task Context Discovery — SessionStart hook
 # Detecta automaticamente o arquivo de contexto da task correspondente à branch atual.
 # Algoritmo de 3 níveis: busca por nome → validação de conteúdo → fallback por conteúdo.
-# Regras completas: .github/instructions/task-context.instructions.md
+# Regras completas: .github/skills/task-context-discovery/SKILL.md
 #
 # Kill-switch: export SKIP_TASK_CONTEXT=true
 
@@ -142,7 +142,7 @@ if [[ -n "$APPROVED_PATH" ]]; then
    Ignorados: $IGNORED_LIST
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
-→ .github/instructions/task-context.instructions.md
+→ .github/skills/task-context-discovery/SKILL.md
 EOF
   elif [[ "$APPROVED_LEVEL" == "3" ]]; then
     cat << EOF
@@ -152,7 +152,7 @@ EOF
    Nota    : nome do arquivo não corresponde à chave da branch; contexto confirmado pelo campo Branch.
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
-→ .github/instructions/task-context.instructions.md
+→ .github/skills/task-context-discovery/SKILL.md
 EOF
   else
     cat << EOF
@@ -161,7 +161,7 @@ EOF
    Branch  : $BRANCH
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
-→ .github/instructions/task-context.instructions.md
+→ .github/skills/task-context-discovery/SKILL.md
 EOF
   fi
 elif [[ -n "$DIVERGENT_PATH" ]]; then
@@ -173,7 +173,7 @@ elif [[ -n "$DIVERGENT_PATH" ]]; then
 
 O arquivo NÃO será usado automaticamente. Possível rename de branch ou arquivo desatualizado.
 Confirme explicitamente ao usuário antes de usar este contexto.
-Regras: .github/instructions/task-context.instructions.md
+Regras: .github/skills/task-context-discovery/SKILL.md
 EOF
 else
   # Nenhum contexto — fail-open silencioso (sem mensagem de erro)

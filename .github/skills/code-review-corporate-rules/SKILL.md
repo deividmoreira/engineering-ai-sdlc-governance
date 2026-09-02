@@ -1,5 +1,9 @@
 ---
-applyTo: "**"
+name: code-review-corporate-rules
+description: Padroniza decisões e respostas do agente ao revisar código — 6 dimensões, severidades [BLOCKING]/[SUGGESTION]/[NIT]/[QUESTION], boundary com o security agent. Use quando o agente atuar como reviewer de código ou auxiliar em code review (fiserv-reviewer, fiserv-dod Etapa 5).
+category: code-review
+appliesTo: [Java, Node.js, Python, Dart, Go, .NET]
+version: 1.0.0
 ---
 
 # Code Review Instructions

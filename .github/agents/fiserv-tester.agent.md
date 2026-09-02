@@ -43,7 +43,7 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia a seção `## Cenários de Teste` do arquivo de contexto
 - Derive os casos de teste diretamente dos blocos Gherkin (`Scenario:`, `Given`, `When`, `Then`)
 - **Preserve os nomes dos scenarios** para rastreabilidade entre contexto e suite de testes
-- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
 - **Fail-open**: sem arquivo → usar apenas a análise do código
 
 ## Decision tree

@@ -120,7 +120,7 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 
 Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia o arquivo de contexto para enriquecer as Etapas 5 e 6
-- Siga o protocolo em `.github/instructions/task-context.instructions.md`
+- Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
 - Dentro das **Etapas 5 (Code Review) e 6 (TechDocs)**, verifique **rastreabilidade**:
   - Cada `## Critérios de Aceite` do contexto deve ter teste ou evidência correspondente
   - Critério sem cobertura → `[SUGGESTION]`; regra de negócio crítica sem teste → `[BLOCKING]`
@@ -160,38 +160,7 @@ Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas)
 
 ## Formato do Relatório DoD
 
-Após executar todas as etapas, emita o relatório final **obrigatoriamente** neste formato:
-
-```
-## 📋 Relatório de Definition of Done
-
-**Tarefa**: [nome/descrição]
-**Data**: [data atual]
-**Revisor AI**: fiserv-dod
-**Task Context**: [path do arquivo de contexto | Nenhum]
-
----
-
-| Etapa | Critério | Status | Detalhe |
-|-------|----------|--------|---------|
-| 1 | ✅/❌ Cobertura ≥ 90% | APROVADO / BLOQUEADO | Ex: 94.2% linhas, 91.5% branches |
-| 2 | ✅/⚠️/❌ Segurança | APROVADO / ATENCAO / BLOQUEADO | Ex: 0 CVE crítico/alto, guardrails OK; ou scanner indisponível com aprovação manual pendente |
-| 3 | ✅/❌ Resiliência | APROVADO / N/A / BLOQUEADO | Ex: timeout 5s + retry 3x configurados |
-| 4 | ✅/❌ OpenAPI | APROVADO / N/A / BLOQUEADO | Ex: spec atualizada em openapi.yaml |
-| 5 | ✅/❌ Code Review | APROVADO / BLOQUEADO | Ex: 2 SUGGESTION, 0 BLOCKING |
-| 6 | ✅/❌ Logging | APROVADO / N/A / BLOQUEADO | Ex: event.category/action presentes, sem PII/PCI |
-| 7 | ✅/❌ TechDocs | APROVADO / N/A / BLOQUEADO | Ex: docs/jira-integration/README.md criado |
-
----
-
-### Decisão final: [APROVADO ✅ | BLOQUEADO ❌]
-
-Observação: `APROVADO ✅` pode conter **ponto de atenção** quando houver falha técnica de scanner sem evidência conclusiva de CVE Crítico/Alto, desde que a aprovação manual esteja registrada.
-
-**Itens bloqueantes**: [lista de critérios BLOQUEADO com ação necessária]
-
-**Próximos passos**: [o que deve ser feito antes de reabrir a revisão]
-```
+Após executar todas as etapas, emita o relatório final seguindo **obrigatoriamente** o template em **[templates/dod/README.md](../../templates/dod/README.md)** (cabeçalho, tabela das 7 etapas, decisão final, itens bloqueantes, próximos passos).
 
 ## Contrato JSON obrigatório do DoD
 

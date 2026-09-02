@@ -99,7 +99,7 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 #### Contexto da task (se existir)
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto
-- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
 - `## Escopo - Lista de Funcionalidades` vira **checklist de conclusão** de implementação
 - **Não implementar além do escopo** listado sem confirmar via `askQuestions`
 - Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada

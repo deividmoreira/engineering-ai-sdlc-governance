@@ -95,4 +95,4 @@ em vez de `calc()`.
 
 - `.github/instructions/code-review-standards.md`
 - `.github/instructions/branching-pr-policy.md`
-- `.github/instructions/code-review.instructions.md`
+- `.github/skills/code-review-corporate-rules/SKILL.md`

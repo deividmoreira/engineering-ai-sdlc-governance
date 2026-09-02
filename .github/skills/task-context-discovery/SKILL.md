@@ -1,6 +1,9 @@
 ---
-applyTo: "**"
-description: "Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual. Aplicado automaticamente em todos os agentes Fiserv SDLC."
+name: task-context-discovery
+description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout) ou quando precisar explicar/depurar o algoritmo de descoberta.
+category: sdlc-governance
+appliesTo: [Java, Node.js, Python, Dart, Go, .NET]
+version: 1.0.0
 ---
 
 # Task Context Discovery — Protocolo de Descoberta Automática

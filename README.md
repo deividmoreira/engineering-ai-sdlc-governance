@@ -29,7 +29,7 @@ Exemplo rápido:
 cd app
 npm install
 npm run build
-npx onefiserv-ai-flow init --preset cucumber --target ../meu-repo
+npx 1flow-sdlc init --preset cucumber --target ../meu-repo
 ```
 
 ### Instalar o preset `bankworks`
@@ -37,20 +37,20 @@ npx onefiserv-ai-flow init --preset cucumber --target ../meu-repo
 Para instalar o conjunto de assets Bankworks em um repositorio alvo, execute na pasta `app/`:
 
 ```bash
-npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo
+npx 1flow-sdlc init --preset bankworks --target ../meu-repo
 ```
 
 Antes de copiar os arquivos, valide a selecao com `--dry-run`:
 
 ```bash
-npx onefiserv-ai-flow init --preset bankworks --target ../meu-repo --dry-run
+npx 1flow-sdlc init --preset bankworks --target ../meu-repo --dry-run
 ```
 
 ### Manter o CLI atualizado
 
 ```bash
-npx onefiserv-ai-flow update --check
-npx onefiserv-ai-flow update --yes
+npx 1flow-sdlc update --check
+npx 1flow-sdlc update --yes
 ```
 
 O CLI também avisa automaticamente (com cache de 24h) quando há uma versão nova disponível ao final de `init`/`help`. Detalhes em `app/docs/Install-doc.md`.

@@ -40,7 +40,7 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia a seção `## Critérios de Aceite` e `## Escopo - Lista de Funcionalidades`
 - Valide que a implementação atende cada critério de aceite declarado no contexto
 - Critério de aceite não atendido pela implementação → `[BLOCKING]` (mantém o limite de 10 comentários)
-- Siga o protocolo completo em `.github/instructions/task-context.instructions.md`
+- Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
 - **Fail-open**: sem arquivo → code review padrão nas 6 dimensões sem este check adicional
 
 ## Boundary com security agent
@@ -71,10 +71,27 @@ Sugestão: [alternativa]
 Ref: [standard aplicável]
 ```
 
+## Antes de aprovar
+
+**Checklist obrigatório**:
+1. Propósito da mudança está claro (PR description)
+2. Design adequado e sem over-engineering
+3. Testes presentes e cobrindo cenários relevantes
+4. Sem vulnerabilidades de segurança óbvias
+5. Documentação atualizada (OpenAPI, README se necessário)
+6. Sem violação de guardrails
+
+**Anti-patterns que você deve evitar**:
+- ❌ Aprovar sem analisar ("LGTM")
+- ❌ Bloquear por preferência pessoal não documentada
+- ❌ Mais de 2 rounds de revisão no mesmo PR
+- ❌ Comentários vagos sem justificativa ("isso não está bom")
+- ❌ Ignorar contexto da PR description
+
 ## Standards de referência
 
 - `.github/instructions/code-review-standards.md` — padrão principal
 - `.github/instructions/branching-pr-policy.md` — regras de PR
 - `.github/instructions/quality-gates.md` — metas numéricas
 - `.github/instructions/guardrails.md` — regras invioláveis
-- `.github/instructions/code-review.instructions.md` — guidelines do agente
+- `.github/skills/code-review-corporate-rules/SKILL.md` — guidelines do agente
