@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.1",
   "source": "AUTOMATED",
-  "taskId": "cli-terminal-ux",
+  "taskId": "doctor-assets-hooks-instructions-templates",
   "branchName": "release/onefiserv-flow-framework",
-  "commitSha": "e548e607821a3e02a7d7f3b2ec4782802cb5e127",
-  "generatedAt": "2026-09-01T17:53:13Z",
+  "commitSha": "61e5e8eac95f01523a02081d818d1387f5100357",
+  "generatedAt": "2026-09-02T19:05:42Z",
   "agentVersion": "fiserv-dod@v1",
   "rulesVersion": "dod-rules@v1",
   "author": "fiserv-dod",
@@ -14,57 +14,57 @@
       "stageKey": "refinement",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Plano estruturado em /memories/session/plan.md com 6 fases, decisões confirmadas com o usuário, DoD e riscos mapeados.",
-      "evidence": "/memories/session/plan.md",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "Pedido direto e objetivo do usuario (incluir hooks/instructions/templates no diagnostico de assets do doctor); escopo claro, sem ambiguidade que exigisse refinamento formal.",
+      "evidence": "Prompt do usuario: 'inclua no comando doctor em assets os hooks, instructions, templates'.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "implementation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Fases 1-6 do plano implementadas: ansiColors.ts (inclui sanitizeForTerminal), spinner.ts, stepTracker.ts, novos renderizadores em helpPanels.ts, normalização de doctor/check/init/update, ADR-0002 atualizado, e rename do comando executável para 1flow-sdlc (pacote npm mantido onefiserv-ai-flow).",
-      "evidence": "git status + build tsc limpo + docs/adr/0002-renderizacao-de-terminal-zero-dependency.md atualizado",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "scanGithubAssets.ts ganhou countFiles recursivo e os campos hooks/instructions/templates; runDoctor.ts passou a exibi-los no painel Assets sem afetar o status geral.",
+      "evidence": "app/src/validation/scanGithubAssets.ts, app/src/doctor/runDoctor.ts, app/tests/scanGithubAssets.test.ts; build TypeScript limpo.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "tests",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "159/159 testes passando (suíte completa). Gaps de cobertura fechados: spinner.ts (branch 90.9%), stepTracker.ts (100% em todas as métricas), helpPanels.ts (functions 100%, branch 96.42%). Todos os módulos gateados pelo plano ≥ 90% nas 4 métricas.",
-      "evidence": "fiserv-tester: 2ª rodada — spinner.ts/stepTracker.ts/helpPanels.ts todos ≥ 90% em stmts/branch/funcs/lines; npm test 159/159",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "Suite completa 162/162 passando; delta coverage dos arquivos alterados em 98-100% (statements/lines). fiserv-tester aprovou com sugestoes nao bloqueantes de hardening.",
+      "evidence": "runTests app/tests: 162 passed, 0 failed. Coverage v8 pontual: scanGithubAssets.ts 100%, runDoctor.ts 98.87% linhas.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "security",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "fiserv-security identificou finding Médio (control sequence injection via paths de arquivo em renderStatusPanel/renderKeyValuePanel/renderListPanel/renderTextPanel, vetor real via 'doctor --target' e 'summary.ts'). Remediado com sanitizeForTerminal() em ansiColors.ts, aplicado em todos os renderizadores de helpPanels.ts, StepTracker.formatStep e Spinner. Testes de regressão adicionados. Zero findings Crítico/Alto. npm audit: 18 vulnerabilidades, todas em devDependencies (vitest/vite/esbuild), zero dependências de produção — não bloqueante.",
-      "evidence": "ansiColors.test.ts (describe sanitizeForTerminal), helpPanels.test.ts (labels/paths maliciosos com \\x1b[2J, OSC 8)",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "fiserv-security nao encontrou findings Critico/Alto. Achados Baixo (CWE-400 recursao sem cap, CWE-703 catch generico) registrados como debito tecnico nao bloqueante.",
+      "evidence": "Revisao de scanGithubAssets.ts (countFiles) e runDoctor.ts confirmando ausencia de path traversal e de exposicao de paths/conteudo nos 3 novos campos.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Resiliência aprovada por fiserv-architect (fail-open, SIGINT restaura cursor, unref() de timer, try/finally em index.ts). OpenAPI N/A (CLI local). Code review de fiserv-reviewer: APROVADO, zero [BLOCKING] (3 SUGGESTION + 2 NIT registrados como follow-up). Logging N/A (sem padrões de logging tocados). TechDocs: ADR-0002 atualizado com a mitigação real de segurança; Install-doc.md confirmado com nota de rename e seção de experiência de terminal (rich/plain/silent).",
-      "evidence": "docs/adr/0002-renderizacao-de-terminal-zero-dependency.md, app/docs/Install-doc.md",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "Resiliencia/OpenAPI/Logging nao aplicaveis (sem integracao externa, endpoint REST ou logging tocados). Code review aprovado (zero BLOCKING). TechDocs atualizado (Install-doc.md e CHANGELOG.md).",
+      "evidence": "fiserv-reviewer: veredito Aprovado, 6 comentarios SUGGESTION/NIT/QUESTION. fiserv-techdocs: Install-doc.md e CHANGELOG.md atualizados; docs/index.md e catalog-info.yml N/A (sem Backstage neste repo).",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "approval",
       "status": "Pendente",
       "decisionSource": "MANUAL",
-      "summary": "Aprovação humana explícita ainda não registrada — necessária antes do merge.",
+      "summary": "Aguardando aprovacao humana antes do commit/push.",
       "evidence": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "stageKey": "merge-request",
       "status": "Pendente",
       "decisionSource": "MANUAL",
-      "summary": "MR ainda não criado nesta sessão.",
+      "summary": "MR/PR ainda nao criado para esta mudanca.",
       "evidence": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     }
   ],
   "criterionResults": [
@@ -73,164 +73,154 @@
       "stageKey": "refinement",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Plano com fases, riscos, DoD e escopo claramente definidos antes da implementação.",
-      "evidence": "/memories/session/plan.md",
+      "summary": "Escopo objetivo e sem ambiguidade: adicionar 3 novos assets (hooks/instructions/templates) ao diagnostico do doctor.",
+      "evidence": "Prompt do usuario nesta sessao.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "implementation-code",
       "stageKey": "implementation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Código implementado conforme as 6 fases do plano, incluindo o rename do comando para 1flow-sdlc e a mitigação de segurança (sanitizeForTerminal).",
-      "evidence": "build tsc limpo",
+      "summary": "Implementacao completa: countFiles recursivo, 3 novos campos no relatorio e no painel Assets, sem afetar o calculo de assetsOk/report.ok.",
+      "evidence": "app/src/validation/scanGithubAssets.ts, app/src/doctor/runDoctor.ts.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "tests-unit",
       "stageKey": "tests",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "159/159 testes passando na suíte completa; sem testes .skip/.only/xit/todo detectados.",
-      "evidence": "npm test: 26 arquivos, 159 testes, 100% passou",
+      "summary": "162/162 testes passando na suite completa do pacote app/, incluindo os 2 novos cenarios de scanGithubAssets.test.ts.",
+      "evidence": "runTests app/tests: 162 passed, 0 failed.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "tests-coverage",
       "stageKey": "tests",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Gaps fechados: spinner.ts (stmts/funcs/lines 100%, branch 90.9%), stepTracker.ts (100% em todas as métricas), helpPanels.ts (stmts/funcs/lines 100%, branch 96.42%). ansiColors.ts e banner.ts em 100%. Todos os módulos gateados pelo plano ≥ 90% nas 4 métricas.",
-      "evidence": "fiserv-tester (npx vitest run --coverage), 2ª rodada pós-remediação",
+      "summary": "Delta coverage dos arquivos alterados (scanGithubAssets.ts 100%, runDoctor.ts 98.87%) acima da meta de 90%. Cobertura agregada do pacote completo nao pode ser medida nesta sessao por timeout de --coverage em 2 testes que fazem spawn do CLI (limitacao de ambiente, nao da mudanca).",
+      "evidence": "fiserv-tester: relatorio de coverage v8 pontual dos 2 arquivos alterados.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "security-sast-dast",
       "stageKey": "security",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Zero findings Crítico/Alto. Um finding Médio (control sequence injection em painéis via paths de arquivo) remediado com sanitizeForTerminal() aplicado em helpPanels.ts, stepTracker.ts e spinner.ts, com testes de regressão. npm audit: 18 vulnerabilidades exclusivamente em devDependencies (zero dependências de produção) — não bloqueante.",
-      "evidence": "app/src/cli/ansiColors.ts (sanitizeForTerminal), app/tests/ansiColors.test.ts, app/tests/helpPanels.test.ts",
+      "summary": "Nenhum finding Critico/Alto. 2 achados Baixo (recursao sem cap de profundidade/quantidade; catch generico mascarando EACCES) registrados como debito tecnico nao bloqueante.",
+      "evidence": "fiserv-security: aprovado com ressalvas.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "docs-api",
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "CLI local sem endpoint REST — critério não aplicável ao escopo desta tarefa.",
+      "summary": "Nenhum endpoint REST foi adicionado ou alterado por esta mudanca.",
       "evidence": null,
       "applicability": "NOT_APPLICABLE",
-      "notApplicableReason": "Tarefa é um CLI local (instalador de assets .github); não expõe endpoints REST.",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "notApplicableReason": "Mudanca restrita ao scanner de assets e ao painel do doctor; nenhum @RestController/router/endpoint tocado.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "docs-resilience",
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "fiserv-architect aprovou: fail-open (nenhum throw em spinner/tracker), SIGINT restaura cursor, setInterval com unref(), try/finally (ou .finally()) em index.ts garantindo stop() em init/doctor/check/update.",
-      "evidence": "app/src/cli/spinner.ts, app/src/cli/stepTracker.ts, app/src/cli/index.ts",
-      "applicability": "APPLICABLE",
-      "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "summary": "Nenhuma integracao externa (HTTP client, banco, broker) foi tocada.",
+      "evidence": "grep_search confirmou ausencia de fetch/axios/RestTemplate/HttpClient nos arquivos alterados.",
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Mudanca e I/O de filesystem local (readdir), sem integracao externa.",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "docs-logs",
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "Escopo da tarefa não introduz nem altera logging estruturado (console./logger./Logger()) — apenas process.stdout/stderr.write para renderização de UI de terminal, já existente.",
-      "evidence": null,
+      "summary": "Nenhuma alteracao em logging estruturado, console./logger. ou configuracao de logging.",
+      "evidence": "grep_search confirmou ausencia de padroes de logging nos arquivos alterados.",
       "applicability": "NOT_APPLICABLE",
-      "notApplicableReason": "Nenhum arquivo alterado nesta tarefa introduz padrões de logging (console., logger., LoggerFactory, structlog); a saída é renderização de terminal via stdout/stderr.write.",
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "notApplicableReason": "Mudanca usa apenas o StepTracker de UI do CLI, nao logging estruturado (Splunk CIM/Dynatrace).",
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "docs-techdocs",
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "fiserv-techdocs atualizou docs/adr/0002-renderizacao-de-terminal-zero-dependency.md (item de risco de ANSI injection agora reflete a mitigação real com sanitizeForTerminal) e confirmou app/docs/Install-doc.md (nota de rename do comando e seção de experiência de terminal com modos rich/plain/silent nomeados explicitamente).",
-      "evidence": "docs/adr/0002-renderizacao-de-terminal-zero-dependency.md, app/docs/Install-doc.md",
+      "summary": "Install-doc.md atualizado com a nova secao descrevendo hooks/instructions/templates no painel Assets; CHANGELOG.md raiz atualizado. docs/index.md e catalog-info.yml N/A (repo sem Backstage/mkdocs).",
+      "evidence": "fiserv-techdocs: app/docs/Install-doc.md e CHANGELOG.md atualizados.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "docs-ai-review",
       "stageKey": "documentation",
       "status": "Concluido",
       "decisionSource": "AUTOMATED",
-      "summary": "fiserv-reviewer: APROVADO, zero [BLOCKING]. 3 [SUGGESTION] (extrair helper comum entre renderizadores, args.ts usar CLI_BIN_NAME em vez de literal, notificação de update respeitar --json) + 2 [NIT] (comentário desatualizado em banner.ts, duplicação de bloco json/exitCode em index.ts) registrados como follow-up não bloqueante.",
-      "evidence": null,
+      "summary": "Code review aprovado com zero [BLOCKING]; 6 comentarios SUGGESTION/NIT/QUESTION sobre acoplamento de path, status fixo do painel e paralelizacao de countFiles.",
+      "evidence": "fiserv-reviewer: veredito Aprovado.",
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "approval-human",
       "stageKey": "approval",
       "status": "Pendente",
       "decisionSource": "MANUAL",
-      "summary": "Aguardando aprovação humana explícita antes do merge.",
+      "summary": "Aguardando aprovacao humana explicita antes do commit.",
       "evidence": null,
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     },
     {
       "criterionId": "mr-created",
       "stageKey": "merge-request",
       "status": "Pendente",
       "decisionSource": "MANUAL",
-      "summary": "MR ainda não foi criado nesta sessão.",
+      "summary": "MR/PR ainda nao foi aberto para esta mudanca.",
       "evidence": null,
       "applicability": "APPLICABLE",
       "notApplicableReason": null,
-      "lastAnalyzedAt": "2026-09-01T17:53:13Z"
+      "lastAnalyzedAt": "2026-09-02T19:05:42Z"
     }
   ],
   "manualOverrides": [],
   "blockingItems": [],
   "nextActions": [
     {
-      "action": "Revisar e commitar as mudanças (git add, commit) e abrir MR para release/onefiserv-flow-framework.",
+      "action": "Revisar e aprovar manualmente as mudancas antes do commit (git diff --cached)",
       "owner": null,
-      "priority": "MEDIUM"
+      "priority": "HIGH"
     },
     {
-      "action": "Confirmar aprovação humana explícita antes do merge (approval-human).",
+      "action": "Criar/atualizar o Merge Request no GitLab para esta mudanca",
       "owner": null,
-      "priority": "MEDIUM"
+      "priority": "HIGH"
     },
     {
-      "action": "Follow-up não bloqueante: extrair helper comum de construção de linhas entre os 5 renderizadores de helpPanels.ts.",
-      "owner": null,
-      "priority": "LOW"
-    },
-    {
-      "action": "Follow-up não bloqueante: usar CLI_BIN_NAME (update/constants.ts) em args.ts em vez do literal '1flow-sdlc'.",
+      "action": "(Opcional, nao bloqueante) Adicionar cap de profundidade/quantidade em countFiles e distinguir ENOENT de EACCES no fail-open",
       "owner": null,
       "priority": "LOW"
     },
     {
-      "action": "Follow-up não bloqueante: suprimir o banner de notificação de update quando parsed.json === true, alinhando com o padrão já usado por Spinner/StepTracker.",
-      "owner": null,
-      "priority": "LOW"
-    },
-    {
-      "action": "Considerar bump de vitest/@vitest/coverage-v8 para tratar vulnerabilidades em devDependencies (não bloqueante, ambiente de build).",
+      "action": "(Opcional, nao bloqueante) Adicionar teste de subpastas aninhadas e status warn para Hooks/Instructions/Templates no painel",
       "owner": null,
       "priority": "LOW"
     }
