@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## Unreleased
 
+### Alterado
+- `app/` — CLI: comando `check` fundido ao `doctor`. `doctor` agora valida pre-requisitos de ambiente (Node.js >= 18, pasta alvo gravavel, manifesto legivel), integridade dos assets `.github` e compara a versao instalada com a mais recente publicada no registry (`installedVersion`/`latestVersion`/`updateAvailable` no relatorio, fail-open e respeitando `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`)
+- `app/` — CLI: painel "Assets" do `doctor` agora tambem conta (recursivamente, sem validar frontmatter) `hooks` (`.github/hooks`), `instructions` (`.github/instructions`) e `templates` (`templates/` na raiz do repo alvo, fora de `.github`). Os 3 campos sao sempre "ok" e nao influenciam o status geral do comando
+
+### Removido
+- `app/` — comando `check` do CLI (funcionalidade incorporada ao `doctor`, ver acima)
+
 ### Corrigido
 - `app/` — CLI instalador (`engineering-ai-sdlc-governance-installer`) agora funciona corretamente quando instalado via npm/Nexus. Problema: `__dirname` não estava disponível em CommonJS. Solução: adicionar `"type": "commonjs"` ao package.json e declarar `__dirname`/`__filename` no TypeScript. Lógica de busca de `.github` melhorada para procurar em múltiplos locais.
 - `app/` — pacote npm do instalador agora inclui os assets de `.github` no tarball publicado. Problema: a publicação ocorria a partir de `app/`, mas os assets ficavam fora dessa pasta e não eram empacotados. Solução: scripts `prepack`/`postpack` para preparar e limpar `app/.github` durante `npm pack`/`npm publish`.
