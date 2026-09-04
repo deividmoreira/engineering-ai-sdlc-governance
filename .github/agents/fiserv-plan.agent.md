@@ -233,9 +233,23 @@ fiserv-release
 
 ---
 
+## Template de saída — bankworks-core (stack PL/SQL)
+
+> **Aplicável somente ao repositório `bankworks-core`.** Quando o planejamento for para uma tarefa do `bankworks-core` (cards `BAN-XXXX`) — contexto Oracle/PL-SQL, processos SOA, EDI, bandeiras/adquirentes e scripts de migração (`scripts/BAN-XXXX/`) — **além** do Template do Plano acima, complemente a saída seguindo a skill **`plsql-plan-standards`** (`.github/skills/plsql-plan-standards/SKILL.md`).
+
+Carregue a skill via `#tool:search`/`#tool:read` e produza a saída complementar conforme o template PL/SQL nela definido.
+
+---
+
 ## Regras de estilo
 
 - SEM blocos de código no plano — descreva mudanças e referencie arquivos/funções específicas
 - SEM perguntas bloqueantes ao final — pergunte durante o fluxo via `#tool:vscode/askQuestions`
 - O plano DEVE ser apresentado ao usuário após ser salvo
 - Sempre termine exibindo os botões de handoff disponíveis com contexto de quando usá-los
+
+---
+
+## Skills invocados
+
+- `.github/skills/plsql-plan-standards/SKILL.md` — para tarefas PL/SQL em `bankworks-core` (Card `BAN-XXXX` e scripts `scripts/BAN-XXXX/`)

@@ -1,6 +1,6 @@
 ---
 name: fiserv-logger
-description: "Valida e padroniza logging estruturado compatível com Splunk CIM e Dynatrace context propagation. Use ao criar/modificar código de logging, configurar frameworks de log (logback, Pino, structlog), revisar PR com mudanças em logging, ou integrar Dynatrace RUM em frontend. Suporta Java, Node.js, Python, Angular, React e Flutter."
+description: "Valida e padroniza logging estruturado compatível com Splunk CIM e Dynatrace context propagation. Use ao criar/modificar código de logging, configurar frameworks de log (logback, Pino, structlog), revisar PR com mudanças em logging, ou integrar Dynatrace RUM em frontend. Suporta Java, Node.js, Python, Angular, React, SQL, PL/SQL e Flutter."
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 tools: [read, search, edit]
 agents: []
@@ -40,7 +40,7 @@ Você é um especialista em observabilidade e logging estruturado. Sua função 
 ## Abordagem
 
 1. Identificar todos os arquivos com código de logging na mudança
-2. Classificar a stack (Java/Node.js/Python/Angular/React/Flutter)
+2. Classificar a stack (Java/Node.js/Python/Angular/React/Flutter/SQL/PLSQL)
 3. Aplicar checklist backend ou frontend conforme a stack
 4. Reportar achados com severidade e sugestão de correção
 5. Aplicar correções quando solicitado

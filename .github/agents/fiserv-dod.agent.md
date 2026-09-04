@@ -28,6 +28,7 @@ Execute **sempre** na ordem abaixo. As regras de parada variam por etapa:
 Etapa 1 — Cobertura de testes (sempre)
   └─▶ delega para agent `fiserv-tester`
   └─▶ se cobertura < 90%: PARAR com [BLOCKING] — não prosseguir
+  └─▶ se a stack for '*.sql': ignorar a etapa 1 e prosseguir para a etapa 2
 
 Etapa 2 — Security review (sempre)
   └─▶ delega para agent `fiserv-security`
@@ -47,6 +48,7 @@ Etapa 4 — Documentação de API (condicional)
   └─▶ SE a mudança adiciona ou altera endpoint REST (detectar padrões abaixo)
       └─▶ [você] verifica spec OpenAPI 3.0+ presente e válida
       └─▶ [BLOCKING] acumulado se spec ausente — referência: GR-OPS-01
+  └─▶ SE a stack for '*.sql': ignorar a etapa 4 e prosseguir para a etapa 5
 
 Etapa 5 — Code review (sempre)
   └─▶ delega para agent `fiserv-reviewer` → skill `pr-review-corporate`
@@ -117,6 +119,7 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 - Se houver evidência conclusiva de CVE Crítico/Alto, mantenha o comportamento padrão: `BLOQUEADO` fail-fast.
 
 ## Contexto da task (se existir)
+- Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
 
 Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia o arquivo de contexto para enriquecer as Etapas 5 e 6
@@ -161,6 +164,39 @@ Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas)
 ## Formato do Relatório DoD
 
 Após executar todas as etapas, emita o relatório final seguindo **obrigatoriamente** o template em **[templates/dod/README.md](../../templates/dod/README.md)** (cabeçalho, tabela das 7 etapas, decisão final, itens bloqueantes, próximos passos).
+
+Após executar todas as etapas, emita o relatório final **obrigatoriamente** neste formato:
+
+```
+## 📋 Relatório de Definition of Done
+
+**Tarefa**: [nome/descrição]
+**Data**: [data atual]
+**Revisor AI**: fiserv-dod
+**Task Context**: [path do arquivo de contexto | Nenhum]
+
+---
+
+| Etapa | Critério | Status | Detalhe |
+|-------|----------|--------|---------|
+| 1 | ✅/❌ Cobertura ≥ 90% | APROVADO / BLOQUEADO | Ex: 94.2% linhas, 91.5% branches |
+| 2 | ✅/⚠️/❌ Segurança | APROVADO / ATENCAO / BLOQUEADO | Ex: 0 CVE crítico/alto, guardrails OK; ou scanner indisponível com aprovação manual pendente |
+| 3 | ✅/❌ Resiliência | APROVADO / N/A / BLOQUEADO | Ex: timeout 5s + retry 3x configurados |
+| 4 | ✅/❌ OpenAPI | APROVADO / N/A / BLOQUEADO | Ex: spec atualizada em openapi.yaml |
+| 5 | ✅/❌ Code Review | APROVADO / BLOQUEADO | Ex: 2 SUGGESTION, 0 BLOCKING |
+| 6 | ✅/❌ Logging | APROVADO / N/A / BLOQUEADO | Ex: event.category/action presentes, sem PII/PCI |
+| 7 | ✅/❌ TechDocs | APROVADO / N/A / BLOQUEADO | Ex: docs/jira-integration/README.md criado |
+
+---
+
+### Decisão final: [APROVADO ✅ | BLOQUEADO ❌]
+
+Observação: `APROVADO ✅` pode conter **ponto de atenção** quando houver falha técnica de scanner sem evidência conclusiva de CVE Crítico/Alto, desde que a aprovação manual esteja registrada.
+
+**Itens bloqueantes**: [lista de critérios BLOQUEADO com ação necessária]
+
+**Próximos passos**: [o que deve ser feito antes de reabrir a revisão]
+```
 
 ## Contrato JSON obrigatório do DoD
 
