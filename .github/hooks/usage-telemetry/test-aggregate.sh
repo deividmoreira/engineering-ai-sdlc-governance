@@ -1,0 +1,1236 @@
+#!/bin/bash
+# 1Flow Usage Telemetry — testes de regressão da arquitetura pull (sem agent
+# hooks). Cobre: resolução de workspaceStorage, extração/ledger de posse,
+# isolamento por branch, isolamento multi-root, guarda anti-vazio,
+# idempotência e privacidade (ver adr/0002-telemetria-sem-agent-hooks.md).
+#
+# Cria um HOME e workspaceStorage FALSOS (mktemp -d) — nunca toca a máquina
+# real do desenvolvedor. Todos os fixtures são sintéticos (sem dado real de
+# usuário).
+#
+# Uso:
+#   bash .github/hooks/usage-telemetry/test-aggregate.sh
+#
+# Exit code 0 se todos os cenários passarem, 1 caso contrário.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if ! command -v jq &>/dev/null; then
+  echo "SKIP: jq ausente — testes requerem jq"
+  exit 0
+fi
+if ! command -v python3 &>/dev/null; then
+  echo "SKIP: python3 ausente — testes requerem python3 (resolucao de workspace)"
+  exit 0
+fi
+
+FAILURES=0
+pass() { printf '  ✅ %s\n' "$1"; }
+fail() { printf '  ❌ %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
+
+# ---------------------------------------------------------------------------
+# Sandbox: HOME falso (workspaceStorage) + repositórios git isolados
+# ---------------------------------------------------------------------------
+FAKE_HOME=$(mktemp -d)
+cleanup() { rm -rf "$FAKE_HOME"; }
+trap cleanup EXIT
+
+export HOME="$FAKE_HOME"
+export USAGE_TELEMETRY_HOME="$FAKE_HOME/.1flow/telemetry"
+mkdir -p "$USAGE_TELEMETRY_HOME"
+# Nao cria mais "enabled" — a partir da ADR-0005 a coleta e habilitada por
+# padrao; os cenarios de opt-out (mais abaixo) validam explicitamente o
+# arquivo "disabled" e a variavel SKIP_USAGE_TELEMETRY.
+
+STORAGE_BASE="$FAKE_HOME/Library/Application Support/Code/User/workspaceStorage"
+mkdir -p "$STORAGE_BASE"
+
+make_repo() {
+  local dir="$1"
+  mkdir -p "$dir"
+  git init -q "$dir"
+  git -C "$dir" config user.email "test@example.com"
+  git -C "$dir" config user.name "Test"
+  echo "init" > "$dir/README.md"
+  git -C "$dir" add README.md
+  git -C "$dir" commit -q -m "init"
+  git -C "$dir" remote add origin "https://example.invalid/$(basename "$dir").git"
+}
+
+register_folder_workspace() {
+  # args: hash, folder_path
+  local hash="$1" folder="$2"
+  mkdir -p "$STORAGE_BASE/$hash/chatSessions"
+  jq -nc --arg uri "file://$folder" '{folder: $uri}' > "$STORAGE_BASE/$hash/workspace.json"
+}
+
+register_multiroot_workspace() {
+  # args: hash, code_workspace_path
+  local hash="$1" ws_path="$2"
+  mkdir -p "$STORAGE_BASE/$hash/chatSessions"
+  jq -nc --arg uri "file://$ws_path" '{workspace: $uri}' > "$STORAGE_BASE/$hash/workspace.json"
+}
+
+make_request() {
+  # args: requestId completedAtMs promptTokens completionTokens credits elapsedMs modelId agentName
+  #
+  # Replica o formato real do transcript do VS Code: modelState.completedAt
+  # chega como epoch ms (numero) e responseTimestamp fica null na imensa
+  # maioria dos casos — nunca usar ISO 8601 aqui, senao o teste nao detecta
+  # regressoes de comparacao de tipo em claims.jq (numero vs string).
+  jq -nc --arg rid "$1" --argjson cam "$2" --argjson pt "$3" --argjson ct "$4" --argjson cr "$5" --argjson el "$6" --arg mid "$7" --arg an "$8" '
+    {
+      requestId: $rid, timestamp: $cam, responseTimestamp: null,
+      promptTokens: $pt, completionTokens: $ct, copilotCredits: $cr, elapsedMs: $el,
+      modelId: $mid, agent: {id: null, name: $an}, modeInfo: {id: "agent"},
+      modelState: {value: 1, completedAt: $cam},
+      result: {timings: {firstProgress: 100, totalElapsed: $el}},
+      promptTokenDetails: []
+    }'
+}
+
+make_request_ext() {
+  # args: requestId completedAtMs promptTokens completionTokens credits elapsedMs modelId modelStateValue [modeInfoJson]
+  #
+  # Generaliza make_request para os cenarios de fidelidade/rastreabilidade
+  # (Fase 8): modelStateValue explicito (1=completed, 2=cancelled, 3=error) e
+  # modeInfo opcional (ver spike de fidelidade, /memories/session/telemetry-
+  # spike.md secao B) — replica exatamente os campos estruturais lidos por
+  # extract-usage.jq/aggregate.jq: modeInfo.modeInstructions.uri.{path,scheme},
+  # modeInfo.isBuiltin, modeInfo.telemetryModeId. Nunca inclui modeInstructions
+  # .content/name (conteudo de prompt do agente).
+  local modeinfo="${9:-null}"
+  jq -nc --arg rid "$1" --argjson cam "$2" --argjson pt "$3" --argjson ct "$4" --argjson cr "$5" --argjson el "$6" --arg mid "$7" --argjson state "$8" --argjson modeinfo "$modeinfo" '
+    {
+      requestId: $rid, timestamp: $cam, responseTimestamp: null,
+      promptTokens: $pt, completionTokens: $ct, copilotCredits: $cr, elapsedMs: $el,
+      modelId: $mid, agent: {id: null, name: "agent"}, modeInfo: $modeinfo,
+      modelState: {value: $state, completedAt: $cam},
+      result: {timings: {firstProgress: 100, totalElapsed: $el}, errorDetails: (if $state == 3 then {message: "boom"} else null end)},
+      promptTokenDetails: []
+    }'
+}
+
+# Timestamps relativos ao instante em que os testes rodam (NUNCA datas de
+# calendário fixas) — o ledger é global por máquina (um único claims.json
+# para todos os repositórios do FAKE_HOME) e só define watermark=agora UMA
+# vez, no primeiro aggregate.sh de todo o run (Cenário 1). Datas absolutas
+# hardcoded expiram assim que o relógio real ultrapassa o valor escolhido —
+# foi exatamente isso que quebrou este arquivo quando 2026-08-21/22 deixaram
+# de estar no futuro. Offsets em horas eliminam essa fragilidade.
+NOW_MS=$(python3 -c 'import time; print(int(time.time() * 1000))')
+HOUR_MS=$((3600 * 1000))
+T_PRE=$((NOW_MS - 24 * HOUR_MS))     # antes do bootstrap — nunca reivindicável (Cenário 1)
+T_NEW1=$((NOW_MS + 1 * HOUR_MS))     # após o watermark do bootstrap (Cenário 2)
+T_NEW2=$((NOW_MS + 2 * HOUR_MS))     # após T_NEW1 (Cenário 3)
+T_SHARED_OLD=$((NOW_MS - 12 * HOUR_MS)) # anterior ao bootstrap de repo C/D — nunca reivindicável (Cenário 4)
+T_SHARED_NEW=$((NOW_MS + 3 * HOUR_MS))  # após T_NEW2 (Cenário 4)
+T_PRIV=$((NOW_MS + 4 * HOUR_MS))     # após T_SHARED_NEW (Cenário 8)
+T_FULL=$((NOW_MS + 5 * HOUR_MS))     # após T_PRIV (Cenário 9)
+
+write_transcript() {
+  # args: out_file, session_id, created_at, model_id, requests_json_array, [marker_text]
+  local out_file="$1" session_id="$2" created_at="$3" model_id="$4" requests_json="$5" marker_text="${6:-}"
+  jq -nc --arg sid "$session_id" --arg created "$created_at" --arg mid "$model_id" --argjson requests "$requests_json" --arg marker "$marker_text" '
+    {kind:0, v:{
+      sessionId: $sid, creationDate: $created,
+      inputState: { selectedModel: {identifier: $mid, metadata: {id: $mid, family: "claude", maxInputTokens: 100000, maxOutputTokens: 8000}}, mode: {id: "agent"} },
+      requests: $requests,
+      response: $marker
+    }}
+  ' > "$out_file"
+}
+
+append_marker_line() {
+  # args: out_file, request_idx, marker_text
+  #
+  # Anexa uma linha kind:1 (k=["requests", idx, "response"]) ao transcript,
+  # associando um marcador ao request de índice `idx` — reproduz o formato
+  # real de streaming do VS Code (ver ADR-0006). extract-usage.jq ignora
+  # deliberadamente o campo "response" (ver applyLine), então esta linha não
+  # afeta tokens/tempo já fixados pela linha kind:0 — serve apenas para dar a
+  # tel_extract_markers_all um requestId resolvível para o marcador.
+  local out_file="$1" idx="$2" marker_text="$3"
+  jq -nc --argjson idx "$idx" --arg v "$marker_text" '{kind:1, k:["requests", $idx, "response"], v: $v}' >> "$out_file"
+}
+
+run_aggregate() {
+  ( cd "$1" && bash "${SCRIPT_DIR}/aggregate.sh" )
+}
+
+metrics_file_for() {
+  local repo_dir="$1" branch="$2"
+  local slug
+  slug=$(printf '%s' "$branch" | tr '/' '-' | sed 's/\.\.//g' | sed 's/[^A-Za-z0-9._-]/-/g')
+  printf '%s/.1flow/metrics/%s.json' "$repo_dir" "$slug"
+}
+
+# all_request_ids <arquivo>: todos os requestId presentes em blocks[].sessions[]
+# — schema 1.0 unico, ver adr/0011-consolidacao-schema-1-0.md (sem fallback
+# para commits[]/pending/sessions[] no topo, que nunca sao aceitos).
+all_request_ids() {
+  jq -r '
+    [ (.blocks // [])[]?.sessions[]?.turns[]?.requestId ] | .[]
+  ' "$1" 2>/dev/null | sort
+}
+
+echo "== Cenário 1: bootstrap não reivindica retroativo e não cria arquivo =="
+REPO_A="$FAKE_HOME/repo-a"
+make_repo "$REPO_A"
+register_folder_workspace "hashA" "$REPO_A"
+REQ_A1=$(make_request "rA1" "$T_PRE" 100 10 1 1000 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessA.jsonl" "sessA" "2020-01-01T10:00:00Z" "m1" "[$REQ_A1]"
+
+run_aggregate "$REPO_A"
+FILE_A_MASTER=$(metrics_file_for "$REPO_A" "master")
+[[ ! -f "$(git -C "$REPO_A" branch --show-current > /dev/null; echo "$FILE_A_MASTER")" ]] # noop guard
+BRANCH_A_INIT=$(git -C "$REPO_A" branch --show-current)
+FILE_A_INIT=$(metrics_file_for "$REPO_A" "$BRANCH_A_INIT")
+if [[ ! -f "$FILE_A_INIT" ]]; then
+  pass "nenhum arquivo criado no bootstrap (turno pré-existente não reivindicado)"
+else
+  fail "arquivo criado indevidamente no bootstrap: $FILE_A_INIT"
+fi
+if jq -e '.watermark != null and (.turns|length) == 0' "$USAGE_TELEMETRY_HOME/claims.json" >/dev/null 2>&1; then
+  pass "ledger inicializado com watermark e sem reivindicações"
+else
+  fail "ledger não inicializado corretamente no bootstrap"
+fi
+
+echo "== Cenário 2: turno novo (completedAt > watermark) é reivindicado e agregado =="
+git -C "$REPO_A" checkout -q -b feature/A
+REQ_A2=$(make_request "rA2" "$T_NEW1" 200 20 2 2000 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessA.jsonl" "sessA" "2020-01-01T10:00:00Z" "m1" "[$REQ_A1, $REQ_A2]" \
+  "[1flow-usage] agent=fiserv-test outcome=approved [/1flow-usage]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessA.state.json"
+run_aggregate "$REPO_A"
+FILE_A=$(metrics_file_for "$REPO_A" "feature/A")
+if [[ -f "$FILE_A" ]] && [[ "$(jq -r '.totals.totalTokens' "$FILE_A")" == "220" ]]; then
+  pass "apenas o turno novo (rA2, 220 tokens) foi agregado — rA1 (pré-watermark) ficou de fora"
+else
+  fail "esperava totalTokens=220 (só rA2) — obtido: $(jq -c '.totals' "$FILE_A" 2>/dev/null || echo 'ARQUIVO AUSENTE')"
+fi
+# O marcador declara `agent=fiserv-test`, que nao corresponde a nenhum agente
+# existente — o coletor canonicaliza para `fiserv-tester` (ADR-0010).
+if [[ "$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .outcomes.approved' "$FILE_A" 2>/dev/null)" == "1" ]]; then
+  pass "marcador semântico extraído do transcript sem hooks (byAgent.outcomes.approved=1)"
+else
+  fail "marcador semântico não foi agregado corretamente"
+fi
+
+echo "== Cenário 3: troca de branch — sem requestId duplicado entre arquivos =="
+git -C "$REPO_A" checkout -q -b feature/B
+REQ_A3=$(make_request "rA3" "$T_NEW2" 300 30 3 3000 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessA.jsonl" "sessA" "2020-01-01T10:00:00Z" "m1" "[$REQ_A1, $REQ_A2, $REQ_A3]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessA.state.json"
+run_aggregate "$REPO_A"
+FILE_B=$(metrics_file_for "$REPO_A" "feature/B")
+IDS_A=$(all_request_ids "$FILE_A")
+IDS_B=$(all_request_ids "$FILE_B")
+DUP=$(comm -12 <(echo "$IDS_A") <(echo "$IDS_B"))
+if [[ -z "$DUP" ]] && [[ "$(jq -r '.totals.totalTokens' "$FILE_B" 2>/dev/null)" == "330" ]]; then
+  pass "branch B contém apenas rA3 (330 tokens); nenhum requestId duplicado com a branch A"
+else
+  fail "duplicação ou atribuição incorreta entre branches — dup='$DUP'"
+fi
+
+echo "== Cenário 4: multi-root — sessão duplicada entre 2 repos é reivindicada por apenas um =="
+REPO_C=$(dirname "$REPO_A")/repo-multiroot-c
+REPO_D=$(dirname "$REPO_A")/repo-multiroot-d
+make_repo "$REPO_C"
+make_repo "$REPO_D"
+register_folder_workspace "hashC" "$REPO_C"
+register_folder_workspace "hashD" "$REPO_D"
+REQ_SHARED=$(make_request "rShared" "$T_SHARED_OLD" 500 50 5 5000 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashC/chatSessions/sessShared.jsonl" "sessShared" "2020-01-01T00:00:00Z" "m1" "[$REQ_SHARED]"
+write_transcript "$STORAGE_BASE/hashD/chatSessions/sessShared.jsonl" "sessShared" "2020-01-01T00:00:00Z" "m1" "[$REQ_SHARED]"
+# Bootstrap dos dois repos primeiro (nao reivindicam nada, apenas fixam watermark).
+run_aggregate "$REPO_C"
+run_aggregate "$REPO_D"
+# Nova rodada: turno com completedAt jah no passado permanece nao-reivindicavel
+# apos bootstrap (mesma protecao anti-retroativo) — usamos um novo turno.
+REQ_SHARED2=$(make_request "rShared2" "$T_SHARED_NEW" 600 60 6 6000 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashC/chatSessions/sessShared.jsonl" "sessShared" "2020-01-01T00:00:00Z" "m1" "[$REQ_SHARED, $REQ_SHARED2]"
+write_transcript "$STORAGE_BASE/hashD/chatSessions/sessShared.jsonl" "sessShared" "2020-01-01T00:00:00Z" "m1" "[$REQ_SHARED, $REQ_SHARED2]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessShared.state.json"
+run_aggregate "$REPO_C"
+run_aggregate "$REPO_D"
+BRANCH_C=$(git -C "$REPO_C" branch --show-current)
+BRANCH_D=$(git -C "$REPO_D" branch --show-current)
+FILE_C=$(metrics_file_for "$REPO_C" "$BRANCH_C")
+FILE_D=$(metrics_file_for "$REPO_D" "$BRANCH_D")
+IDS_C=$(all_request_ids "$FILE_C")
+IDS_D=$(all_request_ids "$FILE_D")
+DUP_CD=$(comm -12 <(echo "$IDS_C") <(echo "$IDS_D"))
+if [[ -z "$DUP_CD" ]] && { [[ -n "$IDS_C" ]] || [[ -n "$IDS_D" ]]; }; then
+  pass "sessão compartilhada entre 2 repos foi reivindicada por apenas um (sem duplicação)"
+else
+  fail "isolamento multi-root falhou — IDS_C='$IDS_C' IDS_D='$IDS_D'"
+fi
+
+echo "== Cenário 5: guarda anti-vazio — branch sem dados locais não gera arquivo =="
+git -C "$REPO_A" checkout -q -b feature/sem-dados
+run_aggregate "$REPO_A"
+FILE_NODATA=$(metrics_file_for "$REPO_A" "feature/sem-dados")
+if [[ ! -f "$FILE_NODATA" ]]; then
+  pass "nenhum arquivo criado para branch sem turnos reivindicados"
+else
+  fail "arquivo criado indevidamente: $FILE_NODATA"
+fi
+
+echo "== Cenário 6: idempotência — 3 execuções seguidas produzem o mesmo resultado =="
+git -C "$REPO_A" checkout -q feature/B
+run_aggregate "$REPO_A"
+RUN1=$(jq 'del(.generatedAt, .window.lastEventAt)' "$FILE_B" 2>/dev/null)
+run_aggregate "$REPO_A"
+RUN2=$(jq 'del(.generatedAt, .window.lastEventAt)' "$FILE_B" 2>/dev/null)
+run_aggregate "$REPO_A"
+RUN3=$(jq 'del(.generatedAt, .window.lastEventAt)' "$FILE_B" 2>/dev/null)
+if [[ -n "$RUN1" ]] && [[ "$RUN1" == "$RUN2" ]] && [[ "$RUN2" == "$RUN3" ]]; then
+  pass "3 execuções seguidas produzem o mesmo resultado (ignorando timestamps)"
+else
+  fail "execuções sucessivas divergiram — idempotência quebrada"
+fi
+
+echo "== Cenário 7: resolução de workspace — pasta única, multi-root e rejeição =="
+REPO_E="$FAKE_HOME/repo-e"
+REPO_F="$FAKE_HOME/repo-f"
+make_repo "$REPO_E"
+make_repo "$REPO_F"
+WS_FILE="$FAKE_HOME/fullstack.code-workspace"
+cat > "$WS_FILE" <<EOF
+{
+  "folders": [
+    { "path": "repo-e" },
+    { "path": "repo-f" },
+  ],
+}
+EOF
+register_multiroot_workspace "hashEF" "$WS_FILE"
+source "${SCRIPT_DIR}/lib/common.sh"
+RESOLVED_E=$(cd "$REPO_E" && tel_workspace_storage_dirs)
+RESOLVED_F=$(cd "$REPO_F" && tel_workspace_storage_dirs)
+if [[ "$RESOLVED_E" == "hashEF" ]] && [[ "$RESOLVED_F" == "hashEF" ]]; then
+  pass "resolução via .workspace (multi-root, JSONC com vírgula sobrando) — ambas as pastas casam com hashEF"
+else
+  fail "resolução multi-root falhou — E='$RESOLVED_E' F='$RESOLVED_F'"
+fi
+RESOLVED_A_VS_UNRELATED=$(cd "$REPO_A" && tel_workspace_storage_dirs)
+if [[ "$RESOLVED_A_VS_UNRELATED" != *"hashEF"* ]] && [[ "$RESOLVED_A_VS_UNRELATED" == "hashA" ]]; then
+  pass "repositório não relacionado (repo-a) não casa com hashEF nem hashC/D"
+else
+  fail "falso positivo na resolução de workspace: '$RESOLVED_A_VS_UNRELATED'"
+fi
+
+echo "== Cenário 8: privacidade — nenhum conteúdo de prompt/resposta na saída =="
+SECRET="SEGREDO_DE_NEGOCIO_NAO_PODE_VAZAR_$$"
+git -C "$REPO_A" checkout -q -b feature/privacidade
+REQ_PRIV=$(make_request "rPriv" "$T_PRIV" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessPriv.jsonl" "sessPriv" "2020-01-01T00:00:00Z" "m1" "[$REQ_PRIV]" \
+  "conteudo de resposta contendo $SECRET e tambem [1flow-usage] agent=fiserv-test outcome=approved [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_PRIV=$(metrics_file_for "$REPO_A" "feature/privacidade")
+if [[ -f "$FILE_PRIV" ]] && ! grep -q "$SECRET" "$FILE_PRIV" 2>/dev/null; then
+  pass "conteúdo de resposta (fora da allowlist do marcador) não vazou para o arquivo de métricas"
+else
+  fail "possível vazamento de conteúdo de resposta no arquivo de métricas"
+fi
+
+echo "== Cenário 9: marcador novo — todos os campos opcionais + descarte de marcador inválido =="
+git -C "$REPO_A" checkout -q -b feature/marcador-completo
+REQ_FULL=$(make_request "rFull" "$T_FULL" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessFull.jsonl" "sessFull" "2020-01-01T00:00:00Z" "m1" "[$REQ_FULL]" \
+  "texto solto sem marcador valido [1flow-usage] outcome=approved [/1flow-usage] resto da resposta [1flow-usage] agent=fiserv-test outcome=blocked skills=coverage-enforcement,unit-test-generator handoff=fiserv-release risk=critico blocking=3 files=7 [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_FULL=$(metrics_file_for "$REPO_A" "feature/marcador-completo")
+if [[ -f "$FILE_FULL" ]] && [[ "$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .outcomes.blocked' "$FILE_FULL" 2>/dev/null)" == "1" ]] \
+  && [[ "$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .skillsUsed | sort | join(",")' "$FILE_FULL" 2>/dev/null)" == "coverage-enforcement,unit-test-generator" ]]; then
+  pass "marcador com todos os campos opcionais (skills, handoff, risk, blocking, files) foi extraído corretamente"
+else
+  fail "extração de marcador completo falhou — byAgent=$(jq -c '.byAgent' "$FILE_FULL" 2>/dev/null || echo 'ARQUIVO AUSENTE')"
+fi
+if [[ "$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .outcomes.approved' "$FILE_FULL" 2>/dev/null)" == "0" ]]; then
+  pass "marcador sem 'agent' (campo obrigatório ausente) foi descartado sem poluir a agregação"
+else
+  fail "marcador inválido (sem agent) não deveria ter sido contabilizado"
+fi
+
+echo "== Cenário 10: marcadores sem requestId resolvível — sem fallback por contagem (ADR-0007): turnos caem honestamente em unknown, agentes citados ficam marker-only, method=none =="
+git -C "$REPO_A" checkout -q -b feature/creditos-por-agente
+T_CRED1=$((T_FULL + 1 * HOUR_MS))
+T_CRED2=$((T_FULL + 2 * HOUR_MS))
+REQ_CRED1=$(make_request "rCred1" "$T_CRED1" 100 50 4.5 1000 "m1" "agent")
+REQ_CRED2=$(make_request "rCred2" "$T_CRED2" 200 80 7.25 1500 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessCred.jsonl" "sessCred" "2020-01-01T00:00:00Z" "m1" "[$REQ_CRED1, $REQ_CRED2]" \
+  "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage] resposta do proximo agente [1flow-usage] agent=fiserv-implementation outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_CRED=$(metrics_file_for "$REPO_A" "feature/creditos-por-agente")
+UNKNOWN_CRED=$(jq -r '.byAgent[] | select(.agentName=="unknown") | .copilotCredits' "$FILE_CRED" 2>/dev/null)
+PLAN_ATTR_C10=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .attributionSource' "$FILE_CRED" 2>/dev/null)
+IMPL_ATTR_C10=$(jq -r '.byAgent[] | select(.agentName=="fiserv-implementation") | .attributionSource' "$FILE_CRED" 2>/dev/null)
+METHOD_C10=$(jq -r '.quality.agentAttribution' "$FILE_CRED" 2>/dev/null)
+CRED_TOTAL=$(jq -r '.totals.copilotCredits' "$FILE_CRED" 2>/dev/null)
+if [[ "$UNKNOWN_CRED" == "11.75" ]] && [[ "$PLAN_ATTR_C10" == "marker-only" ]] && [[ "$IMPL_ATTR_C10" == "marker-only" ]] \
+  && [[ "$METHOD_C10" == "none" ]] && [[ "$CRED_TOTAL" == "11.75" ]]; then
+  pass "sem requestId resolvível em nenhum marcador da sessão — os 2 turnos caem em unknown (11.75 créditos), agentes citados ficam marker-only, method=none"
+else
+  fail "esperava fallback removido (ADR-0007) — unknown=$UNKNOWN_CRED plan_attr=$PLAN_ATTR_C10 impl_attr=$IMPL_ATTR_C10 method=$METHOD_C10 total=$CRED_TOTAL"
+fi
+
+echo "== Cenário 11: subagente com join exato por requestId — atribuição ao ÚLTIMO marcador (agente pai), nunca mais unknown (ADR-0006) =="
+git -C "$REPO_A" checkout -q -b feature/subagente-unknown
+T_SUB1=$((T_CRED2 + 1 * HOUR_MS))
+REQ_SUB1=$(make_request "rSub1" "$T_SUB1" 50 20 3 500 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessSub.jsonl" "sessSub" "2020-01-01T00:00:00Z" "m1" "[$REQ_SUB1]"
+# 2 marcadores para o MESMO request (idx 0): o subagente (fiserv-architect)
+# emite o seu primeiro (ordinal 0, cronologicamente antes — invocado como
+# tool call dentro da resposta do pai); o agente pai (fiserv-plan) emite o
+# seu por último (ordinal 1 — "ao final da resposta", ver
+# ai-usage-telemetry.instructions.md). Com requestId resolvido para ambos,
+# a atribuição por span reivindica o turno para quem emitiu por ÚLTIMO.
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessSub.jsonl" 0 "chamando subagente [1flow-usage] agent=fiserv-architect outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessSub.jsonl" 0 "retomando resposta do agente pai [1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_SUB=$(metrics_file_for "$REPO_A" "feature/subagente-unknown")
+UNKNOWN_CRED=$(jq -r '[.byAgent[] | select(.agentName=="unknown")] | length' "$FILE_SUB" 2>/dev/null)
+PLAN_CRED_SUB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .copilotCredits' "$FILE_SUB" 2>/dev/null)
+PLAN_ATTR_SUB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .attributionSource' "$FILE_SUB" 2>/dev/null)
+ARCHITECT_INVOC_SUB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-architect") | .invocations' "$FILE_SUB" 2>/dev/null)
+ARCHITECT_ATTR_SUB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-architect") | .attributionSource' "$FILE_SUB" 2>/dev/null)
+METHOD_SUB=$(jq -r '.quality.agentAttribution' "$FILE_SUB" 2>/dev/null)
+if [[ "$UNKNOWN_CRED" == "0" ]] && [[ "$PLAN_CRED_SUB" == "3" ]] && [[ "$PLAN_ATTR_SUB" == "turns" ]] \
+  && [[ "$ARCHITECT_INVOC_SUB" == "0" ]] && [[ "$ARCHITECT_ATTR_SUB" == "marker-only" ]] && [[ "$METHOD_SUB" == "exact" ]]; then
+  pass "1 turno + 2 marcadores no mesmo requestId — o ÚLTIMO (fiserv-plan, agente pai) reivindica o turno; fiserv-architect fica marker-only; sem unknown"
+else
+  fail "join exato do subagente falhou — unknown=$UNKNOWN_CRED plan_credits=$PLAN_CRED_SUB plan_attr=$PLAN_ATTR_SUB architect_invoc=$ARCHITECT_INVOC_SUB architect_attr=$ARCHITECT_ATTR_SUB method=$METHOD_SUB"
+fi
+
+
+echo "== Cenário 12: idempotência de créditos por agente — 3 execuções sem novo input =="
+run_aggregate "$REPO_A"
+CRED_RUN1=$(jq -c '[.byAgent[] | {agentName, copilotCredits}] | sort' "$FILE_SUB" 2>/dev/null)
+run_aggregate "$REPO_A"
+CRED_RUN2=$(jq -c '[.byAgent[] | {agentName, copilotCredits}] | sort' "$FILE_SUB" 2>/dev/null)
+run_aggregate "$REPO_A"
+CRED_RUN3=$(jq -c '[.byAgent[] | {agentName, copilotCredits}] | sort' "$FILE_SUB" 2>/dev/null)
+if [[ -n "$CRED_RUN1" ]] && [[ "$CRED_RUN1" == "$CRED_RUN2" ]] && [[ "$CRED_RUN2" == "$CRED_RUN3" ]]; then
+  pass "créditos por agente idempotentes em 3 execuções seguidas sem novo input"
+else
+  fail "créditos por agente divergiram entre execuções — run1=$CRED_RUN1 run2=$CRED_RUN2 run3=$CRED_RUN3"
+fi
+
+echo "== Cenário 13: schema incompatível (1.1) é rejeitado sem migração — arquivo permanece byte a byte (ADR-0011) =="
+git -C "$REPO_A" checkout -q -b feature/migracao-schema
+FILE_MIGR=$(metrics_file_for "$REPO_A" "feature/migracao-schema")
+mkdir -p "$(dirname "$FILE_MIGR")"
+jq -n '{
+  schemaVersion: "1.1", generator: "1flow-usage-telemetry", collectorVersion: "usage-telemetry@v2",
+  generatedAt: "2020-01-01T00:00:00Z",
+  identity: {userHash: null, userDomain: null, hostType: "vscode", clientVersions: {}},
+  scope: {repository: "repo-a", remoteHash: null, branch: "feature/migracao-schema", jiraKey: null, featureKey: null, taskContextPath: null, baseCommit: null},
+  window: {firstEventAt: null, lastEventAt: null, activeDays: 0},
+  totals: {sessions: 0, turns: 0, subagentRuns: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, copilotCredits: 0, wallClockMs: 0, ttftMsP50: 0, ttftMsP95: 0, toolCalls: 0, compactions: 0, filesTouched: 0, linesAdded: 0, linesRemoved: 0},
+  byModel: [], byAgent: [],
+  byTool: [{toolName: "read_file", calls: 3, failures: 0, totalMs: 50, p95Ms: 20}],
+  contextProfile: {avgPromptTokenDetailsPct: {system: 0, toolDefinitions: 0, history: 0, attachments: 0, other: 0}},
+  sessions: [],
+  sdlc: {agentsInvoked: [], dodRuns: 0, dodApproved: 0, gateBlocks: [], hookEvents: {sessionStart: 5, userPromptSubmit: 5, preToolUse: 10, postToolUse: 10, preCompact: 0, subagentStart: 0, subagentStop: 0, stop: 5}},
+  quality: {completeness: "full", degradedReasons: [], knownLimitations: ["texto antigo"], sourceFormatVersion: null}
+}' > "$FILE_MIGR"
+FILE_MIGR_BEFORE=$(cat "$FILE_MIGR")
+T_MIGR=$((T_SUB1 + 1 * HOUR_MS))
+REQ_MIGR=$(make_request "rMigr" "$T_MIGR" 10 5 1 200 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessMigr.jsonl" "sessMigr" "2020-01-01T00:00:00Z" "m1" "[$REQ_MIGR]"
+: > "$USAGE_TELEMETRY_HOME/collector.log"
+run_aggregate "$REPO_A"
+FILE_MIGR_AFTER=$(cat "$FILE_MIGR")
+SCHEMA_AFTER=$(jq -r '.schemaVersion' "$FILE_MIGR" 2>/dev/null)
+REJECT_LOGGED=$(grep -c "schemaVersion incompat" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+IDS_MIGR_REJECTED=$(all_request_ids "$FILE_MIGR")
+if [[ "$FILE_MIGR_BEFORE" == "$FILE_MIGR_AFTER" ]] && [[ "$SCHEMA_AFTER" == "1.1" ]] && [[ "$REJECT_LOGGED" -ge 1 ]] && [[ -z "$IDS_MIGR_REJECTED" ]]; then
+  pass "artefato legado (schemaVersion=1.1) é rejeitado sem migração automática: arquivo permanece byte a byte, rejeição registrada em collector.log, turno novo não incorporado"
+else
+  fail "rejeição de schema incompatível falhou — schemaVersion=$SCHEMA_AFTER arquivoInalterado=$([[ "$FILE_MIGR_BEFORE" == "$FILE_MIGR_AFTER" ]] && echo sim || echo nao) logRejeicao=$REJECT_LOGGED ids='$IDS_MIGR_REJECTED'"
+fi
+
+echo "== Cenário 14: guarda anti-vazio de 10-usage-telemetry.sh alinhada com aggregate.sh (schema 2.0) =="
+REPO_G="$FAKE_HOME/repo-hookcheck"
+make_repo "$REPO_G"
+mkdir -p "$REPO_G/.github/hooks"
+cp -R "${SCRIPT_DIR}" "$REPO_G/.github/hooks/usage-telemetry"
+mkdir -p "$REPO_G/.github/hooks/pre-commit.d"
+cp "${SCRIPT_DIR}/../pre-commit.d/10-usage-telemetry.sh" "$REPO_G/.github/hooks/pre-commit.d/10-usage-telemetry.sh"
+register_folder_workspace "hashG" "$REPO_G"
+git -C "$REPO_G" checkout -q -b feature/guarda-vazia
+( cd "$REPO_G" && bash .github/hooks/pre-commit.d/10-usage-telemetry.sh )
+STAGED_EMPTY=$(git -C "$REPO_G" diff --cached --name-only)
+if [[ -z "$STAGED_EMPTY" ]]; then
+  pass "guarda anti-vazio: branch sem turnos não estagia nenhum arquivo de métricas"
+else
+  fail "guarda anti-vazio estagiou arquivo indevidamente: $STAGED_EMPTY"
+fi
+T_HOOK=$((T_MIGR + 1 * HOUR_MS))
+REQ_HOOK=$(make_request "rHook" "$T_HOOK" 40 10 2 300 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashG/chatSessions/sessHook.jsonl" "sessHook" "2020-01-01T00:00:00Z" "m1" "[$REQ_HOOK]"
+( cd "$REPO_G" && bash .github/hooks/pre-commit.d/10-usage-telemetry.sh )
+STAGED_NONEMPTY=$(git -C "$REPO_G" diff --cached --name-only)
+if [[ "$STAGED_NONEMPTY" == *".1flow/metrics/feature-guarda-vazia.json"* ]]; then
+  pass "guarda anti-vazio: branch com turnos reivindicados estagia o arquivo de métricas sem erro jq"
+else
+  fail "arquivo com dados reais não foi estagiado — staged='$STAGED_NONEMPTY'"
+fi
+
+echo "== Cenário 15: scope.featureKey — fail-open sem docs/contexts/task =="
+git -C "$REPO_A" checkout -q -b feature/sem-contexto-LBCO-999
+T_FK=$((T_HOOK + 1 * HOUR_MS))
+REQ_FK=$(make_request "rFeatureKey" "$T_FK" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessFk.jsonl" "sessFk" "2020-01-01T00:00:00Z" "m1" "[$REQ_FK]"
+run_aggregate "$REPO_A"
+FILE_FK=$(metrics_file_for "$REPO_A" "feature/sem-contexto-LBCO-999")
+FEATURE_KEY_OUT=$(jq -r '.scope.featureKey' "$FILE_FK" 2>/dev/null)
+FEATURE_KEY_SOURCE_OUT=$(jq -r '.scope.featureKeySource' "$FILE_FK" 2>/dev/null)
+if [[ -f "$FILE_FK" ]] && [[ "$FEATURE_KEY_OUT" == "null" ]] && [[ "$FEATURE_KEY_SOURCE_OUT" == "no-contexts-dir" ]]; then
+  pass "scope.featureKey permanece null (fail-open) quando não há docs/contexts/task — agregação não quebra; scope.featureKeySource='no-contexts-dir' torna o motivo auditável (schema 3.1)"
+else
+  fail "featureKey deveria ser null sem contexto de task — obtido: $FEATURE_KEY_OUT featureKeySource=$FEATURE_KEY_SOURCE_OUT (arquivo presente: $([[ -f "$FILE_FK" ]] && echo sim || echo nao))"
+fi
+
+echo "== Cenário 16: opt-out permanente (~/.1flow/telemetry/disabled) impede a coleta =="
+git -C "$REPO_A" checkout -q -b feature/optout-disabled
+T_OPTOUT1=$((T_FK + 1 * HOUR_MS))
+REQ_OPTOUT1=$(make_request "rOptout1" "$T_OPTOUT1" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessOptout.jsonl" "sessOptout" "2020-01-01T00:00:00Z" "m1" "[$REQ_OPTOUT1]"
+touch "$USAGE_TELEMETRY_HOME/disabled"
+run_aggregate "$REPO_A"
+FILE_OPTOUT=$(metrics_file_for "$REPO_A" "feature/optout-disabled")
+if [[ ! -f "$FILE_OPTOUT" ]]; then
+  pass "arquivo 'disabled' presente — nenhuma agregação ocorreu (opt-out permanente respeitado)"
+else
+  fail "opt-out permanente ('disabled') não impediu a agregação: $FILE_OPTOUT foi criado"
+fi
+rm -f "$USAGE_TELEMETRY_HOME/disabled"
+run_aggregate "$REPO_A"
+if [[ -f "$FILE_OPTOUT" ]]; then
+  pass "sem 'disabled' e sem SKIP_USAGE_TELEMETRY — coleta habilitada por padrão (ADR-0005), arquivo criado"
+else
+  fail "coleta deveria estar habilitada por padrão após remover 'disabled' — arquivo não foi criado"
+fi
+
+echo "== Cenário 17: opt-out pontual (SKIP_USAGE_TELEMETRY=true) impede a coleta, exit 0 =="
+git -C "$REPO_A" checkout -q -b feature/optout-skip-env
+T_OPTOUT2=$((T_OPTOUT1 + 1 * HOUR_MS))
+REQ_OPTOUT2=$(make_request "rOptout2" "$T_OPTOUT2" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessOptoutEnv.jsonl" "sessOptoutEnv" "2020-01-01T00:00:00Z" "m1" "[$REQ_OPTOUT2]"
+( cd "$REPO_A" && SKIP_USAGE_TELEMETRY=true bash "${SCRIPT_DIR}/aggregate.sh" )
+SKIP_ENV_EXIT=$?
+FILE_SKIP_ENV=$(metrics_file_for "$REPO_A" "feature/optout-skip-env")
+if [[ "$SKIP_ENV_EXIT" -eq 0 ]] && [[ ! -f "$FILE_SKIP_ENV" ]]; then
+  pass "SKIP_USAGE_TELEMETRY=true impede a agregação e retorna exit 0 (nunca bloqueia o commit)"
+else
+  fail "SKIP_USAGE_TELEMETRY=true deveria impedir a agregação com exit 0 — exit=$SKIP_ENV_EXIT arquivo_criado=$([[ -f "$FILE_SKIP_ENV" ]] && echo sim || echo nao)"
+fi
+
+echo "== Cenário 18: hardening ALTO-01 — payload malicioso em totals.totalTokens não executa comando =="
+git -C "$REPO_A" checkout -q -b feature/alto01-hardening
+PWNED_MARKER="$FAKE_HOME/pwned-marker-$$"
+rm -f "$PWNED_MARKER"
+FILE_ALTO01=$(metrics_file_for "$REPO_A" "feature/alto01-hardening")
+mkdir -p "$(dirname "$FILE_ALTO01")"
+jq -n --arg payload "1 -o -x \$(touch ${PWNED_MARKER})" '{
+  schemaVersion: "2.0", generator: "1flow-usage-telemetry", collectorVersion: "usage-telemetry@v3",
+  generatedAt: "2020-01-01T00:00:00Z",
+  identity: {userHash: null, userDomain: null, hostType: "vscode"},
+  scope: {repository: "repo-a", branch: "feature/alto01-hardening", jiraKey: null, featureKey: null, baseCommit: null},
+  window: {firstEventAt: null, lastEventAt: null, activeDays: 0},
+  totals: {sessions: 1, turns: 1, promptTokens: 1, completionTokens: 1, totalTokens: $payload, copilotCredits: 0, wallClockMs: 0, ttftMsP50: 0, ttftMsP95: 0, filesTouched: 0, linesAdded: 0, linesRemoved: 0},
+  byModel: [], byAgent: [{agentName: "unknown", invocations: 1, promptTokens: 1, completionTokens: 1, durationMs: 0, copilotCredits: 0, outcomes: {approved:0,blocked:0,error:0}, skillsUsed: []}],
+  contextProfile: {avgPromptTokenDetailsPct: {system:0,toolDefinitions:0,history:0,attachments:0,other:0}},
+  sessions: [{sessionId: "fake", startedAt: "2020-01-01T00:00:00Z", hostType: "vscode", turns: [{requestId:"fake1", startedAt:"2020-01-01T00:00:00Z", tokens:{prompt:1,completion:1}}]}],
+  sdlc: {agentsInvoked: [], dodRuns: 0, dodApproved: 0, gateBlocks: []},
+  quality: {completeness: "full", degradedReasons: [], knownLimitations: [], sourceFormatVersion: null}
+}' > "$FILE_ALTO01"
+T_ALTO01=$((T_OPTOUT2 + 1 * HOUR_MS))
+REQ_ALTO01=$(make_request "rAlto01" "$T_ALTO01" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessAlto01.jsonl" "sessAlto01" "2020-01-01T00:00:00Z" "m1" "[$REQ_ALTO01]"
+run_aggregate "$REPO_A"
+if [[ ! -f "$PWNED_MARKER" ]]; then
+  pass "payload malicioso em totals.totalTokens (JSON versionado) não executou comando arbitrário"
+else
+  fail "VULNERABILIDADE: payload malicioso executou comando via avaliação aritmética do bash — $PWNED_MARKER foi criado"
+fi
+
+echo "== Cenário 19: tel_branch_slug neutraliza path traversal =="
+SLUG_TRAVERSAL=$(tel_branch_slug "../../../etc/passwd")
+if [[ "$SLUG_TRAVERSAL" != *"/"* ]] && [[ "$SLUG_TRAVERSAL" != *".."* ]]; then
+  pass "tel_branch_slug neutraliza '/' e '..' — saída segura para nome de arquivo: '$SLUG_TRAVERSAL'"
+else
+  fail "tel_branch_slug não neutralizou path traversal — saída: '$SLUG_TRAVERSAL'"
+fi
+
+echo "== Cenário 20: collectorVersion vem de fonte única (VERSION) e é idempotente entre execuções =="
+git -C "$REPO_A" checkout -q -b feature/collector-version-fonte-unica
+T_CV=$((T_ALTO01 + 1 * HOUR_MS))
+REQ_CV=$(make_request "rCv" "$T_CV" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessCv.jsonl" "sessCv" "2020-01-01T00:00:00Z" "m1" "[$REQ_CV]"
+run_aggregate "$REPO_A"
+FILE_CV=$(metrics_file_for "$REPO_A" "feature/collector-version-fonte-unica")
+VERSION_FILE_CONTENT=$(tr -d '[:space:]' < "${SCRIPT_DIR}/VERSION" 2>/dev/null || echo "")
+CV_RUN1=$(jq -r '.collectorVersion' "$FILE_CV" 2>/dev/null)
+run_aggregate "$REPO_A"
+CV_RUN2=$(jq -r '.collectorVersion' "$FILE_CV" 2>/dev/null)
+if [[ -n "$VERSION_FILE_CONTENT" ]] && [[ "$CV_RUN1" == "$VERSION_FILE_CONTENT" ]] && [[ "$CV_RUN1" == "$CV_RUN2" ]]; then
+  pass "collectorVersion ('$CV_RUN1') vem do arquivo VERSION e é idêntico entre execuções seguidas"
+else
+  fail "collectorVersion inconsistente — VERSION='$VERSION_FILE_CONTENT' run1='$CV_RUN1' run2='$CV_RUN2'"
+fi
+
+echo "== Cenário 21: portabilidade — repo contendo APENAS o diretório usage-telemetry + wiring mínimo =="
+REPO_PORT="$FAKE_HOME/repo-portabilidade"
+mkdir -p "$REPO_PORT"
+git init -q "$REPO_PORT"
+git -C "$REPO_PORT" config user.email "test@example.com"
+git -C "$REPO_PORT" config user.name "Test"
+echo "init" > "$REPO_PORT/README.md"
+git -C "$REPO_PORT" add README.md
+git -C "$REPO_PORT" commit -q -m "init"
+mkdir -p "$REPO_PORT/.github/hooks/pre-commit.d"
+cp -R "${SCRIPT_DIR}" "$REPO_PORT/.github/hooks/usage-telemetry"
+cp "${SCRIPT_DIR}/../pre-commit-dispatcher.sh" "$REPO_PORT/.github/hooks/pre-commit-dispatcher.sh"
+cp "${SCRIPT_DIR}/../pre-commit.d/10-usage-telemetry.sh" "$REPO_PORT/.github/hooks/pre-commit.d/10-usage-telemetry.sh"
+chmod +x "$REPO_PORT/.github/hooks/pre-commit-dispatcher.sh" "$REPO_PORT/.github/hooks/pre-commit.d/10-usage-telemetry.sh" "$REPO_PORT/.github/hooks/usage-telemetry"/*.sh
+register_folder_workspace "hashPort" "$REPO_PORT"
+( cd "$REPO_PORT" && bash .github/hooks/usage-telemetry/install.sh >/dev/null )
+git -C "$REPO_PORT" checkout -q -b feature/portabilidade
+T_PORT=$((T_CV + 1 * HOUR_MS))
+REQ_PORT=$(make_request "rPort" "$T_PORT" 10 5 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPort/chatSessions/sessPort.jsonl" "sessPort" "2020-01-01T00:00:00Z" "m1" "[$REQ_PORT]"
+echo "trigger" > "$REPO_PORT/trigger.txt"
+git -C "$REPO_PORT" add trigger.txt
+( cd "$REPO_PORT" && git commit -q -m "trigger commit" )
+FILE_PORT="$REPO_PORT/.1flow/metrics/feature-portabilidade.json"
+COMMITTED_METRICS=$(git -C "$REPO_PORT" show --stat HEAD 2>/dev/null | grep -c '\.1flow/metrics/feature-portabilidade\.json' || echo 0)
+if [[ -f "$FILE_PORT" ]] && [[ "$COMMITTED_METRICS" -ge 1 ]]; then
+  pass "repositório sem docs/, package.json ou .gitignore — install.sh + commit real materializou e commitou .1flow/metrics/feature-portabilidade.json"
+else
+  fail "portabilidade falhou — arquivo presente: $([[ -f "$FILE_PORT" ]] && echo sim || echo nao), commitado: $COMMITTED_METRICS"
+fi
+
+echo "== Cenário 22: continuação de resposta (3 turnos + 2 marcadores) — regressão do bug real (LBCO-1033, ADR-0006) =="
+git -C "$REPO_A" checkout -q -b feature/continuacao-join-exato
+T_CONT1=$((T_PORT + 1 * HOUR_MS))
+T_CONT2=$((T_PORT + 2 * HOUR_MS))
+T_CONT3=$((T_PORT + 3 * HOUR_MS))
+REQ_CONT1=$(make_request "rCont1" "$T_CONT1" 100 10 1 500 "m1" "agent")
+REQ_CONT2=$(make_request "rCont2" "$T_CONT2" 200 20 2 600 "m1" "agent")
+REQ_CONT3=$(make_request "rCont3" "$T_CONT3" 300 30 3 700 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessCont.jsonl" "sessCont" "2020-01-01T00:00:00Z" "m1" "[$REQ_CONT1, $REQ_CONT2, $REQ_CONT3]"
+# 1 mensagem do usuário -> 1 unico marcador (fiserv-plan) no 1o request; a
+# resposta de implementação consome 2 requests por continuação automática
+# (resposta longa) e emite 1 unico marcador no ULTIMO request — exatamente
+# o cenário real que produzia agentName=null em todos os turnos antes do
+# ADR-0006 (3 turnos, 2 marcadores, contagem nunca batia).
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessCont.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessCont.jsonl" 2 "[1flow-usage] agent=fiserv-implementation outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_CONT=$(metrics_file_for "$REPO_A" "feature/continuacao-join-exato")
+PLAN_INVOC_CONT=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_CONT" 2>/dev/null)
+IMPL_INVOC_CONT=$(jq -r '.byAgent[] | select(.agentName=="fiserv-implementation") | .invocations' "$FILE_CONT" 2>/dev/null)
+UNKNOWN_COUNT_CONT=$(jq -r '[.byAgent[] | select(.agentName=="unknown")] | length' "$FILE_CONT" 2>/dev/null)
+METHOD_CONT=$(jq -r '.quality.agentAttribution' "$FILE_CONT" 2>/dev/null)
+TOTALS_TOKENS_CONT=$(jq -r '.totals.totalTokens' "$FILE_CONT" 2>/dev/null)
+SUM_BYAGENT_TOKENS_CONT=$(jq -r '[.byAgent[] | (.promptTokens + .completionTokens)] | add' "$FILE_CONT" 2>/dev/null)
+if [[ "$PLAN_INVOC_CONT" == "1" ]] && [[ "$IMPL_INVOC_CONT" == "2" ]] && [[ "$UNKNOWN_COUNT_CONT" == "0" ]] \
+  && [[ "$METHOD_CONT" == "exact" ]] && [[ "$TOTALS_TOKENS_CONT" == "$SUM_BYAGENT_TOKENS_CONT" ]]; then
+  pass "continuação (3 turnos/2 marcadores) — fiserv-plan=1 turno, fiserv-implementation=2 turnos, sem unknown, método=exact"
+else
+  fail "join exato de continuação falhou — plan_invoc=$PLAN_INVOC_CONT impl_invoc=$IMPL_INVOC_CONT unknown_count=$UNKNOWN_COUNT_CONT method=$METHOD_CONT totals=$TOTALS_TOKENS_CONT somaByAgent=$SUM_BYAGENT_TOKENS_CONT"
+fi
+
+echo "== Cenário 23: idempotência do join exato — 3 execuções seguidas não alteram byAgent (Cenário 22) =="
+run_aggregate "$REPO_A"
+JOIN_RUN1=$(jq -c '[.byAgent[] | {agentName, invocations, copilotCredits, attributionSource}] | sort' "$FILE_CONT" 2>/dev/null)
+run_aggregate "$REPO_A"
+JOIN_RUN2=$(jq -c '[.byAgent[] | {agentName, invocations, copilotCredits, attributionSource}] | sort' "$FILE_CONT" 2>/dev/null)
+run_aggregate "$REPO_A"
+JOIN_RUN3=$(jq -c '[.byAgent[] | {agentName, invocations, copilotCredits, attributionSource}] | sort' "$FILE_CONT" 2>/dev/null)
+if [[ -n "$JOIN_RUN1" ]] && [[ "$JOIN_RUN1" == "$JOIN_RUN2" ]] && [[ "$JOIN_RUN2" == "$JOIN_RUN3" ]]; then
+  pass "join exato idempotente em 3 execuções seguidas sem novo input"
+else
+  fail "join exato divergiu entre execuções — run1=$JOIN_RUN1 run2=$JOIN_RUN2 run3=$JOIN_RUN3"
+fi
+
+echo "== Cenário 24: turno órfão — marcador cobre apenas o 1º de 2 turnos, o 2º cai em unknown sem degradar o método =="
+git -C "$REPO_A" checkout -q -b feature/turno-orfao
+T_ORPH1=$((T_CONT3 + 1 * HOUR_MS))
+T_ORPH2=$((T_CONT3 + 2 * HOUR_MS))
+REQ_ORPH1=$(make_request "rOrph1" "$T_ORPH1" 40 5 1 200 "m1" "agent")
+REQ_ORPH2=$(make_request "rOrph2" "$T_ORPH2" 60 8 2 300 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessOrph.jsonl" "sessOrph" "2020-01-01T00:00:00Z" "m1" "[$REQ_ORPH1, $REQ_ORPH2]"
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessOrph.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_ORPH=$(metrics_file_for "$REPO_A" "feature/turno-orfao")
+PLAN_INVOC_ORPH=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_ORPH" 2>/dev/null)
+UNKNOWN_INVOC_ORPH=$(jq -r '.byAgent[] | select(.agentName=="unknown") | .invocations' "$FILE_ORPH" 2>/dev/null)
+METHOD_ORPH=$(jq -r '.quality.agentAttribution' "$FILE_ORPH" 2>/dev/null)
+if [[ "$PLAN_INVOC_ORPH" == "1" ]] && [[ "$UNKNOWN_INVOC_ORPH" == "1" ]] && [[ "$METHOD_ORPH" == "exact" ]]; then
+  pass "turno após o último marcador cai honestamente em unknown; turno coberto pelo marcador é atribuído com exatidão (method=exact)"
+else
+  fail "turno órfão incorreto — plan_invoc=$PLAN_INVOC_ORPH unknown_invoc=$UNKNOWN_INVOC_ORPH method=$METHOD_ORPH"
+fi
+
+echo "== Cenário 25: marcador irresolúvel no MEIO da sessão — intervalo ambíguo cai em unknown, restante mantém atribuição exata (quality.agentAttribution=partial, ADR-0007) =="
+git -C "$REPO_A" checkout -q -b feature/marcador-ambiguo-meio
+T_AMB1=$((T_ORPH2 + 1 * HOUR_MS))
+T_AMB2=$((T_ORPH2 + 2 * HOUR_MS))
+T_AMB3=$((T_ORPH2 + 3 * HOUR_MS))
+REQ_AMB1=$(make_request "rAmb1" "$T_AMB1" 10 5 1 100 "m1" "agent")
+REQ_AMB2=$(make_request "rAmb2" "$T_AMB2" 20 6 2 150 "m1" "agent")
+REQ_AMB3=$(make_request "rAmb3" "$T_AMB3" 30 7 3 200 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessAmb.jsonl" "sessAmb" "2020-01-01T00:00:00Z" "m1" "[$REQ_AMB1, $REQ_AMB2, $REQ_AMB3]"
+# Marcador 1: resolve ao turno 0 (fiserv-plan). Marcador 2: índice fora do
+# alcance dos requests conhecidos (99) — simula um requestId que não
+# corresponde a NENHUM turno desta sessão/branch, portanto irresolúvel.
+# Marcador 3: resolve ao turno 2 (fiserv-test). O turno do meio (índice 1)
+# nunca é citado por nenhum marcador resolvível — deve cair em unknown, mas
+# SEM degradar os turnos 0 e 2, que mantêm atribuição exata.
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessAmb.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessAmb.jsonl" 99 "[1flow-usage] agent=fiserv-architect outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessAmb.jsonl" 2 "[1flow-usage] agent=fiserv-test outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"
+FILE_AMB=$(metrics_file_for "$REPO_A" "feature/marcador-ambiguo-meio")
+PLAN_INVOC_AMB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_AMB" 2>/dev/null)
+TEST_INVOC_AMB=$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .invocations' "$FILE_AMB" 2>/dev/null)
+UNKNOWN_INVOC_AMB=$(jq -r '.byAgent[] | select(.agentName=="unknown") | .invocations' "$FILE_AMB" 2>/dev/null)
+METHOD_AMB=$(jq -r '.quality.agentAttribution' "$FILE_AMB" 2>/dev/null)
+if [[ "$PLAN_INVOC_AMB" == "1" ]] && [[ "$TEST_INVOC_AMB" == "1" ]] && [[ "$UNKNOWN_INVOC_AMB" == "1" ]] && [[ "$METHOD_AMB" == "partial" ]]; then
+  pass "marcador irresolúvel no meio: apenas o turno ambíguo (índice 1) fica unknown; turnos 0 e 2 mantêm atribuição exata; method=partial"
+else
+  fail "atribuição ciente de ambiguidade falhou — plan_invoc=$PLAN_INVOC_AMB test_invoc=$TEST_INVOC_AMB unknown_invoc=$UNKNOWN_INVOC_AMB method=$METHOD_AMB"
+fi
+
+echo "== Cenário 26: blocos incrementais brutos (ADR-0010/0011) — cada execução com turno novo gera exatamente um bloco adicional, sem commitSha/commitState/stampedAt (a vinculação a um commit real é responsabilidade exclusiva do backend) =="
+git -C "$REPO_A" checkout -q -b feature/blocos-incrementais
+FILE_STAMP=$(metrics_file_for "$REPO_A" "feature/blocos-incrementais")
+T_ST1=$((T_AMB3 + 1 * HOUR_MS))
+T_ST2=$((T_AMB3 + 2 * HOUR_MS))
+T_ST3=$((T_AMB3 + 3 * HOUR_MS))
+T_ST4=$((T_AMB3 + 4 * HOUR_MS))
+
+REQ_ST1=$(make_request "rStamp1" "$T_ST1" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessStamp.jsonl" "sessStamp" "2020-01-01T00:00:00Z" "m1" "[$REQ_ST1]"
+run_aggregate "$REPO_A"   # turno 1 -> bloco sequence 1
+BLOCKS_SEQ1=$(jq -r '.blocks | length' "$FILE_STAMP" 2>/dev/null)
+# Guarda de idempotencia: reexecutar sem nenhum turno novo nao cria bloco extra.
+run_aggregate "$REPO_A"
+BLOCKS_SEQ1_REPEAT=$(jq -r '.blocks | length' "$FILE_STAMP" 2>/dev/null)
+
+REQ_ST2=$(make_request "rStamp2" "$T_ST2" 20 2 2 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessStamp.jsonl" "sessStamp" "2020-01-01T00:00:00Z" "m1" "[$REQ_ST1, $REQ_ST2]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessStamp.state.json"
+run_aggregate "$REPO_A"   # turno 2 -> bloco sequence 2 (bloco 1 permanece congelado, intocado)
+run_aggregate "$REPO_A"   # idempotencia: sem turno novo, nao duplica
+
+REQ_ST3=$(make_request "rStamp3" "$T_ST3" 30 3 3 200 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessStamp.jsonl" "sessStamp" "2020-01-01T00:00:00Z" "m1" "[$REQ_ST1, $REQ_ST2, $REQ_ST3]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessStamp.state.json"
+run_aggregate "$REPO_A"   # turno 3 -> bloco sequence 3
+
+REQ_ST4=$(make_request "rStamp4" "$T_ST4" 40 4 4 250 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessStamp.jsonl" "sessStamp" "2020-01-01T00:00:00Z" "m1" "[$REQ_ST1, $REQ_ST2, $REQ_ST3, $REQ_ST4]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessStamp.state.json"
+run_aggregate "$REPO_A"   # turno 4 -> bloco sequence 4
+
+BLOCKS_COUNT=$(jq '.blocks | length' "$FILE_STAMP" 2>/dev/null)
+HAS_COMMIT_FIELDS=$(jq -r '[.blocks[] | select(has("commitSha") or has("commitState") or has("committedAt") or has("pushedAt") or has("stampedAt") or has("eventAt") or has("eventSource"))] | length' "$FILE_STAMP" 2>/dev/null)
+SEQUENCES=$(jq -r '[.blocks[].sequence] | @csv' "$FILE_STAMP" 2>/dev/null)
+BLOCK_IDS_UNIQUE=$(jq -r '[.blocks[].blockId] | (unique | length) == length' "$FILE_STAMP" 2>/dev/null)
+IDS_STAMP=$(all_request_ids "$FILE_STAMP")
+DUP_STAMP=$(printf '%s\n' "$IDS_STAMP" | sort | uniq -d)
+TOTALS_TOKENS_STAMP=$(jq -r '.totals.totalTokens' "$FILE_STAMP" 2>/dev/null)
+SUM_BLOCKS_STAMP=$(jq -r '[.blocks[].totals.totalTokens] | add // 0' "$FILE_STAMP" 2>/dev/null)
+
+if [[ "$BLOCKS_SEQ1" == "1" ]] && [[ "$BLOCKS_SEQ1_REPEAT" == "1" ]] && [[ "$BLOCKS_COUNT" == "4" ]] \
+  && [[ "$HAS_COMMIT_FIELDS" == "0" ]] && [[ "$SEQUENCES" == "1,2,3,4" ]] \
+  && [[ "$BLOCK_IDS_UNIQUE" == "true" ]] && [[ -z "$DUP_STAMP" ]] \
+  && [[ "$TOTALS_TOKENS_STAMP" == "$SUM_BLOCKS_STAMP" ]]; then
+  pass "4 execuções com turno novo produziram 4 blocos (sequence 1..4, blockId único), nenhum campo de vínculo de commit no artefato bruto (commitSha/commitState/committedAt/pushedAt/stampedAt/eventAt/eventSource); reexecução sem turno novo não duplica bloco; totals = soma(blocks[])"
+else
+  fail "modelo de blocos incorreto — seq1=$BLOCKS_SEQ1 seq1Repeat=$BLOCKS_SEQ1_REPEAT blocos=$BLOCKS_COUNT camposCommit=$HAS_COMMIT_FIELDS seq='$SEQUENCES' idsUnicos=$BLOCK_IDS_UNIQUE dup='$DUP_STAMP' totals=$TOTALS_TOKENS_STAMP soma=$SUM_BLOCKS_STAMP"
+fi
+
+echo "== Cenário 26b: git stats por bloco — filesTouched/linesAdded vêm do 'git diff --cached' NO MOMENTO da execução do pre-commit, sem depender de nenhum carimbo posterior =="
+REPO_GS="$FAKE_HOME/repo-gitstats"
+make_repo "$REPO_GS"
+register_folder_workspace "hashGS" "$REPO_GS"
+git -C "$REPO_GS" checkout -q -b feature/git-stats-bloco
+FILE_GS=$(metrics_file_for "$REPO_GS" "feature/git-stats-bloco")
+T_GS1=$((T_ST4 + 1 * HOUR_MS))
+REQ_GS1=$(make_request "rGitStats1" "$T_GS1" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashGS/chatSessions/sessGitStats.jsonl" "sessGitStats" "2020-01-01T00:00:00Z" "m1" "[$REQ_GS1]"
+printf 'linha real 1\nlinha real 2\n' > "$REPO_GS/arquivo-real.txt"
+git -C "$REPO_GS" add arquivo-real.txt
+run_aggregate "$REPO_GS"   # pre-commit roda com uma mudança real já staged (git diff --cached)
+BLOCK1_FILES=$(jq -r '[.blocks[] | select(.sequence == 1) | .totals.filesTouched] | first // 0' "$FILE_GS" 2>/dev/null)
+BLOCK1_ADDED=$(jq -r '[.blocks[] | select(.sequence == 1) | .totals.linesAdded] | first // 0' "$FILE_GS" 2>/dev/null)
+BLOCK1_HAS_LEGACY_FIELD=$(jq -r '[.blocks[] | select(.sequence == 1) | (has("stampedAt") or has("commitSha"))] | first' "$FILE_GS" 2>/dev/null)
+if [[ "$BLOCK1_FILES" -gt 0 ]] && [[ "$BLOCK1_ADDED" -gt 0 ]] && [[ "$BLOCK1_HAS_LEGACY_FIELD" == "false" ]]; then
+  pass "bloco carrega estatísticas de git próprias (arquivos=$BLOCK1_FILES linhas+=$BLOCK1_ADDED) capturadas na própria execução do pre-commit, sem stampedAt/commitSha"
+else
+  fail "estatísticas por bloco ausentes ou campo legado presente — arquivos=$BLOCK1_FILES linhas+=$BLOCK1_ADDED campoLegadoPresente=$BLOCK1_HAS_LEGACY_FIELD"
+fi
+
+echo "== Cenário 26c: nomes de agente canônicos e ausência de chaves legadas no artefato (schema 1.0, ADR-0010/0011) =="
+HAS_LEGACY_KEYS=$(jq -r '(has("commits")) or (has("pending")) or (has("sessions")) or (.quality | has("knownLimitations")) or (.quality | has("sourceFormatVersion")) or (any(.byAgent[]?; has("agentSource")))' "$FILE_STAMP" 2>/dev/null)
+HAS_LIMIT_CODES=$(jq -r '(.quality.limitationCodes | length) > 0' "$FILE_STAMP" 2>/dev/null)
+BAD_AGENT_ALIAS=$(jq -r '[.byAgent[]? | select(.agentName == "fiserv-test" or .agentName == "copilot" or .agentName == "github-copilot" or .agentName == "fiserv-explore")] | length' "$FILE_STAMP" 2>/dev/null)
+BAD_AGENT_KIND=$(jq -r '[.byAgent[]? | select(.agentKind == "fiserv" and (.agentName | startswith("fiserv-") | not))] | length' "$FILE_STAMP" 2>/dev/null)
+if [[ "$HAS_LEGACY_KEYS" == "false" ]] && [[ "$HAS_LIMIT_CODES" == "true" ]] && [[ "$BAD_AGENT_ALIAS" == "0" ]] && [[ "$BAD_AGENT_KIND" == "0" ]]; then
+  pass "artefato schema 1.0 sem chaves legadas, com limitationCodes, sem aliases de agente e sem agentKind='fiserv' fora do prefixo fiserv-"
+else
+  fail "limpeza do schema 1.0 incompleta — chavesLegadas=$HAS_LEGACY_KEYS limitationCodes=$HAS_LIMIT_CODES aliases=$BAD_AGENT_ALIAS kindErrado=$BAD_AGENT_KIND"
+fi
+
+echo "== Cenário 27: janela merge-base — turno órfão posterior ao nascimento da branch é reivindicado no bootstrap; anterior, não =="
+REPO_MB="$FAKE_HOME/repo-mergebase"
+make_repo "$REPO_MB"
+register_folder_workspace "hashMB" "$REPO_MB"
+git -C "$REPO_MB" checkout -q -b feature/janela-merge-base
+BRANCH_BIRTH_EPOCH_S=$(git -C "$REPO_MB" log -1 --format=%ct HEAD)
+T_MB_BEFORE_MS=$(( (BRANCH_BIRTH_EPOCH_S - 3600) * 1000 ))
+T_MB_AFTER_MS=$(( (BRANCH_BIRTH_EPOCH_S + 3600) * 1000 ))
+REQ_MB_BEFORE=$(make_request "rMbBefore" "$T_MB_BEFORE_MS" 10 1 1 100 "m1" "agent")
+REQ_MB_AFTER=$(make_request "rMbAfter" "$T_MB_AFTER_MS" 20 2 2 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMB/chatSessions/sessMb.jsonl" "sessMb" "2020-01-01T00:00:00Z" "m1" "[$REQ_MB_BEFORE, $REQ_MB_AFTER]"
+run_aggregate "$REPO_MB"
+FILE_MB=$(metrics_file_for "$REPO_MB" "feature/janela-merge-base")
+IDS_MB=$(all_request_ids "$FILE_MB")
+if printf '%s\n' "$IDS_MB" | grep -qx "rMbAfter" && ! printf '%s\n' "$IDS_MB" | grep -qx "rMbBefore"; then
+  pass "bootstrap com janela merge-base: turno após o nascimento da branch é reivindicado; turno anterior permanece órfão"
+else
+  fail "janela merge-base incorreta — ids reivindicados: '$IDS_MB'"
+fi
+
+echo "== Cenário 28: marcador que chega tarde ao transcript é reivindicado na rodada seguinte (vetor #2 do ledger, ADR-0007) =="
+git -C "$REPO_A" checkout -q -b feature/marcador-tardio
+T_LATE=$((T_ST4 + 1 * HOUR_MS))
+REQ_LATE=$(make_request "rLate" "$T_LATE" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessLate.jsonl" "sessLate" "2020-01-01T00:00:00Z" "m1" "[$REQ_LATE]"
+run_aggregate "$REPO_A"  # 1ª rodada: turno reivindicado, SEM marcador ainda (agente não terminou a resposta)
+FILE_LATE=$(metrics_file_for "$REPO_A" "feature/marcador-tardio")
+METHOD_LATE_BEFORE=$(jq -r '.quality.agentAttribution' "$FILE_LATE" 2>/dev/null)
+# O marcador só é gravado no transcript AGORA — depois que o watermark já avançou além deste turno.
+append_marker_line "$STORAGE_BASE/hashA/chatSessions/sessLate.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_A"  # 2ª rodada: mesmo turno, marcador agora presente — deve ser reivindicado
+PLAN_INVOC_LATE=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_LATE" 2>/dev/null)
+METHOD_LATE_AFTER=$(jq -r '.quality.agentAttribution' "$FILE_LATE" 2>/dev/null)
+if [[ "$METHOD_LATE_BEFORE" == "none" ]] && [[ "$PLAN_INVOC_LATE" == "1" ]] && [[ "$METHOD_LATE_AFTER" == "exact" ]]; then
+  pass "marcador gravado no transcript DEPOIS do turno já reivindicado é corretamente elegível na rodada seguinte (method none -> exact)"
+else
+  fail "marcador tardio não foi reivindicado — method_antes=$METHOD_LATE_BEFORE plan_invoc=$PLAN_INVOC_LATE method_depois=$METHOD_LATE_AFTER"
+fi
+
+echo "== Cenário 29: artefato legado com sessions[] no topo (schema 2.0) é rejeitado sem migração — mesma proteção do Cenário 13, aplicada a um formato diferente (sessions[]/byAgent/totals no topo em vez de commits[]/pending) =="
+git -C "$REPO_A" checkout -q -b feature/migracao-3-0
+FILE_MIGR3=$(metrics_file_for "$REPO_A" "feature/migracao-3-0")
+mkdir -p "$(dirname "$FILE_MIGR3")"
+jq -n '{
+  schemaVersion: "2.0", generator: "1flow-usage-telemetry", collectorVersion: "usage-telemetry@v3",
+  generatedAt: "2020-01-01T00:00:00Z",
+  identity: {userHash: null, userDomain: null, hostType: "vscode"},
+  scope: {repository: "repo-a", branch: "feature/migracao-3-0", jiraKey: null, featureKey: null, baseCommit: "legacyBase123"},
+  window: {firstEventAt: null, lastEventAt: null, activeDays: 1},
+  totals: {sessions: 1, turns: 1, promptTokens: 10, completionTokens: 5, totalTokens: 15, copilotCredits: 1, wallClockMs: 100, ttftMsP50: 10, ttftMsP95: 10, filesTouched: 0, linesAdded: 0, linesRemoved: 0},
+  byModel: [], byAgent: [{agentName: "fiserv-dod", invocations: 1, promptTokens: 10, completionTokens: 5, durationMs: 100, copilotCredits: 1, outcomes:{approved:1,blocked:0,error:0}, skillsUsed: []}],
+  contextProfile: {avgPromptTokenDetailsPct: {system:0,toolDefinitions:0,history:0,attachments:0,other:0}},
+  sessions: [{sessionId: "legacySession", startedAt: "2020-01-01T00:00:00Z", endedAt: "2020-01-01T00:01:00Z", hostType: "vscode", turns: [{requestId: "legacyRequest1", startedAt: "2020-01-01T00:00:00Z", modelId: "m1", agentName: "fiserv-dod", tokens: {prompt:10, completion:5}, credits: 1}]}],
+  sdlc: {agentsInvoked: ["fiserv-dod"], dodRuns: 1, dodApproved: 1, gateBlocks: []},
+  quality: {completeness: "full", degradedReasons: [], knownLimitations: [], sourceFormatVersion: null}
+}' > "$FILE_MIGR3"
+FILE_MIGR3_BEFORE=$(cat "$FILE_MIGR3")
+T_MIGR3=$((T_LATE + 1 * HOUR_MS))
+REQ_MIGR3=$(make_request "rMigr3New" "$T_MIGR3" 5 1 0.5 50 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessMigr3.jsonl" "sessMigr3" "2020-01-01T00:00:00Z" "m1" "[$REQ_MIGR3]"
+: > "$USAGE_TELEMETRY_HOME/collector.log"
+run_aggregate "$REPO_A"
+FILE_MIGR3_AFTER=$(cat "$FILE_MIGR3")
+SCHEMA_AFTER_3=$(jq -r '.schemaVersion' "$FILE_MIGR3" 2>/dev/null)
+REJECT_LOGGED_3=$(grep -c "schemaVersion incompat" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+IDS_MIGR3_REJECTED=$(all_request_ids "$FILE_MIGR3")
+if [[ "$FILE_MIGR3_BEFORE" == "$FILE_MIGR3_AFTER" ]] && [[ "$SCHEMA_AFTER_3" == "2.0" ]] && [[ "$REJECT_LOGGED_3" -ge 1 ]] && [[ -z "$IDS_MIGR3_REJECTED" ]]; then
+  pass "artefato legado com sessions[]/byAgent/totals no topo (schemaVersion=2.0) é rejeitado sem migração automática: arquivo permanece byte a byte, rejeição registrada em collector.log, turno novo não incorporado"
+else
+  fail "rejeição de sessions[] legado falhou — schemaVersion=$SCHEMA_AFTER_3 arquivoInalterado=$([[ "$FILE_MIGR3_BEFORE" == "$FILE_MIGR3_AFTER" ]] && echo sim || echo nao) logRejeicao=$REJECT_LOGGED_3 ids='$IDS_MIGR3_REJECTED'"
+fi
+
+echo "== Cenário 30: tel_metrics_is_empty reconhece blocks[] (schema 1.0) — chaves legadas remanescentes (commits[]/pending) não são mais consultadas =="
+TMP_EMPTY_3="$FAKE_HOME/tmp-empty-3.json"
+TMP_NONEMPTY_BLOCKS="$FAKE_HOME/tmp-nonempty-blocks.json"
+TMP_LEGACY_LEFTOVER="$FAKE_HOME/tmp-legacy-leftover.json"
+jq -n '{totals:{turns:0,totalTokens:0},byAgent:[],byModel:[],blocks:[]}' > "$TMP_EMPTY_3"
+jq -n '{totals:{turns:1,totalTokens:15},byAgent:[],byModel:[],blocks:[{blockId:"blk-000001"}]}' > "$TMP_NONEMPTY_BLOCKS"
+# Arquivo sem turnos/blocos reais, mas com chaves legadas remanescentes (commits/pending)
+# de um artefato historico ainda no disco: is_empty deve ignorar essas chaves —
+# apenas totals/blocks/byAgent/byModel do schema atual decidem a vacuidade.
+jq -n '{totals:{turns:0,totalTokens:0},byAgent:[],byModel:[],blocks:[],commits:[{commitSha:"x"}],pending:{sessions:[{sessionId:"p"}]}}' > "$TMP_LEGACY_LEFTOVER"
+IS_EMPTY_3=$(tel_metrics_is_empty "$TMP_EMPTY_3")
+IS_EMPTY_BLOCKS=$(tel_metrics_is_empty "$TMP_NONEMPTY_BLOCKS")
+IS_EMPTY_LEGACY_LEFTOVER=$(tel_metrics_is_empty "$TMP_LEGACY_LEFTOVER")
+if [[ "$IS_EMPTY_3" == "true" ]] && [[ "$IS_EMPTY_BLOCKS" == "false" ]] && [[ "$IS_EMPTY_LEGACY_LEFTOVER" == "true" ]]; then
+  pass "tel_metrics_is_empty distingue vazio/não-vazio por blocks[] (schema 1.0); chaves legadas remanescentes (commits[]/pending) não influenciam mais o resultado"
+else
+  fail "tel_metrics_is_empty incorreto — vazio=$IS_EMPTY_3 blocks=$IS_EMPTY_BLOCKS legadoRemanescente=$IS_EMPTY_LEGACY_LEFTOVER"
+fi
+
+
+# =============================================================================
+# Fase 8 (plano de fidelidade/rastreabilidade da telemetria) — cenários novos:
+# turnState/totals.byTurnState, resolução de agente/modo via modeInfo,
+# cross-check e desempate multi-root do marcador via branch=/repo=, e
+# scope.featureKeySource. Ver /memories/session/telemetry-spike.md e
+# adr/0008-fidelidade-marcador-e-turnos-incompletos.md.
+# =============================================================================
+
+T_TS1=$((T_MIGR3 + 1 * HOUR_MS))
+T_TS2=$((T_MIGR3 + 2 * HOUR_MS))
+T_TS3=$((T_MIGR3 + 3 * HOUR_MS))
+
+echo "== Cenário 31: turnState completed/cancelled/error — turnos antes descartados agora compõem totals.byTurnState =="
+REPO_TS="$FAKE_HOME/repo-turnstate"
+make_repo "$REPO_TS"
+register_folder_workspace "hashTS" "$REPO_TS"
+git -C "$REPO_TS" checkout -q -b feature/turn-states
+REQ_TS_OK=$(make_request_ext "rTsOk" "$T_TS1" 10 5 1 100 "m1" 1)
+REQ_TS_CANCEL=$(make_request_ext "rTsCancel" "$T_TS2" 0 0 0 20 "m1" 2)
+REQ_TS_ERROR=$(make_request_ext "rTsError" "$T_TS3" 200 30 8 500 "m1" 3)
+write_transcript "$STORAGE_BASE/hashTS/chatSessions/sessTs.jsonl" "sessTs" "2020-01-01T00:00:00Z" "m1" "[$REQ_TS_OK, $REQ_TS_CANCEL, $REQ_TS_ERROR]"
+run_aggregate "$REPO_TS"
+FILE_TS=$(metrics_file_for "$REPO_TS" "feature/turn-states")
+TS_TOTAL_TURNS=$(jq -r '.totals.turns' "$FILE_TS" 2>/dev/null)
+TS_TOTAL_CREDITS=$(jq -r '.totals.copilotCredits' "$FILE_TS" 2>/dev/null)
+TS_COMPLETED_TURNS=$(jq -r '.totals.byTurnState[] | select(.turnState=="completed") | .turns' "$FILE_TS" 2>/dev/null)
+TS_CANCELLED_TURNS=$(jq -r '.totals.byTurnState[] | select(.turnState=="cancelled") | .turns' "$FILE_TS" 2>/dev/null)
+TS_ERROR_TURNS=$(jq -r '.totals.byTurnState[] | select(.turnState=="error") | .turns' "$FILE_TS" 2>/dev/null)
+TS_ERROR_CREDITS=$(jq -r '.totals.byTurnState[] | select(.turnState=="error") | .copilotCredits' "$FILE_TS" 2>/dev/null)
+if [[ "$TS_TOTAL_TURNS" == "3" ]] && [[ "$TS_TOTAL_CREDITS" == "9" ]] && [[ "$TS_COMPLETED_TURNS" == "1" ]] \
+  && [[ "$TS_CANCELLED_TURNS" == "1" ]] && [[ "$TS_ERROR_TURNS" == "1" ]] && [[ "$TS_ERROR_CREDITS" == "8" ]]; then
+  pass "3 turnos (completed/cancelled/error) presentes em totals — nenhum descartado; custo real do erro (8 créditos) preservado em totals.byTurnState"
+else
+  fail "byTurnState incorreto — turnsTotal=$TS_TOTAL_TURNS creditsTotal=$TS_TOTAL_CREDITS completed=$TS_COMPLETED_TURNS cancelled=$TS_CANCELLED_TURNS error=$TS_ERROR_TURNS errorCredits=$TS_ERROR_CREDITS"
+fi
+
+echo "== Cenário 32: anti-retroativo — turno com erro anterior ao nascimento da branch NÃO é reivindicado (mesma proteção da janela merge-base para turnos antes descartados) =="
+REPO_TS_MB="$FAKE_HOME/repo-turnstate-mergebase"
+make_repo "$REPO_TS_MB"
+register_folder_workspace "hashTSMB" "$REPO_TS_MB"
+git -C "$REPO_TS_MB" checkout -q -b feature/turn-states-merge-base
+TS_MB_BIRTH_EPOCH_S=$(git -C "$REPO_TS_MB" log -1 --format=%ct HEAD)
+T_TS_MB_BEFORE_MS=$(( (TS_MB_BIRTH_EPOCH_S - 3600) * 1000 ))
+T_TS_MB_AFTER_MS=$(( (TS_MB_BIRTH_EPOCH_S + 3600) * 1000 ))
+REQ_TS_MB_BEFORE=$(make_request_ext "rTsMbBefore" "$T_TS_MB_BEFORE_MS" 50 10 5 200 "m1" 3)
+REQ_TS_MB_AFTER=$(make_request_ext "rTsMbAfter" "$T_TS_MB_AFTER_MS" 60 12 6 250 "m1" 3)
+write_transcript "$STORAGE_BASE/hashTSMB/chatSessions/sessTsMb.jsonl" "sessTsMb" "2020-01-01T00:00:00Z" "m1" "[$REQ_TS_MB_BEFORE, $REQ_TS_MB_AFTER]"
+run_aggregate "$REPO_TS_MB"
+FILE_TS_MB=$(metrics_file_for "$REPO_TS_MB" "feature/turn-states-merge-base")
+IDS_TS_MB=$(all_request_ids "$FILE_TS_MB")
+if printf '%s\n' "$IDS_TS_MB" | grep -qx "rTsMbAfter" && ! printf '%s\n' "$IDS_TS_MB" | grep -qx "rTsMbBefore"; then
+  pass "turno com erro após o nascimento da branch é reivindicado; anterior ao merge-base permanece órfão (proteção anti-retroativo cobre também turnos antes descartados)"
+else
+  fail "janela merge-base incorreta para turno de erro — ids reivindicados: '$IDS_TS_MB'"
+fi
+
+echo "== Cenário 33: resolução de modo nativo builtin (\"agent\") via modeInfo — sem NENHUM marcador na sessão =="
+REPO_MODE_BUILTIN="$FAKE_HOME/repo-mode-builtin"
+make_repo "$REPO_MODE_BUILTIN"
+register_folder_workspace "hashModeBuiltin" "$REPO_MODE_BUILTIN"
+git -C "$REPO_MODE_BUILTIN" checkout -q -b feature/mode-builtin
+T_MODE_BUILTIN=$((T_TS_MB_AFTER_MS + 1 * HOUR_MS))
+MODEINFO_BUILTIN='{"isBuiltin": true, "telemetryModeId": "agent"}'
+REQ_MODE_BUILTIN=$(make_request_ext "rModeBuiltin" "$T_MODE_BUILTIN" 40 8 3 300 "m1" 1 "$MODEINFO_BUILTIN")
+write_transcript "$STORAGE_BASE/hashModeBuiltin/chatSessions/sessModeBuiltin.jsonl" "sessModeBuiltin" "2020-01-01T00:00:00Z" "m1" "[$REQ_MODE_BUILTIN]"
+run_aggregate "$REPO_MODE_BUILTIN"
+FILE_MODE_BUILTIN=$(metrics_file_for "$REPO_MODE_BUILTIN" "feature/mode-builtin")
+AGENT_NAME_BUILTIN=$(jq -r '.byAgent[] | select(.agentName | startswith("vscode:")) | .agentName' "$FILE_MODE_BUILTIN" 2>/dev/null)
+AGENT_KIND_BUILTIN=$(jq -r '.byAgent[] | select(.agentName=="vscode:agent") | .agentKind' "$FILE_MODE_BUILTIN" 2>/dev/null)
+ATTR_SOURCE_BUILTIN=$(jq -r '.byAgent[] | select(.agentName=="vscode:agent") | .attributionSource' "$FILE_MODE_BUILTIN" 2>/dev/null)
+if [[ "$AGENT_NAME_BUILTIN" == "vscode:agent" ]] && [[ "$AGENT_KIND_BUILTIN" == "vscode-native" ]] && [[ "$ATTR_SOURCE_BUILTIN" == "mode" ]]; then
+  pass "modo nativo builtin \"agent\" (sem marcador) resolvido para 'vscode:agent', agentKind='vscode-native', attributionSource='mode'"
+else
+  fail "resolução de modo builtin incorreta — agentName=$AGENT_NAME_BUILTIN agentKind=$AGENT_KIND_BUILTIN attributionSource=$ATTR_SOURCE_BUILTIN"
+fi
+
+echo "== Cenário 34: resolução de modo nativo shipped pela extensão (Ask) via modeInfo.modeInstructions.uri — sem marcador =="
+REPO_MODE_ASK="$FAKE_HOME/repo-mode-ask"
+make_repo "$REPO_MODE_ASK"
+register_folder_workspace "hashModeAsk" "$REPO_MODE_ASK"
+git -C "$REPO_MODE_ASK" checkout -q -b feature/mode-ask
+T_MODE_ASK=$((T_MODE_BUILTIN + 1 * HOUR_MS))
+MODEINFO_ASK='{"isBuiltin": false, "telemetryModeId": "custom", "modeInstructions": {"uri": {"scheme": "vscode-userdata", "path": "/Users/dev/Library/Application Support/Code/User/globalStorage/github.copilot-chat/ask-agent/Ask.agent.md"}}}'
+REQ_MODE_ASK=$(make_request_ext "rModeAsk" "$T_MODE_ASK" 20 4 1 150 "m1" 1 "$MODEINFO_ASK")
+write_transcript "$STORAGE_BASE/hashModeAsk/chatSessions/sessModeAsk.jsonl" "sessModeAsk" "2020-01-01T00:00:00Z" "m1" "[$REQ_MODE_ASK]"
+run_aggregate "$REPO_MODE_ASK"
+FILE_MODE_ASK=$(metrics_file_for "$REPO_MODE_ASK" "feature/mode-ask")
+AGENT_NAME_ASK=$(jq -r '.byAgent[] | select(.agentName=="vscode:ask") | .agentName' "$FILE_MODE_ASK" 2>/dev/null)
+AGENT_KIND_ASK=$(jq -r '.byAgent[] | select(.agentName=="vscode:ask") | .agentKind' "$FILE_MODE_ASK" 2>/dev/null)
+if [[ "$AGENT_NAME_ASK" == "vscode:ask" ]] && [[ "$AGENT_KIND_ASK" == "vscode-native" ]]; then
+  pass "modo nativo \"Ask\" (shipped pela extensão, via modeInfo.modeInstructions.uri) resolvido para 'vscode:ask' sem depender de telemetryModeName (que pode vir hasheado)"
+else
+  fail "resolução do modo Ask incorreta — agentName=$AGENT_NAME_ASK agentKind=$AGENT_KIND_ASK"
+fi
+
+echo "== Cenário 35: fallback de agente custom fiserv-* via modeInfo.modeInstructions.uri quando NENHUM marcador correlaciona =="
+REPO_MODE_FISERV="$FAKE_HOME/repo-mode-fiserv"
+make_repo "$REPO_MODE_FISERV"
+register_folder_workspace "hashModeFiserv" "$REPO_MODE_FISERV"
+git -C "$REPO_MODE_FISERV" checkout -q -b feature/mode-fiserv-fallback
+T_MODE_FISERV=$((T_MODE_ASK + 1 * HOUR_MS))
+MODEINFO_FISERV='{"isBuiltin": false, "telemetryModeId": "custom", "modeInstructions": {"uri": {"scheme": "file", "path": "/Users/dev/Workspace/Fiserv/ai-sdlc-workflow-ui/.github/agents/fiserv-plan.agent.md"}}}'
+REQ_MODE_FISERV=$(make_request_ext "rModeFiserv" "$T_MODE_FISERV" 60 15 4 400 "m1" 1 "$MODEINFO_FISERV")
+write_transcript "$STORAGE_BASE/hashModeFiserv/chatSessions/sessModeFiserv.jsonl" "sessModeFiserv" "2020-01-01T00:00:00Z" "m1" "[$REQ_MODE_FISERV]"
+run_aggregate "$REPO_MODE_FISERV"
+FILE_MODE_FISERV=$(metrics_file_for "$REPO_MODE_FISERV" "feature/mode-fiserv-fallback")
+AGENT_NAME_FISERV=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .agentName' "$FILE_MODE_FISERV" 2>/dev/null)
+AGENT_KIND_FISERV=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .agentKind' "$FILE_MODE_FISERV" 2>/dev/null)
+ATTR_SOURCE_FISERV=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .attributionSource' "$FILE_MODE_FISERV" 2>/dev/null)
+if [[ "$AGENT_NAME_FISERV" == "fiserv-plan" ]] && [[ "$AGENT_KIND_FISERV" == "fiserv" ]] && [[ "$ATTR_SOURCE_FISERV" == "mode" ]]; then
+  pass "agente fiserv-plan sem marcador correlacionado é resolvido via caminho do arquivo de instruções (modeInfo), attributionSource='mode' (nunca 'turns', pois não houve correlação por requestId)"
+else
+  fail "fallback de agente custom incorreto — agentName=$AGENT_NAME_FISERV agentKind=$AGENT_KIND_FISERV attributionSource=$ATTR_SOURCE_FISERV"
+fi
+
+echo "== Cenário 36: marcador com branch=/repo= divergente e requestId resolvido — VETADO (ADR-0009), nunca mais apenas um contador =="
+REPO_BR="$FAKE_HOME/repo-branch-marker"
+make_repo "$REPO_BR"
+register_folder_workspace "hashBR" "$REPO_BR"
+git -C "$REPO_BR" checkout -q -b feature/branch-marker
+T_BR1=$((T_MODE_FISERV + 1 * HOUR_MS))
+T_BR2=$((T_MODE_FISERV + 2 * HOUR_MS))
+REQ_BR_OK=$(make_request "rBrOk" "$T_BR1" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashBR/chatSessions/sessBrOk.jsonl" "sessBrOk" "2020-01-01T00:00:00Z" "m1" "[$REQ_BR_OK]"
+append_marker_line "$STORAGE_BASE/hashBR/chatSessions/sessBrOk.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed branch=feature-branch-marker repo=repo-branch-marker [/1flow-usage]"
+REQ_BR_MISMATCH=$(make_request "rBrMismatch" "$T_BR2" 20 4 2 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashBR/chatSessions/sessBrMismatch.jsonl" "sessBrMismatch" "2020-01-01T00:00:00Z" "m1" "[$REQ_BR_MISMATCH]"
+append_marker_line "$STORAGE_BASE/hashBR/chatSessions/sessBrMismatch.jsonl" 0 "[1flow-usage] agent=fiserv-implementation outcome=completed branch=feature-OUTRA-branch repo=repo-branch-marker [/1flow-usage]"
+run_aggregate "$REPO_BR"
+FILE_BR=$(metrics_file_for "$REPO_BR" "feature/branch-marker")
+IDS_BR=$(all_request_ids "$FILE_BR")
+VETOED_TURNS_BR=$(jq -r '.quality.vetoedTurns' "$FILE_BR" 2>/dev/null)
+VETOED_MARKERS_BR=$(jq -r '.quality.vetoedMarkers' "$FILE_BR" 2>/dev/null)
+AGENT_MISMATCH_TURNS=$(jq -r '.byAgent[] | select(.agentName=="fiserv-implementation") | .invocations' "$FILE_BR" 2>/dev/null)
+if printf '%s\n' "$IDS_BR" | grep -qx "rBrOk" && ! printf '%s\n' "$IDS_BR" | grep -qx "rBrMismatch" \
+  && [[ "$VETOED_TURNS_BR" == "1" ]] && [[ "$VETOED_MARKERS_BR" == "1" ]] && [[ -z "$AGENT_MISMATCH_TURNS" ]]; then
+  pass "rBrOk (branch/repo declarados batem) foi reivindicado normalmente; rBrMismatch (branch declarada diverge) foi VETADO — nunca aparece nesta branch; quality.vetoedTurns/vetoedMarkers=1"
+else
+  fail "veto por branch incorreto — ids=$IDS_BR vetoedTurns=$VETOED_TURNS_BR vetoedMarkers=$VETOED_MARKERS_BR invocationsMismatch=$AGENT_MISMATCH_TURNS"
+fi
+
+
+echo "== Cenário 37: desempate multi-root por repo= do marcador — repo cujo nome diverge do declarado defere a reivindicação =="
+REPO_DESEMPATE_C="$FAKE_HOME/repo-desempate-c"
+REPO_DESEMPATE_D="$FAKE_HOME/repo-desempate-d"
+make_repo "$REPO_DESEMPATE_C"
+make_repo "$REPO_DESEMPATE_D"
+register_folder_workspace "hashDesempateC" "$REPO_DESEMPATE_C"
+register_folder_workspace "hashDesempateD" "$REPO_DESEMPATE_D"
+# Bootstrap dos dois repos primeiro (nao reivindicam nada, apenas fixam watermark para estes hashes).
+run_aggregate "$REPO_DESEMPATE_C"
+run_aggregate "$REPO_DESEMPATE_D"
+T_DESEMPATE=$((T_BR2 + 1 * HOUR_MS))
+REQ_DESEMPATE=$(make_request "rDesempate" "$T_DESEMPATE" 10 2 1 100 "m1" "agent")
+# Sessao compartilhada (mesmo requestId) presente nos dois repos, com um marcador
+# associado ao request de indice 0 (requestId resolvivel) declarando
+# repo=repo-desempate-d — apenas o repositorio D bate com o nome declarado.
+write_transcript "$STORAGE_BASE/hashDesempateC/chatSessions/sessDesempate.jsonl" "sessDesempate" "2020-01-01T00:00:00Z" "m1" "[$REQ_DESEMPATE]"
+append_marker_line "$STORAGE_BASE/hashDesempateC/chatSessions/sessDesempate.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed repo=repo-desempate-d [/1flow-usage]"
+write_transcript "$STORAGE_BASE/hashDesempateD/chatSessions/sessDesempate.jsonl" "sessDesempate" "2020-01-01T00:00:00Z" "m1" "[$REQ_DESEMPATE]"
+append_marker_line "$STORAGE_BASE/hashDesempateD/chatSessions/sessDesempate.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed repo=repo-desempate-d [/1flow-usage]"
+run_aggregate "$REPO_DESEMPATE_C"
+run_aggregate "$REPO_DESEMPATE_D"
+BRANCH_DESEMPATE_C=$(git -C "$REPO_DESEMPATE_C" branch --show-current)
+BRANCH_DESEMPATE_D=$(git -C "$REPO_DESEMPATE_D" branch --show-current)
+FILE_DESEMPATE_C=$(metrics_file_for "$REPO_DESEMPATE_C" "$BRANCH_DESEMPATE_C")
+FILE_DESEMPATE_D=$(metrics_file_for "$REPO_DESEMPATE_D" "$BRANCH_DESEMPATE_D")
+IDS_DESEMPATE_C=$(all_request_ids "$FILE_DESEMPATE_C")
+IDS_DESEMPATE_D=$(all_request_ids "$FILE_DESEMPATE_D")
+if ! printf '%s\n' "$IDS_DESEMPATE_C" | grep -qx "rDesempate" && printf '%s\n' "$IDS_DESEMPATE_D" | grep -qx "rDesempate"; then
+  pass "repo-desempate-c (nome diverge do repo= declarado) deferiu a reivindicação; repo-desempate-d (nome bate) reivindicou o turno compartilhado"
+else
+  fail "desempate multi-root incorreto — idsC='$IDS_DESEMPATE_C' idsD='$IDS_DESEMPATE_D'"
+fi
+
+echo "== Cenário 38: scope.featureKeySource='resolved' quando docs/contexts/task/<FEATURE>/<TASK>-task.context.md corresponde à branch =="
+REPO_FK2="$FAKE_HOME/repo-featurekey-resolved"
+make_repo "$REPO_FK2"
+register_folder_workspace "hashFK2" "$REPO_FK2"
+git -C "$REPO_FK2" checkout -q -b feature/LBCO-5000
+mkdir -p "$REPO_FK2/docs/contexts/task/LBCO-5000-feature"
+cat > "$REPO_FK2/docs/contexts/task/LBCO-5000-feature/LBCO-5000-task.context.md" <<'EOF'
+# [LBCO-5000] Tarefa de teste
+
+- **Story/Task:** LBCO-5000 · TASK-001
+- **Branch:** `feature/LBCO-5000`
+EOF
+T_FK2=$((T_DESEMPATE + 1 * HOUR_MS))
+REQ_FK2=$(make_request "rFeatureKeyResolved" "$T_FK2" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashFK2/chatSessions/sessFk2.jsonl" "sessFk2" "2020-01-01T00:00:00Z" "m1" "[$REQ_FK2]"
+run_aggregate "$REPO_FK2"
+FILE_FK2=$(metrics_file_for "$REPO_FK2" "feature/LBCO-5000")
+FEATURE_KEY_OUT2=$(jq -r '.scope.featureKey' "$FILE_FK2" 2>/dev/null)
+FEATURE_KEY_SOURCE_OUT2=$(jq -r '.scope.featureKeySource' "$FILE_FK2" 2>/dev/null)
+if [[ "$FEATURE_KEY_OUT2" == "LBCO-5000-feature" ]] && [[ "$FEATURE_KEY_SOURCE_OUT2" == "resolved" ]]; then
+  pass "scope.featureKey resolvido a partir do contexto de task; scope.featureKeySource='resolved'"
+else
+  fail "featureKey/featureKeySource incorretos — featureKey=$FEATURE_KEY_OUT2 featureKeySource=$FEATURE_KEY_SOURCE_OUT2"
+fi
+
+# =============================================================================
+# ADR-0009 (nascimento real da branch, veto por branch/repo, posse de
+# marcador por requestId, reparo do ledger com tombstone) — cenários novos.
+# =============================================================================
+
+echo "== Cenário 39: tel_branch_start_ms — reflog presente é preferido (source=reflog) =="
+REPO_TBS1="$FAKE_HOME/repo-tbs-reflog"
+make_repo "$REPO_TBS1"
+git -C "$REPO_TBS1" checkout -q -b feature/tbs-reflog
+RESULT_TBS1=$(cd "$REPO_TBS1" && source "${SCRIPT_DIR}/lib/common.sh" && tel_branch_start_ms "feature/tbs-reflog" 2>/dev/null)
+SOURCE_TBS1="${RESULT_TBS1##*|}"
+MS_TBS1="${RESULT_TBS1%%|*}"
+NOW_S_TBS1=$(python3 -c 'import time; print(int(time.time()))')
+if [[ "$SOURCE_TBS1" == "reflog" ]] && [[ "$MS_TBS1" =~ ^[0-9]+$ ]] && (( MS_TBS1 / 1000 > NOW_S_TBS1 - 60 )); then
+  pass "reflog presente (checkout -b recente) -> source=reflog, timestamp próximo de agora"
+else
+  fail "esperava source=reflog perto de agora — obtido: $RESULT_TBS1"
+fi
+
+echo "== Cenário 40: tel_branch_start_ms — sem reflog, branch com commit próprio -> source=first-commit =="
+REPO_TBS2="$FAKE_HOME/repo-tbs-firstcommit"
+make_repo "$REPO_TBS2"
+git -C "$REPO_TBS2" config core.logAllRefUpdates false
+git -C "$REPO_TBS2" checkout -q -b feature/tbs-firstcommit
+echo "work" > "$REPO_TBS2/work.txt"
+git -C "$REPO_TBS2" add work.txt
+git -C "$REPO_TBS2" commit -q -m "trabalho na branch"
+RESULT_TBS2=$(cd "$REPO_TBS2" && source "${SCRIPT_DIR}/lib/common.sh" && tel_branch_start_ms "feature/tbs-firstcommit" 2>/dev/null)
+SOURCE_TBS2="${RESULT_TBS2##*|}"
+if [[ "$SOURCE_TBS2" == "first-commit" ]]; then
+  pass "sem reflog (core.logAllRefUpdates=false), branch com commit próprio -> source=first-commit"
+else
+  fail "esperava source=first-commit — obtido: $RESULT_TBS2"
+fi
+
+echo "== Cenário 41: teto de lookback — merge-base antigo (>48h) sem reflog nem commit próprio -> source=lookback-cap; regressão do bug real (superatribuição) =="
+REPO_TBS3="$FAKE_HOME/repo-tbs-lookbackcap"
+mkdir -p "$REPO_TBS3"
+git init -q "$REPO_TBS3"
+git -C "$REPO_TBS3" config user.email "test@example.com"
+git -C "$REPO_TBS3" config user.name "Test"
+OLD_EPOCH_S=$(( $(python3 -c 'import time; print(int(time.time()))') - 20 * 24 * 3600 ))
+GIT_COMMITTER_DATE="@${OLD_EPOCH_S} +0000" GIT_AUTHOR_DATE="@${OLD_EPOCH_S} +0000" git -C "$REPO_TBS3" commit -q --allow-empty -m "base antiga (simula merge-base sem commit recente)"
+git -C "$REPO_TBS3" remote add origin "https://example.invalid/repo-tbs-lookbackcap.git"
+register_folder_workspace "hashTbsCap" "$REPO_TBS3"
+git -C "$REPO_TBS3" config core.logAllRefUpdates false
+git -C "$REPO_TBS3" checkout -q -b feature/tbs-lookback-cap
+RESULT_TBS3=$(cd "$REPO_TBS3" && source "${SCRIPT_DIR}/lib/common.sh" && tel_branch_start_ms "feature/tbs-lookback-cap" 2>/dev/null)
+SOURCE_TBS3="${RESULT_TBS3##*|}"
+MS_TBS3="${RESULT_TBS3%%|*}"
+NOW_MS_TBS3=$(python3 -c 'import time; print(int(time.time() * 1000))')
+CAP_FLOOR_MS_TBS3=$((NOW_MS_TBS3 - 48 * 3600 * 1000))
+if [[ "$SOURCE_TBS3" == "lookback-cap" ]] && [[ "$MS_TBS3" =~ ^[0-9]+$ ]] && (( MS_TBS3 >= CAP_FLOOR_MS_TBS3 - 5000 )); then
+  pass "merge-base de 20 dias atrás, sem reflog/commit próprio -> teto de lookback aplicado (source=lookback-cap), grampeado a ~48h atrás"
+else
+  fail "esperava source=lookback-cap perto do teto de 48h — obtido: $RESULT_TBS3 (piso esperado ~$CAP_FLOOR_MS_TBS3)"
+fi
+
+T_TBS3_BEFORE_CAP_MS=$(( CAP_FLOOR_MS_TBS3 - 3600 * 1000 ))
+T_TBS3_AFTER_CAP_MS=$(( NOW_MS_TBS3 - 3600 * 1000 ))
+REQ_TBS3_BEFORE=$(make_request "rTbsCapBefore" "$T_TBS3_BEFORE_CAP_MS" 10 1 1 100 "m1" "agent")
+REQ_TBS3_AFTER=$(make_request "rTbsCapAfter" "$T_TBS3_AFTER_CAP_MS" 20 2 2 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashTbsCap/chatSessions/sessTbsCap.jsonl" "sessTbsCap" "2020-01-01T00:00:00Z" "m1" "[$REQ_TBS3_BEFORE, $REQ_TBS3_AFTER]"
+run_aggregate "$REPO_TBS3"
+FILE_TBS3=$(metrics_file_for "$REPO_TBS3" "feature/tbs-lookback-cap")
+IDS_TBS3=$(all_request_ids "$FILE_TBS3")
+if printf '%s\n' "$IDS_TBS3" | grep -qx "rTbsCapAfter" && ! printf '%s\n' "$IDS_TBS3" | grep -qx "rTbsCapBefore"; then
+  pass "regressão do bug real: turno além do teto de lookback (antes de ~48h atrás) NÃO reivindicado; turno dentro do teto reivindicado"
+else
+  fail "teto de lookback não protegeu contra superatribuição — ids reivindicados: '$IDS_TBS3'"
+fi
+
+echo "== Cenário 42: posse de marcador por requestId — marcador de um turno FORA da janela não é mais atribuído só porque outro turno da MESMA sessão está dentro (ADR-0009) =="
+REPO_MP="$FAKE_HOME/repo-marker-possession"
+make_repo "$REPO_MP"
+register_folder_workspace "hashMP" "$REPO_MP"
+git -C "$REPO_MP" checkout -q -b feature/marker-possession
+MP_BIRTH_EPOCH_S=$(git -C "$REPO_MP" log -1 --format=%ct HEAD)
+T_MP_BEFORE_MS=$(( (MP_BIRTH_EPOCH_S - 3600) * 1000 ))
+T_MP_AFTER_MS=$(( (MP_BIRTH_EPOCH_S + 3600) * 1000 ))
+REQ_MP_OUT=$(make_request "rMpOut" "$T_MP_BEFORE_MS" 10 1 1 100 "m1" "agent")
+REQ_MP_IN=$(make_request "rMpIn" "$T_MP_AFTER_MS" 20 2 2 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMP/chatSessions/sessMp.jsonl" "sessMp" "2020-01-01T00:00:00Z" "m1" "[$REQ_MP_OUT, $REQ_MP_IN]"
+append_marker_line "$STORAGE_BASE/hashMP/chatSessions/sessMp.jsonl" 0 "[1flow-usage] agent=fiserv-architect outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashMP/chatSessions/sessMp.jsonl" 1 "[1flow-usage] agent=fiserv-plan outcome=completed [/1flow-usage]"
+run_aggregate "$REPO_MP"
+FILE_MP=$(metrics_file_for "$REPO_MP" "feature/marker-possession")
+IDS_MP=$(all_request_ids "$FILE_MP")
+ARCHITECT_INVOC_MP=$(jq -r '.byAgent[] | select(.agentName=="fiserv-architect") | .invocations' "$FILE_MP" 2>/dev/null)
+PLAN_INVOC_MP=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_MP" 2>/dev/null)
+if ! printf '%s\n' "$IDS_MP" | grep -qx "rMpOut" && printf '%s\n' "$IDS_MP" | grep -qx "rMpIn" \
+  && [[ -z "$ARCHITECT_INVOC_MP" ]] && [[ "$PLAN_INVOC_MP" == "1" ]]; then
+  pass "turno fora da janela (rMpOut) não é reivindicado e seu marcador (fiserv-architect) NÃO vaza para esta branch; turno dentro da janela (rMpIn) e seu marcador (fiserv-plan) são atribuídos normalmente"
+else
+  fail "posse de marcador por requestId incorreta — ids=$IDS_MP architectInvoc=$ARCHITECT_INVOC_MP planInvoc=$PLAN_INVOC_MP"
+fi
+
+echo "== Cenário 43: repair-claims.sh — ledger contaminado é reparado via tombstone, nunca mais reivindicado, e o reparo é idempotente =="
+CONTAM_SESSION_ID="sessContam"
+mkdir -p "$USAGE_TELEMETRY_HOME/turns"
+CONTAM_OLD_MS=$(( $(python3 -c 'import time; print(int(time.time() * 1000))') - 30 * 24 * 3600 * 1000 ))
+jq -n --arg sid "$CONTAM_SESSION_ID" --argjson cam "$CONTAM_OLD_MS" '
+  { sessionId: $sid, startedAt: "2020-01-01T00:00:00Z", hostType: "vscode",
+    turns: [ { requestId: "rContam", completedAt: $cam, startedAt: "2020-01-01T00:00:00Z", modelId: "m1",
+               tokens: {prompt: 100, completion: 10}, credits: 50, timing: {elapsedMs: 100}, turnState: "completed" } ] }
+' > "$USAGE_TELEMETRY_HOME/turns/${CONTAM_SESSION_ID}.json"
+
+REPO_REPAIR="$FAKE_HOME/repo-repair-tombstone"
+make_repo "$REPO_REPAIR"
+register_folder_workspace "hashRepair" "$REPO_REPAIR"
+git -C "$REPO_REPAIR" checkout -q -b feature/repair-tombstone
+jq --arg rid "rContam" --arg repo "repo-repair-tombstone" --arg branch "feature/repair-tombstone" '
+  .turns[$rid] = { repo: $repo, remoteHash: "", branch: $branch, claimedAt: "2020-06-01T00:00:00Z" }
+' "$USAGE_TELEMETRY_HOME/claims.json" > "$USAGE_TELEMETRY_HOME/claims.json.tmp" && mv "$USAGE_TELEMETRY_HOME/claims.json.tmp" "$USAGE_TELEMETRY_HOME/claims.json"
+
+REPAIR_OUT_DRY=$( (cd "$REPO_REPAIR" && "${SCRIPT_DIR}/repair-claims.sh" --repo repo-repair-tombstone --branch feature/repair-tombstone --repo-root "$REPO_REPAIR") 2>&1)
+TOMBSTONE_DRY_COUNT=$(printf '%s\n' "$REPAIR_OUT_DRY" | grep -oE 'turnos a tombstonar: [0-9]+' | grep -oE '[0-9]+')
+TOMBSTONE_BEFORE_APPLY=$(jq -r '.turns.rContam.tombstone // false' "$USAGE_TELEMETRY_HOME/claims.json" 2>/dev/null)
+
+REPAIR_OUT_APPLY=$( (cd "$REPO_REPAIR" && "${SCRIPT_DIR}/repair-claims.sh" --repo repo-repair-tombstone --branch feature/repair-tombstone --repo-root "$REPO_REPAIR" --apply) 2>&1)
+TOMBSTONED_AFTER=$(jq -r '.turns.rContam.tombstone // false' "$USAGE_TELEMETRY_HOME/claims.json" 2>/dev/null)
+BACKUP_EXISTS=$(ls "$USAGE_TELEMETRY_HOME"/claims.json.bak.* 2>/dev/null | wc -l | tr -d ' ')
+
+REPAIR_OUT_APPLY2=$( (cd "$REPO_REPAIR" && "${SCRIPT_DIR}/repair-claims.sh" --repo repo-repair-tombstone --branch feature/repair-tombstone --repo-root "$REPO_REPAIR" --apply) 2>&1)
+TOMBSTONE_COUNT_2=$(printf '%s\n' "$REPAIR_OUT_APPLY2" | grep -oE 'turnos a tombstonar: [0-9]+' | grep -oE '[0-9]+')
+
+if [[ "$TOMBSTONE_DRY_COUNT" == "1" ]] && [[ "$TOMBSTONE_BEFORE_APPLY" == "false" ]] \
+  && [[ "$TOMBSTONED_AFTER" == "true" ]] && [[ "$BACKUP_EXISTS" -ge "1" ]] && [[ "$TOMBSTONE_COUNT_2" == "0" ]]; then
+  pass "dry-run identifica 1 turno a tombstonar sem escrever; --apply tombstona e cria backup; segunda execução --apply é idempotente (0 tombstonados)"
+else
+  fail "reparo com tombstone incorreto — dry=$TOMBSTONE_DRY_COUNT antes=$TOMBSTONE_BEFORE_APPLY depois=$TOMBSTONED_AFTER backups=$BACKUP_EXISTS segunda=$TOMBSTONE_COUNT_2"
+fi
+
+run_aggregate "$REPO_REPAIR"
+FILE_REPAIR=$(metrics_file_for "$REPO_REPAIR" "feature/repair-tombstone")
+IDS_REPAIR=$(all_request_ids "$FILE_REPAIR")
+if ! printf '%s\n' "$IDS_REPAIR" | grep -qx "rContam"; then
+  pass "após o reparo, uma nova agregação nunca mais inclui o turno tombstoned (rContam)"
+else
+  fail "turno tombstoned reapareceu após nova agregação — ids: '$IDS_REPAIR'"
+fi
+
+echo ""
+if [[ "$FAILURES" -eq 0 ]]; then
+  echo "Todos os cenários passaram."
+  exit 0
+else
+  echo "${FAILURES} cenário(s) falharam."
+  exit 1
+fi
