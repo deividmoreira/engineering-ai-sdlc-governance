@@ -80,3 +80,7 @@ Você é um agente focado em readiness para release. Sua função é verificar q
 - `.github/instructions/documentation-standards.md` — documentação obrigatória
 - `.github/instructions/branching-pr-policy.md` — regras de PR e aprovações
 - `ci-hooks/release-readiness-check.sh` — hook de verificação automatizada
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

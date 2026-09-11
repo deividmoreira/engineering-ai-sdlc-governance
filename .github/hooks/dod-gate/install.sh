@@ -2,11 +2,24 @@
 # Instala o DoD Gate como git pre-commit hook.
 # Execute uma vez por clone do repositório.
 #
+# A partir da introdução do dispatcher de pre-commit (1Flow Usage Telemetry),
+# este script delega para .github/hooks/usage-telemetry/install.sh, que
+# instala .github/hooks/pre-commit-dispatcher.sh — o DoD Gate continua
+# rodando integralmente (agora como .github/hooks/pre-commit.d/20-dod-gate.sh)
+# e mantém seu comportamento de bloqueio de commit.
+#
 # Uso:
 #   bash .github/hooks/dod-gate/install.sh
 
 set -euo pipefail
 
+TELEMETRY_INSTALL=".github/hooks/usage-telemetry/install.sh"
+
+if [[ -f "$TELEMETRY_INSTALL" ]]; then
+  exec bash "$TELEMETRY_INSTALL"
+fi
+
+# Fallback (compatibilidade caso o dispatcher ainda não exista neste checkout):
 HOOK_SRC=".github/hooks/dod-gate/pre-commit.sh"
 HOOK_DST=".git/hooks/pre-commit"
 
@@ -31,3 +44,4 @@ echo ""
 echo "   O commit será bloqueado quando houver DoD pendente."
 echo "   Para validar: @fiserv-dod no Copilot Chat"
 echo "   Para bypass:  SKIP_DOD_GATE=true git commit -m \"...\""
+
