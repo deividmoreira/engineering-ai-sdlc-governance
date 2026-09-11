@@ -1,0 +1,991 @@
+#!/bin/bash
+# 1Flow Usage Telemetry — biblioteca comum
+#
+# Funções puras, sem dependência de IDE, usadas por todos os hooks e scripts de
+# .github/hooks/usage-telemetry/. Projetada para funcionar de forma idêntica no
+# VS Code e no Copilot CLI, em qualquer SO suportado (macOS/Linux; Windows via
+# Git Bash/WSL).
+#
+# Fail-open absoluto: nenhuma função aqui deve travar o hook que a invoca. Em
+# caso de erro, registrar em tel_log_degraded() e retornar vazio/0/false.
+#
+# Environment variables:
+#   SKIP_USAGE_TELEMETRY - "true" desabilita toda a coleta (default: unset)
+#   USAGE_TELEMETRY_HOME - sobrescreve ~/.1flow/telemetry (uso em testes)
+#   ONEFLOW_BASE_BRANCHES - lista de branches base separadas por espaço, usada
+#     para estatisticas de diff e para a janela de nascimento da branch
+#     (default: "develop main master")
+#   ONEFLOW_CLAIM_MAX_LOOKBACK_H - teto em horas para a janela de nascimento
+#     da branch no ledger de posse (ver tel_branch_start_ms, default: 48)
+#
+# Uso: source ".github/hooks/usage-telemetry/lib/common.sh"
+
+# Nota: não usar `set -e` aqui — este arquivo é `source`d por hooks que já
+# controlam seu próprio fluxo de erro; propagar `set -e` para o chamador pode
+# encerrar o hook de forma inesperada.
+set -uo pipefail
+
+# ---------------------------------------------------------------------------
+# Versao do coletor — fonte unica (arquivo VERSION ao lado deste diretorio).
+# Evita o literal "usage-telemetry@vN" duplicado em aggregate.jq/schema/template.
+# ---------------------------------------------------------------------------
+TEL_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEL_COLLECTOR_VERSION="$(cat "${TEL_LIB_DIR}/../VERSION" 2>/dev/null || printf 'usage-telemetry@v3')"
+TEL_COLLECTOR_VERSION="${TEL_COLLECTOR_VERSION//$'\n'/}"
+
+# ---------------------------------------------------------------------------
+# Opt-out / kill-switch (habilitado por padrao — ver adr/0005-telemetria-habilitada-por-padrao.md)
+# ---------------------------------------------------------------------------
+
+# tel_home: diretório raiz da telemetria (fora do repositório).
+tel_home() {
+  printf '%s' "${USAGE_TELEMETRY_HOME:-${HOME:-/tmp}/.1flow/telemetry}"
+}
+
+# tel_enabled: 0 (verdadeiro) se a coleta deve rodar, 1 caso contrário.
+# A partir da ADR-0005, a coleta e HABILITADA POR PADRAO — nao ha mais opt-in.
+# Desabilitada apenas se:
+#   1. SKIP_USAGE_TELEMETRY == "true" (kill-switch pontual, por comando), OU
+#   2. Existe o arquivo "$(tel_home)/disabled" (opt-out permanente na maquina)
+# O antigo ".1flow/telemetry.json" (opt-in por repositorio, versionado) foi
+# removido: alem de nao ser mais necessario, permitia ligar a coleta para toda
+# a equipe sem consentimento individual (achado de seguranca MEDIO-01).
+tel_enabled() {
+  if [[ "${SKIP_USAGE_TELEMETRY:-}" == "true" ]]; then
+    return 1
+  fi
+
+  local home
+  home="$(tel_home)"
+  if [[ -f "${home}/disabled" ]]; then
+    return 1
+  fi
+
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# Logging degradado (nunca falha, nunca bloqueia)
+# ---------------------------------------------------------------------------
+
+# tel_log_degraded <mensagem>
+# Registra causa de degradação/erro em collector.log. event.category=telemetry.
+tel_log_degraded() {
+  local msg="${1:-motivo desconhecido}"
+  local home
+  home="$(tel_home)"
+  mkdir -p "$home" 2>/dev/null || return 0
+  local ts
+  ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "unknown-time")
+  printf '%s event.category=telemetry event.action=collector.degraded reason="%s"\n' \
+    "$ts" "$msg" >> "${home}/collector.log" 2>/dev/null || true
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# Identidade pseudonimizada
+# ---------------------------------------------------------------------------
+
+# tel_user_email: e-mail do git config, ou vazio.
+tel_user_email() {
+  git config user.email 2>/dev/null || printf ''
+}
+
+# tel_sha256 <string>: hash SHA-256 hex de uma string, portável macOS/Linux.
+tel_sha256() {
+  local input="${1:-}"
+  if command -v shasum &>/dev/null; then
+    printf '%s' "$input" | shasum -a 256 | awk '{print $1}'
+  elif command -v sha256sum &>/dev/null; then
+    printf '%s' "$input" | sha256sum | awk '{print $1}'
+  elif command -v openssl &>/dev/null; then
+    printf '%s' "$input" | openssl dgst -sha256 -r | awk '{print $1}'
+  else
+    tel_log_degraded "nenhuma ferramenta sha256 disponivel (shasum/sha256sum/openssl)"
+    printf ''
+  fi
+}
+
+# tel_user_hash: SHA-256 do e-mail git em minúsculas. Vazio se sem e-mail.
+tel_user_hash() {
+  local email
+  email=$(tel_user_email | tr '[:upper:]' '[:lower:]')
+  [[ -z "$email" ]] && { printf ''; return 0; }
+  tel_sha256 "$email"
+}
+
+# tel_user_domain: domínio do e-mail em claro (ex.: fiserv.com). Vazio se sem e-mail.
+tel_user_domain() {
+  local email
+  email=$(tel_user_email | tr '[:upper:]' '[:lower:]')
+  [[ "$email" == *"@"* ]] && printf '%s' "${email#*@}" || printf ''
+}
+
+# ---------------------------------------------------------------------------
+# Escopo de repositório / branch / task
+# ---------------------------------------------------------------------------
+
+# tel_repo_name: nome do diretório do repositório git atual.
+tel_repo_name() {
+  local toplevel
+  toplevel=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+  [[ -z "$toplevel" ]] && { printf 'unknown'; return 0; }
+  basename "$toplevel"
+}
+
+# tel_remote_hash: SHA-256 da URL do remote "origin" (sem expor a URL em claro).
+tel_remote_hash() {
+  local remote
+  remote=$(git config --get remote.origin.url 2>/dev/null || printf '')
+  [[ -z "$remote" ]] && { printf ''; return 0; }
+  tel_sha256 "$remote"
+}
+
+# tel_current_branch: branch atual, ou vazio se HEAD destacado / fora de repo.
+tel_current_branch() {
+  local branch
+  branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || printf '')
+  [[ "$branch" == "HEAD" ]] && { printf ''; return 0; }
+  printf '%s' "$branch"
+}
+
+# tel_jira_key <branch>: extrai a última ocorrência de [A-Z][A-Z0-9]+-[0-9]+.
+tel_jira_key() {
+  local branch="${1:-$(tel_current_branch)}"
+  [[ -z "$branch" ]] && { printf ''; return 0; }
+  printf '%s' "$branch" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | tail -1 || printf ''
+}
+
+# tel_branch_slug <branch>: normaliza uma branch para nome de arquivo seguro.
+# Substitui "/" por "-", remove ".." e qualquer caractere fora de [A-Za-z0-9._-]
+# (defesa contra path traversal).
+tel_branch_slug() {
+  local branch="${1:-$(tel_current_branch)}"
+  [[ -z "$branch" ]] && { printf 'unknown-branch'; return 0; }
+  local slug
+  slug=$(printf '%s' "$branch" | tr '/' '-' | sed 's/\.\.//g' | sed 's/[^A-Za-z0-9._-]/-/g')
+  [[ -z "$slug" ]] && slug="unknown-branch"
+  printf '%s' "$slug"
+}
+
+# tel_base_commit: SHA curto do HEAD atual, ou vazio.
+tel_base_commit() {
+  git rev-parse --short HEAD 2>/dev/null || printf ''
+}
+
+# tel_branch_start_ms <branch>: melhor estimativa do "nascimento" da branch
+# atual NESTA MAQUINA, usada pelo ledger de posse (claims.jq) para delimitar
+# a janela de elegibilidade de turnos orfaos no bootstrap (ver
+# adr/0009-atribuicao-por-nascimento-de-branch.md, que emenda
+# adr/0007-metricas-granulares-por-commit.md). Ancorar apenas na data do
+# commit do merge-base superatribuia turnos de dias/semanas antes do
+# trabalho real comecar, sempre que a branch base (develop/main/master) nao
+# recebia commit novo havia tempo.
+#
+# Cascata (do mais fiel ao mais generico):
+#   1. reflog da branch: timestamp da entrada MAIS ANTIGA ainda presente no
+#      reflog local (git reflog expira por padrao apos ~90 dias, mas para o
+#      caso de uso aqui isso e suficiente) — aproxima o instante do
+#      checkout/criacao local da branch.
+#   2. primeiro commit exclusivo da branch (<merge-base>..HEAD), quando nao
+#      ha reflog (clone raso, `git gc`, worktree novo, Copilot CLI sem
+#      historico de reflog).
+#   3. data do commit do merge-base com a base (develop/main/master) —
+#      fallback original da ADR-0007, mantido apenas quando os passos
+#      anteriores nao produzem nada.
+#   4. teto de lookback (ONEFLOW_CLAIM_MAX_LOOKBACK_H, em horas, default 48):
+#      a janela NUNCA recua alem de "agora menos o teto", mesmo que os
+#      passos 1-3 apontem para uma data mais antiga — protege exatamente o
+#      caso real que motivou esta correcao (branch cortada de uma base cujo
+#      ultimo commit e de dias atras).
+#
+# Imprime "<epochMs>|<source>", onde source e um de:
+#   reflog | first-commit | merge-base | lookback-cap | none
+# "none" apenas quando nem sequer o teto de lookback pode ser calculado
+# (ex.: `date` indisponivel) — fail-open, equivalente a nao aplicar nenhuma
+# janela adicional (claims.jq trata epochMs=null como "sem janela extra").
+tel_branch_start_ms() {
+  local branch="${1:-$(tel_current_branch)}"
+  [[ -z "$branch" ]] && { printf 'null|none'; return 0; }
+
+  local cap_h cap_s now_s cap_floor_s
+  cap_h="${ONEFLOW_CLAIM_MAX_LOOKBACK_H:-48}"
+  [[ "$cap_h" =~ ^[0-9]+$ ]] || cap_h=48
+  now_s=$(date -u +%s 2>/dev/null || printf '')
+  cap_floor_s=""
+  if [[ "$now_s" =~ ^[0-9]+$ ]]; then
+    cap_s=$((cap_h * 3600))
+    cap_floor_s=$((now_s - cap_s))
+  fi
+
+  local candidate_s="" source=""
+
+  # 1. reflog — "git reflog show --date=unix <branch>" imprime o epoch dentro
+  # de "@{<epoch>}"; as entradas vem da mais nova para a mais antiga, entao a
+  # ULTIMA linha (tail -1) e a mais antiga ainda presente no reflog.
+  local reflog_oldest
+  reflog_oldest=$(git reflog show --date=unix "$branch" 2>/dev/null | tail -1)
+  if [[ -n "$reflog_oldest" ]]; then
+    candidate_s=$(printf '%s' "$reflog_oldest" | grep -oE '@\{[0-9]+\}' | grep -oE '[0-9]+' | head -1)
+    [[ "$candidate_s" =~ ^[0-9]+$ ]] && source="reflog" || candidate_s=""
+  fi
+
+  # 2/3. sem reflog -> primeiro commit exclusivo da branch, ou data do
+  # merge-base quando a branch ainda nao tem commit proprio.
+  if [[ -z "$candidate_s" ]]; then
+    local merge_base=""
+    # shellcheck disable=SC2206 # split intencional por espaco (lista de branches)
+    local base_branches=(${ONEFLOW_BASE_BRANCHES:-develop main master})
+    local base_candidate
+    for base_candidate in "${base_branches[@]}"; do
+      merge_base=$(git merge-base HEAD "$base_candidate" 2>/dev/null || printf '')
+      [[ -n "$merge_base" ]] && break
+    done
+    if [[ -n "$merge_base" ]]; then
+      local first_commit_s
+      first_commit_s=$(git log "${merge_base}..HEAD" --format=%ct --reverse 2>/dev/null | head -1)
+      if [[ "$first_commit_s" =~ ^[0-9]+$ ]]; then
+        candidate_s="$first_commit_s"
+        source="first-commit"
+      else
+        local mb_s
+        mb_s=$(git log -1 --format=%ct "$merge_base" 2>/dev/null || printf '')
+        if [[ "$mb_s" =~ ^[0-9]+$ ]]; then
+          candidate_s="$mb_s"
+          source="merge-base"
+        fi
+      fi
+    fi
+  fi
+
+  # 4. teto de lookback — nunca deixa a janela recuar alem do teto, mesmo
+  # substituindo o resultado dos passos anteriores.
+  if [[ -n "$cap_floor_s" ]]; then
+    if [[ -z "$candidate_s" ]] || (( candidate_s < cap_floor_s )); then
+      candidate_s="$cap_floor_s"
+      source="lookback-cap"
+    fi
+  fi
+
+  if [[ "$candidate_s" =~ ^[0-9]+$ ]]; then
+    printf '%s|%s' "$((candidate_s * 1000))" "$source"
+  else
+    printf 'null|none'
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Artefato de metricas (.1flow/metrics/<branch-slug>.json) — fonte unica de
+# caminho e do predicado de agregacao vazia, para nao duplicar esta logica
+# entre aggregate.sh e pre-commit-step.sh (a duplicacao ja causou divergencia
+# documentada em um bug anterior).
+# ---------------------------------------------------------------------------
+
+# tel_metrics_dir [repo_root]: diretorio .1flow/metrics dentro do repositorio.
+# SEMPRE resolvido a partir de repo_root (git rev-parse --show-toplevel por
+# padrao) — nunca do diretorio de trabalho atual.
+tel_metrics_dir() {
+  local repo_root="${1:-}"
+  [[ -z "$repo_root" ]] && repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+  [[ -z "$repo_root" ]] && { printf ''; return 0; }
+  printf '%s/.1flow/metrics' "$repo_root"
+}
+
+# tel_metrics_file <branch> [repo_root]: caminho completo do arquivo de
+# metricas da branch informada.
+tel_metrics_file() {
+  local branch="${1:?tel_metrics_file requer uma branch}"
+  local repo_root="${2:-}"
+  local dir
+  dir=$(tel_metrics_dir "$repo_root")
+  [[ -z "$dir" ]] && { printf ''; return 0; }
+  printf '%s/%s.json' "$dir" "$(tel_branch_slug "$branch")"
+}
+
+# tel_metrics_is_empty <arquivo>: "true" se o arquivo nao existir, nao for
+# JSON valido, ou representar uma agregacao integralmente vazia. Schema 1.0
+# unico (blocks[]) — ver adr/0011-consolidacao-schema-1-0.md. Nao ha mais
+# fallback para commits[]/pending/sessions[] no topo (schemas historicos
+# 2.x/3.x/4.0/5.0 nao sao mais aceitos por aggregate.jq). Usado pela guarda
+# anti-vazio de aggregate.sh — nunca reimplementar este jq em outro lugar.
+tel_metrics_is_empty() {
+  local file="${1:-}"
+  [[ -z "$file" || ! -f "$file" ]] && { printf 'true'; return 0; }
+  jq -r '
+    (.totals.turns == 0 and .totals.totalTokens == 0
+     and ((.blocks // []) | length) == 0
+     and (.byAgent | length) == 0 and (.byModel | length) == 0)
+  ' "$file" 2>/dev/null || printf 'true'
+}
+
+# tel_task_feature_key [branch]: localiza o arquivo de contexto de task
+# (docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md) cuja linha
+# "- **Branch:** `<branch>`" corresponde a branch atual, e retorna APENAS o
+# FEATURE-KEY (nome do diretorio pai) — nunca o caminho do arquivo (persistir
+# caminho de arquivo especifico de negocio violaria a politica declarada em
+# README.md). Fail-open: retorna vazio se faltar
+# git, chave Jira na branch, docs/contexts/task ou nenhum candidato aprovado.
+# Nunca usa `stat` (flags divergem macOS/Linux) — apenas find + grep -F
+# (match literal, nunca regex, para a linha Branch — protecao contra
+# injecao). Simplificacao em relacao ao protocolo completo de
+# task-context.instructions.md: primeiro candidato aprovado vence (sem
+# desempate por recencia) — aceitavel aqui pois o unico uso e rotular a
+# metrica, nao carregar requisitos.
+tel_task_feature_key() {
+  local branch="${1:-$(tel_current_branch)}"
+  [[ -z "$branch" ]] && { printf ''; return 0; }
+
+  local jira_key
+  jira_key=$(tel_jira_key "$branch")
+  [[ -z "$jira_key" ]] && { printf ''; return 0; }
+
+  local repo_root
+  repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+  [[ -z "$repo_root" ]] && { printf ''; return 0; }
+
+  local contexts_dir="${repo_root}/docs/contexts/task"
+  [[ -d "$contexts_dir" ]] || { printf ''; return 0; }
+
+  local candidate
+  local branch_line="- **Branch:** \`${branch}\`"
+
+  # Nivel 1: candidatos pelo nome do arquivo (indice barato, sem I/O de
+  # conteudo alem da propria validacao abaixo).
+  while IFS= read -r candidate; do
+    [[ -z "$candidate" ]] && continue
+    if head -30 "$candidate" 2>/dev/null | grep -Fq -- "$branch_line"; then
+      basename "$(dirname "$candidate")"
+      return 0
+    fi
+  done < <(find "$contexts_dir" -maxdepth 2 -type f -name "${jira_key}-task.context.md" 2>/dev/null)
+
+  # Nivel 3: fallback por conteudo (branch/task renomeados) — teto de 100
+  # arquivos para custo previsivel.
+  local n=0
+  while IFS= read -r candidate; do
+    [[ -z "$candidate" ]] && continue
+    n=$((n + 1))
+    [[ $n -gt 100 ]] && break
+    if head -30 "$candidate" 2>/dev/null | grep -Fq -- "$branch_line"; then
+      basename "$(dirname "$candidate")"
+      return 0
+    fi
+  done < <(find "$contexts_dir" -maxdepth 2 -type f -name "*-task.context.md" 2>/dev/null)
+
+  printf ''
+  return 0
+}
+
+# tel_task_feature_key_reason [branch]: motivo pelo qual tel_task_feature_key
+# resolveu ou nao resolveu um featureKey, SEM alterar o contrato de retorno
+# daquela funcao (fail-open preservado — continua retornando apenas o
+# featureKey ou vazio). Usado para popular scope.featureKeySource no arquivo
+# de metricas, tornando o valor null AUDITAVEL em vez de silencioso (ver
+# Fase 4 do plano de fidelidade/rastreabilidade). Nunca deriva/inventa um
+# featureKey a partir de outra fonte — apenas classifica a AUSENCIA.
+#
+# Valores possiveis: "resolved" (featureKey encontrado), "no-branch"
+# (sem branch atual/HEAD destacado), "no-jira-key" (branch sem chave Jira
+# reconhecivel), "no-repo-root" (fora de um repositorio git),
+# "no-contexts-dir" (docs/contexts/task/ nao existe neste repositorio),
+# "no-candidate-matched" (diretorio existe mas nenhum arquivo de contexto
+# corresponde a branch atual).
+tel_task_feature_key_reason() {
+  local branch="${1:-$(tel_current_branch)}"
+  [[ -z "$branch" ]] && { printf 'no-branch'; return 0; }
+
+  local jira_key
+  jira_key=$(tel_jira_key "$branch")
+  [[ -z "$jira_key" ]] && { printf 'no-jira-key'; return 0; }
+
+  local repo_root
+  repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+  [[ -z "$repo_root" ]] && { printf 'no-repo-root'; return 0; }
+
+  local contexts_dir="${repo_root}/docs/contexts/task"
+  [[ -d "$contexts_dir" ]] || { printf 'no-contexts-dir'; return 0; }
+
+  local resolved
+  resolved=$(tel_task_feature_key "$branch")
+  if [[ -n "$resolved" ]]; then
+    printf 'resolved'
+  else
+    printf 'no-candidate-matched'
+  fi
+  return 0
+}
+
+# tel_ide_storage_root: raiz de workspaceStorage por SO. Vazio se não localizável.
+tel_ide_storage_root() {
+  local uname_s
+  uname_s=$(uname -s 2>/dev/null || printf '')
+  case "$uname_s" in
+    Darwin)
+      printf '%s/Library/Application Support/Code/User' "${HOME:-}"
+      ;;
+    Linux)
+      printf '%s/.config/Code/User' "${HOME:-}"
+      ;;
+    *)
+      # Windows (Git Bash/WSL) ou desconhecido: melhor esforço via APPDATA.
+      if [[ -n "${APPDATA:-}" ]]; then
+        printf '%s/Code/User' "${APPDATA}"
+      else
+        printf ''
+      fi
+      ;;
+  esac
+}
+
+# tel_find_workspace_file <relpath_suffix>
+# Localiza um arquivo dentro de qualquer workspaceStorage/<hash>/<relpath_suffix>
+# (ex.: "chatSessions/<sessionId>.jsonl" ou
+# "GitHub.copilot-chat/debug-logs/<sessionId>/models.json"). Retorna vazio se
+# não encontrado ou se a raiz de storage não puder ser resolvida.
+tel_find_workspace_file() {
+  local relpath="${1:?tel_find_workspace_file requer um sufixo de caminho}"
+  local root
+  root="$(tel_ide_storage_root)"
+  [[ -z "$root" || ! -d "${root}/workspaceStorage" ]] && { printf ''; return 0; }
+  # GitHub.copilot-chat/transcripts/<sessionId>.jsonl is one level deeper than
+  # chatSessions/<sessionId>.jsonl. Avoid non-portable find options here:
+  # macOS find does not implement GNU's -maxdepth.
+  find "${root}/workspaceStorage" -path "*/${relpath}" -type f 2>/dev/null | head -1
+}
+
+# ---------------------------------------------------------------------------
+# Escrita atômica e utilidades JSON
+# ---------------------------------------------------------------------------
+
+# tel_json_escape <string>: escapa uma string para uso como valor JSON (com aspas).
+tel_json_escape() {
+  local input="${1:-}"
+  if command -v python3 &>/dev/null; then
+    printf '%s' "$input" | python3 -c "import sys,json; print(json.dumps(sys.stdin.read()))" 2>/dev/null && return 0
+  fi
+  if command -v jq &>/dev/null; then
+    printf '%s' "$input" | jq -Rs '.' 2>/dev/null && return 0
+  fi
+  # Fallback manual: escapa barras invertidas, aspas e novas linhas.
+  local escaped
+  escaped=$(printf '%s' "$input" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}' | sed 's/\\n$//')
+  printf '"%s"' "$escaped"
+}
+
+# tel_atomic_write <arquivo_destino> <conteudo>
+# Escreve via arquivo temporário no mesmo diretório + mv, evitando leituras
+# parciais por outros processos (ex.: aggregate.sh rodando em paralelo).
+tel_atomic_write() {
+  local dest="${1:?tel_atomic_write requer arquivo de destino}"
+  local content="${2:-}"
+  local dir
+  dir=$(dirname "$dest")
+  mkdir -p "$dir" 2>/dev/null || { tel_log_degraded "nao foi possivel criar diretorio $dir"; return 1; }
+  local tmp
+  tmp="${dest}.tmp.$$"
+  printf '%s' "$content" > "$tmp" 2>/dev/null || { tel_log_degraded "nao foi possivel escrever $tmp"; return 1; }
+  mv -f "$tmp" "$dest" 2>/dev/null || { tel_log_degraded "nao foi possivel mover $tmp para $dest"; rm -f "$tmp" 2>/dev/null; return 1; }
+  return 0
+}
+
+# tel_now_iso: timestamp atual em ISO 8601 UTC.
+tel_now_iso() {
+  date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || printf 'unknown'
+}
+
+# ---------------------------------------------------------------------------
+# Resolução de workspaceStorage → repositório (base da coleta pull, sem hooks)
+# ---------------------------------------------------------------------------
+
+# tel_workspace_storage_dirs: imprime, um por linha, os hashes de
+# workspaceStorage/<hash> cujo workspace (pasta única ou multi-root) contém a
+# raiz do repositório git atual. Necessário porque o VS Code guarda o
+# histórico de chat (chatSessions/<sessionId>.jsonl) por workspaceStorage, não
+# por repositório — e este workspace é multi-root (várias pastas por
+# .code-workspace).
+#
+# Requer python3 (já é dependência leve usada por tel_json_escape). Sem
+# python3, retorna vazio e o chamador degrada graciosamente (fail-open).
+tel_workspace_storage_dirs() {
+  local repo_root
+  repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+  [[ -z "$repo_root" ]] && { printf ''; return 0; }
+
+  local storage_root
+  storage_root="$(tel_ide_storage_root)"
+  [[ -z "$storage_root" || ! -d "${storage_root}/workspaceStorage" ]] && { printf ''; return 0; }
+
+  if ! command -v python3 &>/dev/null; then
+    tel_log_degraded "python3 ausente - resolucao de workspaceStorage desabilitada"
+    printf ''
+    return 0
+  fi
+
+  python3 - "${storage_root}/workspaceStorage" "$repo_root" <<'PYEOF' 2>/dev/null
+import sys, os, json, glob, re
+from urllib.parse import urlparse, unquote
+
+
+def uri_to_path(uri):
+    if not uri or not uri.startswith('file://'):
+        return None
+    return unquote(urlparse(uri).path)
+
+
+def strip_jsonc(text):
+    # .code-workspace aceita comentarios e virgula sobrando (JSONC), o que
+    # quebra json.loads estrito. Remove // e /* */ respeitando strings, e
+    # remove virgulas finais antes de '}'/']'. Best-effort: erro de parse
+    # apos a limpeza e tratado pelo chamador (fail-open).
+    out = []
+    i, n, in_string, escape = 0, len(text), False, False
+    while i < n:
+        c = text[i]
+        if in_string:
+            out.append(c)
+            if escape:
+                escape = False
+            elif c == '\\':
+                escape = True
+            elif c == '"':
+                in_string = False
+            i += 1
+            continue
+        if c == '"':
+            in_string = True
+            out.append(c)
+            i += 1
+            continue
+        if c == '/' and i + 1 < n and text[i + 1] == '/':
+            while i < n and text[i] not in '\n\r':
+                i += 1
+            continue
+        if c == '/' and i + 1 < n and text[i + 1] == '*':
+            i += 2
+            while i + 1 < n and not (text[i] == '*' and text[i + 1] == '/'):
+                i += 1
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return re.sub(r',(\s*[}\]])', r'\1', ''.join(out))
+
+
+def load_json_tolerant(path):
+    with open(path, 'r', encoding='utf-8') as f:
+        raw = f.read()
+    try:
+        return json.loads(raw)
+    except Exception:
+        return json.loads(strip_jsonc(raw))
+
+
+storage_root, repo_root = sys.argv[1], sys.argv[2]
+repo_root = os.path.realpath(repo_root)
+
+matches = []
+for ws_file in glob.glob(os.path.join(storage_root, '*', 'workspace.json')):
+    hash_dir = os.path.basename(os.path.dirname(ws_file))
+    try:
+        data = load_json_tolerant(ws_file)
+    except Exception:
+        continue
+
+    folder_uri = data.get('folder')
+    if folder_uri:
+        p = uri_to_path(folder_uri)
+        if p and os.path.realpath(p) == repo_root:
+            matches.append(hash_dir)
+            continue
+
+    ws_uri = data.get('workspace')
+    if ws_uri:
+        ws_path = uri_to_path(ws_uri)
+        if not ws_path or not os.path.isfile(ws_path):
+            continue
+        try:
+            ws_data = load_json_tolerant(ws_path)
+        except Exception:
+            continue
+        ws_dir = os.path.dirname(ws_path)
+        for folder in ws_data.get('folders', []):
+            rel = folder.get('path')
+            if not rel:
+                continue
+            abs_path = rel if os.path.isabs(rel) else os.path.join(ws_dir, rel)
+            if os.path.realpath(abs_path) == repo_root:
+                matches.append(hash_dir)
+                break
+
+for m in sorted(set(matches)):
+    print(m)
+PYEOF
+}
+
+# ---------------------------------------------------------------------------
+# Marcador semântico de telemetria (emitido pelos agentes 1Flow)
+#
+# Formato: linha de resumo legível em texto puro (nunca HTML/JSON), com
+# prefixo/sufixo literais e pares `chave=valor` separados por espaço.
+# Exemplo real emitido por um agente:
+#   [1flow-usage] agent=fiserv-dod outcome=approved skills=coverage-enforcement handoff=fiserv-release risk=alto branch=feature-LBCO-1033 repo=ai-sdlc-workflow-ui [/1flow-usage]
+# ---------------------------------------------------------------------------
+
+# Prefixo/sufixo literais do marcador — nunca tratados como regex (grep -F).
+TEL_MARKER_PREFIX='[1flow-usage] '
+TEL_MARKER_SUFFIX=' [/1flow-usage]'
+
+# Rótulos curtos aceitos dentro do marcador (chave=valor) e o campo canônico
+# correspondente no JSON de métricas — mantido idêntico ao schema anterior
+# para não exigir nenhuma mudança em aggregate.jq/claims.jq.
+#   agent    -> agent            (slug, obrigatório)
+#   outcome  -> outcome          (enum, obrigatório)
+#   skills   -> skills           (lista separada por vírgula)
+#   instructions -> instructions (lista separada por vírgula, schema 5.0 —
+#                                  mesma validação de slug de skills; DECLARADO
+#                                  pelo agente, nunca confirmado por leitura)
+#   handoff  -> handoffTo        (slug)
+#   risk     -> riskLevel        (enum)
+#   blocking -> blockingFindings (inteiro)
+#   files    -> filesPlanned     (inteiro)
+#   branch   -> branchSlug       (slug-"loose": aceita maiúsculas/dígitos/./_/- — mesma forma de tel_branch_slug())
+#   repo     -> repoName         (slug-"loose", mesma forma acima)
+# `branch`/`repo` são auto-declarados pelo próprio agente (ver
+# ai-usage-telemetry.instructions.md) e NUNCA substituem o ledger de posse
+# (claims.jq) como fonte de atribuição — servem apenas como cross-check
+# (quality.branchMarkerMismatches) e desempate em cenário multi-root.
+TEL_MARKER_ALLOWED_OUTCOMES='approved,blocked,completed,error,n/a'
+TEL_MARKER_ALLOWED_RISK='baixo,medio,alto,critico'
+
+# tel_extract_markers_all <transcript_path> <session_id>: varre TODAS as
+# ocorrências do marcador `[1flow-usage] chave=valor ... [/1flow-usage]` no
+# transcript (não apenas a última — sem hooks, a extração roda por sessão
+# inteira, não por turno). Cada ocorrência é tokenizada por espaço (nunca por
+# regex livre) e cada campo é validado individualmente contra um regex/enum
+# fixo — não há parsing de JSON nem de qualquer estrutura livre. Imprime uma
+# linha NDJSON por ocorrência válida (deduplicada), cada uma com `sessionId`
+# e `ordinal` (posição sequencial, 0-based) adicionados — usados pelo ledger
+# de posse (claims.jq) como chave `<sessionId>#<ordinal>`.
+#
+# Correlação com requestId (ver ADR-0006 e ADR-0007): o transcript é um delta
+# log NDJSON — um objeto JSON por linha, path `k=["requests", <idx>, ...]`
+# (mesmo formato que extract-usage.jq já navega). A varredura é feita
+# **request a request** (não mais em blob nem por linha inteira): uma linha
+# `kind:0` (snapshot completo) é decomposta e cada `requests[i]` é
+# reserializado e varrido isoladamente — o índice `i` é conhecido por
+# construção (posição no array), então o `requestId` é **sempre** resolvível
+# para um marcador dentro de `requests[i]` (diferente da varredura em blob
+# anterior, que não sabia de qual request do lote um marcador tinha vindo).
+# O mesmo vale para `kind:2` (append de requests). Para `kind:1` associado a
+# `requests[idx, ...]` (streaming incremental normal), o índice já vem
+# explícito na própria linha. Um mapa índice->requestId é reconstruído
+# incrementalmente a partir dessas mesmas linhas (kind 0 preenche do
+# snapshot inicial, kind 2 faz append, kind 1 com
+# `k=["requests", idx, "requestId"]` corrige um valor pontual). Qualquer
+# conteúdo fora de `requests[]` (formato não reconhecido, ou ocorrência
+# legada de um transcript anterior a esta versão) ainda é varrido como
+# rede de segurança — apenas sem `requestId` resolvível, nunca inventado.
+# `requestId` é o mesmo identificador opaco que extract-usage.jq já persiste
+# por turno; nenhum dado novo de conteúdo é lido ou propagado por esta
+# mudança (GR-SEC-03).
+#
+# Nota de formato: como o marcador usa apenas caracteres que nunca exigem
+# escaping em JSON (letras, dígitos, `=`, `-`, `,`, `/`, espaço), o candidato
+# encontrado no transcript (armazenado como valor de uma string JSON) é
+# idêntico ao texto lógico emitido pelo agente — nenhuma decodificação de
+# escaping é necessária (diferente do formato HTML/JSON anterior).
+# Ocorrências que não seguem a gramática (ex.: o próprio texto desta
+# instrução sendo citado em uma resposta) são silenciosamente ignoradas —
+# não é tratado como erro. Streaming do VS Code grava o mesmo texto final
+# mais de uma vez (snapshot incremental); ocorrências consecutivas com
+# payload IDÊNTICO (incluindo `requestId`, quando presente) são colapsadas em
+# uma única entrada.
+#
+# Segurança: localiza o prefixo/sufixo de forma literal (nunca regex), nunca
+# interpola o conteúdo do transcript em `eval` ou comandos de shell. `agent`
+# e `outcome` são obrigatórios e validados por regex/enum — a ausência ou
+# invalidade de qualquer um descarta o marcador inteiro. Campos opcionais
+# com valor fora do padrão são descartados individualmente (marcador
+# continua válido). Continua sendo a ÚNICA parte do coletor que lê conteúdo
+# de resposta do agente — por desenho: o marcador só existe porque o próprio
+# agente o emite como último ato da resposta
+# (ai-usage-telemetry.instructions.md); extract-usage.jq (tokens/modelo)
+# nunca lê `message`/`response`. Uma linha JSON malformada é ignorada
+# (fail-open) sem interromper a varredura das linhas seguintes.
+tel_extract_markers_all() {
+  local transcript="${1:-}"
+  local session_id="${2:-}"
+  [[ -z "$transcript" || ! -f "$transcript" ]] && return 0
+  command -v python3 &>/dev/null || return 0
+
+  python3 - "$transcript" "$session_id" "$TEL_MARKER_PREFIX" "$TEL_MARKER_SUFFIX" "$TEL_MARKER_ALLOWED_OUTCOMES" "$TEL_MARKER_ALLOWED_RISK" <<'PYEOF' 2>/dev/null
+import sys, json, re
+
+transcript_path, session_id, PREFIX, SUFFIX, outcomes_csv, risk_csv = sys.argv[1:7]
+ALLOWED_OUTCOMES = set(outcomes_csv.split(','))
+ALLOWED_RISK = set(risk_csv.split(','))
+
+SLUG_RE = re.compile(r'^[a-z][a-z0-9-]*$')
+INT_RE = re.compile(r'^[0-9]{1,4}$')
+# Slug "loose" para branch/repo (ver tel_branch_slug()/tel_repo_name() em
+# lib/common.sh): aceita maiusculas, digitos, ponto, underscore e hifen —
+# mais permissivo que SLUG_RE (agent/skills/handoff), que exige minuscula
+# inicial e nao aceita ponto/underscore. Nunca usado para campos com
+# significado de enum/controle (agent/outcome/risk), apenas para os valores
+# auto-declarados branch/repo.
+SLUG_LOOSE_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')
+
+
+def parse_tokens(candidate):
+    # Tokeniza por espaco; cada token deve ser `chave=valor` (sem espacos
+    # internos no valor). Tokens sem `=` ou com chave desconhecida sao
+    # ignorados silenciosamente.
+    out = {}
+    for tok in candidate.split():
+        if '=' not in tok:
+            continue
+        key, _, value = tok.partition('=')
+        if key and value:
+            out[key] = value
+    return out
+
+
+def sanitize(raw):
+    agent = raw.get('agent', '')
+    outcome = raw.get('outcome', '')
+    if not SLUG_RE.match(agent):
+        return None
+    if outcome not in ALLOWED_OUTCOMES:
+        return None
+
+    result = {'agent': agent, 'outcome': outcome}
+
+    skills_raw = raw.get('skills', '')
+    if skills_raw:
+        skills = [s for s in skills_raw.split(',') if SLUG_RE.match(s)]
+        if skills:
+            result['skills'] = skills
+
+    # instructions (schema 5.0): mesma validação/semantica de skills — lista
+    # de slugs de .github/instructions/<slug>.instructions.md DECLARADOS pelo
+    # proprio agente. Nunca adiciona model/subagents (ver plano de schema
+    # 5.0) — identidade/modelo de subagente vem exclusivamente de
+    # toolInvocationSerialized, observado estruturalmente em
+    # extract-usage.jq/aggregate.jq, nunca do marcador.
+    instructions_raw = raw.get('instructions', '')
+    if instructions_raw:
+        instructions = [s for s in instructions_raw.split(',') if SLUG_RE.match(s)]
+        if instructions:
+            result['instructions'] = instructions
+
+    handoff = raw.get('handoff', '')
+    if handoff and SLUG_RE.match(handoff):
+        result['handoffTo'] = handoff
+
+    risk = raw.get('risk', '')
+    if risk in ALLOWED_RISK:
+        result['riskLevel'] = risk
+
+    blocking = raw.get('blocking', '')
+    if blocking and INT_RE.match(blocking):
+        result['blockingFindings'] = int(blocking)
+
+    files = raw.get('files', '')
+    if files and INT_RE.match(files):
+        result['filesPlanned'] = int(files)
+
+    branch = raw.get('branch', '')
+    if branch and SLUG_LOOSE_RE.match(branch):
+        result['branchSlug'] = branch
+
+    repo = raw.get('repo', '')
+    if repo and SLUG_LOOSE_RE.match(repo):
+        result['repoName'] = repo
+
+    return result
+
+
+def find_markers_in_text(text):
+    # Retorna a lista de candidatos brutos (texto entre PREFIX/SUFFIX) na
+    # ordem em que aparecem neste texto — identico ao laço original, so que
+    # aplicado a um escopo menor (um request isolado) em vez da linha inteira.
+    found = []
+    pos = 0
+    while True:
+        start = text.find(PREFIX, pos)
+        if start == -1:
+            break
+        end = text.find(SUFFIX, start)
+        if end == -1:
+            break
+        found.append(text[start + len(PREFIX):end])
+        pos = end + len(SUFFIX)
+    return found
+
+
+def find_markers_in_value(value):
+    # Serializa um valor (ex.: um request individual) e varre o resultado.
+    # Reserializar preserva os caracteres literais de qualquer string de
+    # texto contida (o marcador usa apenas caracteres que nunca mudam sob
+    # re-escaping JSON — ver nota de formato acima) — permite varrer UM
+    # request isoladamente em vez da linha inteira, o que e o que da a cada
+    # marcador um indice de origem conhecido por construcao.
+    try:
+        text = json.dumps(value, ensure_ascii=False)
+    except Exception:
+        return []
+    return find_markers_in_text(text)
+
+
+# Mapa incremental indice-de-request -> requestId, reconstruido a partir do
+# proprio delta log (mesmo formato que extract-usage.jq navega). Um indice
+# sem requestId conhecido fica com None (nunca inventado).
+known_request_ids = []
+
+
+def note_requests_snapshot(requests):
+    global known_request_ids
+    known_request_ids = [
+        (r.get('requestId') if isinstance(r, dict) else None)
+        for r in (requests or [])
+    ]
+
+
+def note_requests_append(appended):
+    for r in (appended or []):
+        known_request_ids.append(r.get('requestId') if isinstance(r, dict) else None)
+
+
+# Mapa incremental indice-de-request -> requestId, reconstruido a partir do
+# proprio delta log (mesmo formato que extract-usage.jq navega). Um indice
+# sem requestId conhecido fica com None (nunca inventado).
+known_request_ids = []
+
+
+def note_requests_snapshot(requests):
+    global known_request_ids
+    known_request_ids = [
+        (r.get('requestId') if isinstance(r, dict) else None)
+        for r in (requests or [])
+    ]
+
+
+def note_requests_append(appended):
+    for r in (appended or []):
+        known_request_ids.append(r.get('requestId') if isinstance(r, dict) else None)
+
+
+def note_request_id_set(idx, value):
+    if not isinstance(idx, int) or idx < 0:
+        return
+    while len(known_request_ids) <= idx:
+        known_request_ids.append(None)
+    known_request_ids[idx] = value
+
+
+def emit_candidates(candidates, request_id, sink):
+    for candidate in candidates:
+        tokens = parse_tokens(candidate)
+        sanitized = sanitize(tokens)
+        if sanitized is None:
+            continue
+        if request_id:
+            sanitized['requestId'] = request_id
+        sink.append(sanitized)
+
+
+results = []
+
+try:
+    with open(transcript_path, 'r', encoding='utf-8', errors='ignore') as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line:
+                continue
+
+            try:
+                obj = json.loads(line)
+            except Exception:
+                # Linha JSON malformada: nao interrompe a varredura das
+                # demais linhas (fail-open).
+                continue
+            if not isinstance(obj, dict):
+                continue
+
+            kind = obj.get('kind')
+            k = obj.get('k')
+            v = obj.get('v')
+            line_candidates = []
+
+            if kind == 0:
+                # Snapshot completo: varre CADA request isoladamente — o
+                # indice e conhecido por construcao (posicao no array),
+                # entao o requestId e SEMPRE resolvivel para marcadores
+                # dentro de requests[i] (diferente da varredura em blob
+                # anterior, que nao sabia de qual request um marcador veio).
+                requests = (v or {}).get('requests') or []
+                for idx, r in enumerate(requests):
+                    req_id = r.get('requestId') if isinstance(r, dict) else None
+                    emit_candidates(find_markers_in_value(r), req_id, line_candidates)
+                # Catch-all: qualquer marcador fora de requests[] (formato
+                # nao reconhecido, ou fixture sintetica de teste) continua
+                # sendo encontrado, apenas sem requestId resolvivel — nunca
+                # inventado. Evita duplicar o que ja foi encontrado acima
+                # varrendo apenas o restante do payload.
+                v_without_requests = {kk: vv for kk, vv in (v or {}).items() if kk != 'requests'}
+                emit_candidates(find_markers_in_value(v_without_requests), None, line_candidates)
+                note_requests_snapshot(requests)
+
+            elif kind == 2 and isinstance(k, list) and len(k) == 1 and k[0] == 'requests':
+                # Append de requests (kind:2): mesmo raciocinio do kind:0 —
+                # cada item novo ja traz o proprio requestId.
+                appended = v or []
+                for r in appended:
+                    req_id = r.get('requestId') if isinstance(r, dict) else None
+                    emit_candidates(find_markers_in_value(r), req_id, line_candidates)
+                note_requests_append(appended)
+
+            elif kind == 1 and isinstance(k, list) and len(k) >= 2 and k[0] == 'requests':
+                # Streaming incremental normal (ex.: k=["requests", idx,
+                # "response"]): o indice ja e conhecido explicitamente na
+                # propria linha.
+                idx = k[1]
+                req_id = None
+                if isinstance(idx, int) and 0 <= idx < len(known_request_ids):
+                    req_id = known_request_ids[idx]
+                emit_candidates(find_markers_in_value(v), req_id, line_candidates)
+                if len(k) >= 3 and k[2] == 'requestId':
+                    note_request_id_set(idx, v)
+
+            else:
+                # Formato nao reconhecido: fallback de cobertura total,
+                # varrendo a linha inteira — nunca perde um marcador, apenas
+                # nao resolve requestId (o indice de origem e desconhecido).
+                emit_candidates(find_markers_in_text(line), None, line_candidates)
+
+            results.extend(line_candidates)
+except Exception:
+    sys.exit(0)
+
+# Colapsa duplicatas consecutivas IDENTICAS (streaming grava o mesmo
+# snapshot final mais de uma vez) — aplicado apos a coleta completa, pois
+# agora os candidatos de uma mesma linha (kind:0 com N requests) podem
+# legitimamente ser distintos entre si mesmo compartilhando a mesma linha.
+deduped = []
+last_payload = None
+for payload in results:
+    if payload == last_payload:
+        continue
+    last_payload = payload
+    deduped.append(payload)
+
+for ordinal, payload in enumerate(deduped):
+    payload["sessionId"] = session_id
+    payload["ordinal"] = ordinal
+    print(json.dumps(payload, ensure_ascii=True, separators=(",", ":")))
+PYEOF
+
+
+  return 0
+}
+

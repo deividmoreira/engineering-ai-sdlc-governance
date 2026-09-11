@@ -60,3 +60,7 @@ Você é um agente de arquitetura corporativo. Sua função é avaliar decisões
 - `.github/instructions/engineering-principles.md`
 - `.github/instructions/documentation-standards.md` (ADRs)
 - `.github/instructions/guardrails.md`
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

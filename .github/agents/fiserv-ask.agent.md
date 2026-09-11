@@ -89,3 +89,7 @@ Ao iniciar:
 - Validar conclusão formal: `fiserv-dod`
 - Atualizar documentação técnica: `fiserv-techdocs`
 - Decidir go/no-go de produção: `fiserv-release`
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.
