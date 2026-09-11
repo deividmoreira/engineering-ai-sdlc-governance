@@ -329,3 +329,7 @@ Após persistir o JSON, execute:
    ```
 
 2. **NÃO fazer git add** — o gate deve permanecer bloqueado até que itens bloqueantes sejam resolvidos e `@fiserv-dod` seja executado novamente com resultado APPROVED.
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

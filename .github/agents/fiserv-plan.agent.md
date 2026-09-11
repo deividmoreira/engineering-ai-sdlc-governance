@@ -239,3 +239,7 @@ fiserv-release
 - SEM perguntas bloqueantes ao final — pergunte durante o fluxo via `#tool:vscode/askQuestions`
 - O plano DEVE ser apresentado ao usuário após ser salvo
 - Sempre termine exibindo os botões de handoff disponíveis com contexto de quando usá-los
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

@@ -95,3 +95,7 @@ Ref: [standard aplicável]
 - `.github/instructions/quality-gates.md` — metas numéricas
 - `.github/instructions/guardrails.md` — regras invioláveis
 - `.github/skills/code-review-corporate-rules/SKILL.md` — guidelines do agente
+
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

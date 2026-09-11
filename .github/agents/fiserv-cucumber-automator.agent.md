@@ -180,6 +180,10 @@ Se a API exigir autenticação e houver `authService` disponível no projeto:
 And header "Authorization" = "#{@authService.getCatWebFarmAccessToken()}"
 ```
 
+## Telemetria de Uso 1Flow
+
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.
+
 Se não houver mecanismo de autenticação identificado no projeto para uma API que exige auth, **PARE** e informe ao QA:
 
 ```
