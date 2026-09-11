@@ -447,7 +447,10 @@ tel_find_workspace_file() {
   local root
   root="$(tel_ide_storage_root)"
   [[ -z "$root" || ! -d "${root}/workspaceStorage" ]] && { printf ''; return 0; }
-  find "${root}/workspaceStorage" -maxdepth 4 -path "*/${relpath}" -type f 2>/dev/null | head -1
+  # GitHub.copilot-chat/transcripts/<sessionId>.jsonl is one level deeper than
+  # chatSessions/<sessionId>.jsonl. Avoid non-portable find options here:
+  # macOS find does not implement GNU's -maxdepth.
+  find "${root}/workspaceStorage" -path "*/${relpath}" -type f 2>/dev/null | head -1
 }
 
 # ---------------------------------------------------------------------------

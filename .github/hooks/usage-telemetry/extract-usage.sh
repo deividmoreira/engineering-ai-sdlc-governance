@@ -67,6 +67,15 @@ if [[ -z "$SOURCE_FILE" || ! -f "$SOURCE_FILE" ]]; then
   exit 0
 fi
 
+# The Copilot extension stores structural subagent invocations in a separate
+# transcript. Keep them as detected-but-unreconciled until they can be linked
+# to a parent request by stable evidence; never infer ownership by timestamp.
+STRUCTURAL_TRANSCRIPT_FILE=$(tel_find_workspace_file "GitHub.copilot-chat/transcripts/${SESSION_ID}.jsonl")
+SUBAGENT_STATE='[]'
+if [[ -n "$STRUCTURAL_TRANSCRIPT_FILE" && -f "$STRUCTURAL_TRANSCRIPT_FILE" ]]; then
+  SUBAGENT_STATE=$(jq -s -c -f "${SCRIPT_DIR}/extract-subagents.jq" "$STRUCTURAL_TRANSCRIPT_FILE" 2>>"$(tel_home)/collector.log" || printf '[]')
+fi
+
 # ---------------------------------------------------------------------------
 # Cursor incremental (evita reprocessar linhas já folded em execuções anteriores)
 # ---------------------------------------------------------------------------
@@ -163,6 +172,7 @@ fi
 
 TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
   --argjson limits "$MODEL_LIMITS" \
+  --argjson structuralSubagentCalls "$SUBAGENT_STATE" \
   --arg currentRepo "$CURRENT_REPO" \
   --arg currentRemoteHash "$CURRENT_REMOTE_HASH" \
   '
@@ -176,6 +186,7 @@ TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
     remoteHash: ($currentRemoteHash | if . == "" then null else . end),
     selectedModel: .selectedModel,
     modeId: .modeId,
+    structuralSubagentCalls: $structuralSubagentCalls,
     turns: [
       .requestsList[]
       | select(.requestId != null and (.modelStateValue == 1 or .modelStateValue == 2 or .modelStateValue == 3))

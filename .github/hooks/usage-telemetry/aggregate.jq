@@ -96,7 +96,7 @@ def emptyBase:
     contextProfile: { avgPromptTokenDetailsPct: { system: 0, toolDefinitions: 0, history: 0, attachments: 0, other: 0 } },
     blocks: [],
     executions: [],
-    executionSummary: { rootAgentName: null, executionCount: 0, subagentCount: 0, maxDepth: 0, agentNames: [], modelIds: [], skills: [], instructions: [], attribution: "none" },
+    executionSummary: { rootAgentName: null, executionCount: 0, subagentCount: 0, detectedSubagentCount: 0, reconciledSubagentCount: 0, unreconciledSubagentCount: 0, maxDepth: 0, agentNames: [], modelIds: [], skills: [], instructions: [], attribution: "none" },
     sdlc: { agentsInvoked: [], dodRuns: 0, dodApproved: 0, gateBlocks: [] },
     quality: { completeness: "full", degradedReasons: [], limitationCodes: [] }
   };
@@ -283,6 +283,9 @@ def execIdRoot($sessionId; $requestId):
 def execIdChild($sessionId; $requestId; $toolCallId):
   "exec:" + ($sessionId // "unknown") + ":" + ($requestId // "unknown") + ":" + ($toolCallId // "unknown");
 
+def execIdStructural($sessionId; $eventId):
+  "exec:" + ($sessionId // "unknown") + ":struct:" + ($eventId // "unknown");
+
 # markersAtEachIndex: para cada turno (por indice), a lista de TODOS os
 # marcadores desta sessao cujo requestId resolvido bate com o requestId
 # daquele turno — diferente de resolveAgentsForSession (que so guarda o
@@ -340,7 +343,7 @@ def provenanceForRootAgent($resolvedVia):
 # null) — apenas o no raiz carrega as metricas reais do turno
 # (accountingScope="turn-inclusive", ja contabilizadas em totals/byAgent
 # exatamente como antes desta mudanca).
-def buildExecutionsForSession($turns; $markers):
+def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
   markersAtEachIndex($turns; $markers) as $markersAtIdx
   | [ range(0; ($turns | length)) as $i
       | ($turns[$i]) as $t
@@ -411,7 +414,40 @@ def buildExecutionsForSession($turns; $markers):
         ) as $childNodes
       | [$rootNode] + $childNodes
     ]
-  | flatten;
+  | flatten as $turnExecutions
+  | ( [ ($structuralSubagentCalls // [])[]
+        | {
+            executionId: execIdStructural($turns[0].sessionId // null; .eventId),
+            parentExecutionId: null,
+            sessionId: ($turns[0].sessionId // null),
+            requestId: null,
+            toolCallId: (.toolCallId // null),
+            depth: 0,
+            role: "subagent",
+            agentName: (.agentName | normalizeAgentName),
+            agentKind: agentKindFor((.agentName // null) | normalizeAgentName),
+            modelId: null,
+            modelSource: "copilot-transcript",
+            outcome: null,
+            turnState: null,
+            accountingScope: "unallocated",
+            promptTokens: null,
+            completionTokens: null,
+            copilotCredits: null,
+            observedCredits: (.observedCredits // null),
+            metricSource: (.metricSource // "copilot-transcript"),
+            reconciliationStatus: (.reconciliationStatus // "unreconciled"),
+            confidence: (.confidence // "none"),
+            skills: [],
+            instructions: [],
+            provenance: {
+              agentName: { source: "copilot-transcript", confidence: "high" },
+              modelId: { source: "copilot-transcript", confidence: "none" }
+            },
+            limitations: ["subagent-parent-unresolved"]
+          }
+        ] ) as $structuralExecutions
+      | $turnExecutions + $structuralExecutions;
 
 # executionSummaryFor: contagens/listas deduplicadas para um escopo
 # (bloco ou topo) ja fatiado de $allExecutions. attribution segue a mesma
@@ -429,6 +465,9 @@ def executionSummaryFor($executions):
       ),
       executionCount: ($executions | length),
       subagentCount: ($children | length),
+      detectedSubagentCount: ($children | length),
+      reconciledSubagentCount: ($children | map(select(.requestId != null and (.reconciliationStatus // "parent-request") != "unreconciled")) | length),
+      unreconciledSubagentCount: ($children | map(select(.requestId == null or (.reconciliationStatus // "parent-request") == "unreconciled")) | length),
       maxDepth: ($executions | map(.depth) | (max // 0)),
       agentNames: ($executions | map(.agentName) | map(select(. != null)) | unique | sort),
       modelIds: ($executions | map(.modelId) | map(select(. != null)) | unique | sort),
@@ -494,6 +533,7 @@ def executionSummaryFor($executions):
         sessionId: .[0].sessionId,
         startedAt: ([.[].startedAt] | map(select(. != null)) | sort | (first // .[0].startedAt)),
         hostType: (.[0].hostType // "vscode"),
+        structuralSubagentCalls: ([.[].structuralSubagentCalls[]?] | unique_by(.toolCallId)),
         turns: ([.[].turns[]?] | group_by(.requestId) | map(.[-1]))
       })
   ) as $historicalSessions
@@ -513,6 +553,7 @@ def executionSummaryFor($executions):
             sessionId: $s.sessionId,
             startedAt: $s.startedAt,
             hostType: ($s.hostType // "vscode"),
+            structuralSubagentCalls: ($s.structuralSubagentCalls // []),
             turns: ([ $s.turns[]? | select((.requestId // null) != null and claimedByUs($claimTurns[.requestId])) ])
           }
       )
@@ -521,7 +562,9 @@ def executionSummaryFor($executions):
 | (
     ($historicalSessions + [
       $newTurnSessions[] | {
-        sessionId, startedAt, hostType: (.hostType // "vscode"), turns
+        sessionId, startedAt, hostType: (.hostType // "vscode"),
+        structuralSubagentCalls: (.structuralSubagentCalls // []),
+        turns
       }
     ])
     | group_by(.sessionId)
@@ -530,6 +573,7 @@ def executionSummaryFor($executions):
         startedAt: ([.[].startedAt] | map(select(. != null)) | sort | (first // .[0].startedAt)),
         endedAt: null,
         hostType: (.[0].hostType // "vscode"),
+        structuralSubagentCalls: ([.[].structuralSubagentCalls[]?] | unique_by(.toolCallId)),
         turns: (
           [.[].turns[]?]
           | group_by(.requestId)
@@ -805,12 +849,13 @@ def resolveNativeMode($turn):
     | map(
         . as $s
         | (($markersBySession | map(select(.sessionId == $s.sessionId)) | first | .markers) // []) as $sessionMarkersRaw
-        | buildExecutionsForSession($s.turns; $sessionMarkersRaw)
+        | buildExecutionsForSession($s.turns; $sessionMarkersRaw; $s.structuralSubagentCalls)
       )
     | flatten
   ) as $allExecutionsUnindexed
 | ( $allExecutionsUnindexed | reindexExecutions(.) ) as $topExecutions
 | executionSummaryFor($topExecutions) as $topExecutionSummary
+| ($topExecutionSummary.unreconciledSubagentCount // 0) as $topUnreconciledSubagentCount
 
 # --- 8. byModel/byAgent CUMULATIVOS (branch inteira: commitados + pendentes) -
 | computeByModel($allTurns; $sessionModels) as $byModel
@@ -909,7 +954,7 @@ def resolveNativeMode($turn):
 | (
     $resolvedSessions
     | map({
-        sessionId, startedAt, endedAt, hostType,
+      sessionId, startedAt, endedAt, hostType, structuralSubagentCalls,
         turns: (.turns | map(select((.requestId as $rid | ($committedRequestIds | index($rid))) == null)))
       })
     | map(select((.turns | length) > 0))
@@ -924,7 +969,10 @@ def resolveNativeMode($turn):
 | ($stagedTurns | map(.credits // 0) | add // 0) as $stagedCredits
 | ($stagedTurns | map(.timing.elapsedMs // 0) | add // 0) as $stagedWallClockMs
 | ($stagedTurns | map(.timing.ttftMs)) as $stagedTtfts
-| ( [ $allExecutionsUnindexed[] | . as $execution | select(($stagedRequestIds | index($execution.requestId // null)) != null) ] | reindexExecutions(.) ) as $stagedExecutions
+| ( [ $allExecutionsUnindexed[] | . as $execution | select(
+      (($stagedRequestIds | index($execution.requestId // null)) != null)
+      or (($execution.requestId == null) and (($stagedSessions | map(.sessionId) | index($execution.sessionId)) != null))
+    ) ] | reindexExecutions(.) ) as $stagedExecutions
 | (
     if ($stagedTurns | length) == 0 then null
     else
@@ -976,7 +1024,10 @@ def resolveNativeMode($turn):
             + (
                 if ($b.executions // null) != null then {}
                 else
-                  ( [ $allExecutionsUnindexed[] | . as $execution | select(($bReqIds | index($execution.requestId // null)) != null) ] | reindexExecutions(.) ) as $bExecutions
+                  ( [ $allExecutionsUnindexed[] | . as $execution | select(
+                        (($bReqIds | index($execution.requestId // null)) != null)
+                        or (($execution.requestId == null) and (($b.sessions // []) | map(.sessionId) | index($execution.sessionId)) != null)
+                      ) ] | reindexExecutions(.) ) as $bExecutions
                   | { executions: $bExecutions, executionSummary: executionSummaryFor($bExecutions) }
                 end
               )
@@ -1040,6 +1091,7 @@ def resolveNativeMode($turn):
       "marker-veto-only",
       "turn-state-includes-failed"
     ]
+    + (if $topUnreconciledSubagentCount > 0 then ["subagent-unreconciled"] else [] end)
     + (if ($byModel | any(.contextOverflow == true)) then ["context-utilization-overflow"] else [] end)
   ) as $limitationCodes
 
@@ -1087,9 +1139,11 @@ def resolveNativeMode($turn):
 | del(.byTool)
 | .contextProfile = $topContextProfile
 | .blocks = $blocks
+| .executions = $topExecutions
+| .executionSummary = $topExecutionSummary
 | .sdlc = $topSdlc
 | .quality = {
-    completeness: $completeness,
+  completeness: (if $topUnreconciledSubagentCount > 0 then "partial" else $completeness end),
     degradedReasons: $finalDegradedReasons,
     limitationCodes: $limitationCodes,
     agentAttribution: $agentAttributionMethod,

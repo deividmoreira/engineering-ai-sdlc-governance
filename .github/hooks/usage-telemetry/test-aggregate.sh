@@ -143,6 +143,21 @@ write_transcript() {
   ' > "$out_file"
 }
 
+write_structural_subagent_transcript() {
+  # args: out_file, parent_event_id, event_id, tool_call_id, agent_name, timestamp
+  local out_file="$1" parent_event_id="$2" event_id="$3" tool_call_id="$4" agent_name="$5" timestamp="$6"
+  jq -nc \
+    --arg parent "$parent_event_id" \
+    --arg id "$event_id" \
+    --arg tool "$tool_call_id" \
+    --arg agent "$agent_name" \
+    --arg timestamp "$timestamp" \
+    '{type: "tool.execution_start", id: $id, parentId: $parent, timestamp: $timestamp,
+      data: {toolName: "runSubagent", toolCallId: $tool,
+        arguments: {agentName: $agent, description: "free-form description must not persist", prompt: "free-form prompt must not persist"}}}' \
+    >> "$out_file"
+}
+
 append_marker_line() {
   # args: out_file, request_idx, marker_text
   #
@@ -405,6 +420,43 @@ if [[ "$UNKNOWN_CRED" == "0" ]] && [[ "$PLAN_CRED_SUB" == "3" ]] && [[ "$PLAN_AT
   pass "1 turno + 2 marcadores no mesmo requestId — o ÚLTIMO (fiserv-plan, agente pai) reivindica o turno; fiserv-architect fica marker-only; sem unknown"
 else
   fail "join exato do subagente falhou — unknown=$UNKNOWN_CRED plan_credits=$PLAN_CRED_SUB plan_attr=$PLAN_ATTR_SUB architect_invoc=$ARCHITECT_INVOC_SUB architect_attr=$ARCHITECT_ATTR_SUB method=$METHOD_SUB"
+fi
+
+echo "== Cenário 11b: transcript estrutural — subagentes detectados sem dupla contagem ou vazamento =="
+git -C "$REPO_A" checkout -q -b feature/subagente-estrutural
+T_STRUCT=$((T_SUB1 + 1 * HOUR_MS))
+REQ_STRUCT=$(make_request "rStruct" "$T_STRUCT" 70 30 4.5 600 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessStruct.jsonl" "sessStruct" "2020-01-01T00:00:00Z" "m1" "[$REQ_STRUCT]"
+mkdir -p "$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts"
+STRUCT_FILE="$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts/sessStruct.jsonl"
+: > "$STRUCT_FILE"
+write_structural_subagent_transcript "$STRUCT_FILE" "parent-struct" "event-struct-1" "call-struct-1" "Explore" "2026-09-09T00:00:01Z"
+write_structural_subagent_transcript "$STRUCT_FILE" "parent-struct" "event-struct-2" "call-struct-2" "fiserv-implementation" "2026-09-09T00:00:02Z"
+# Repetição do mesmo toolCallId simula eventos/deltas duplicados do transcript.
+write_structural_subagent_transcript "$STRUCT_FILE" "parent-struct" "event-struct-2-repeat" "call-struct-2" "fiserv-implementation" "2026-09-09T00:00:03Z"
+run_aggregate "$REPO_A"
+FILE_STRUCT=$(metrics_file_for "$REPO_A" "feature/subagente-estrutural")
+STRUCT_TURNS_FILE="$USAGE_TELEMETRY_HOME/turns/sessStruct.json"
+STRUCT_SUMMARY=$(jq -c '.executionSummary' "$FILE_STRUCT" 2>/dev/null)
+STRUCT_IDS=$(jq -r '[.executions[] | select(.requestId == null) | .toolCallId] | sort | join(",")' "$FILE_STRUCT" 2>/dev/null)
+STRUCT_TOTAL_CRED=$(jq -r '.totals.copilotCredits' "$FILE_STRUCT" 2>/dev/null)
+STRUCT_PROMPT_LEAK=$(grep -E 'free-form description|free-form prompt' "$FILE_STRUCT" 2>/dev/null || true)
+if [[ "$STRUCT_IDS" == "call-struct-1,call-struct-2" ]] \
+  && [[ "$(jq -r '.subagentCount' <<<"$STRUCT_SUMMARY")" == "2" ]] \
+  && [[ "$(jq -r '.detectedSubagentCount' <<<"$STRUCT_SUMMARY")" == "2" ]] \
+  && [[ "$(jq -r '.reconciledSubagentCount' <<<"$STRUCT_SUMMARY")" == "0" ]] \
+  && [[ "$(jq -r '.unreconciledSubagentCount' <<<"$STRUCT_SUMMARY")" == "2" ]] \
+  && [[ "$(jq -r '.executionCount' <<<"$STRUCT_SUMMARY")" == "3" ]] \
+  && [[ "$STRUCT_TOTAL_CRED" == "4.5" ]] \
+  && [[ "$(jq -r '.quality.completeness' "$FILE_STRUCT" 2>/dev/null)" == "partial" ]] \
+  && [[ "$(jq -r '.quality.limitationCodes | index("subagent-unreconciled") != null' "$FILE_STRUCT" 2>/dev/null)" == "true" ]] \
+  && [[ -z "$STRUCT_PROMPT_LEAK" ]]; then
+  pass "transcript estrutural detectou 2 subagentes únicos, preservou 4.5 créditos do pai e não persistiu prompt livre"
+else
+  STRUCT_TURNS_DEBUG=$(jq -c '{structuralSubagentCalls,turns:(.turns|length)}' "$STRUCT_TURNS_FILE" 2>/dev/null || printf 'turns-file-absent')
+  STRUCT_LOG_DEBUG=$(tail -5 "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | tr '\n' ' ')
+  STRUCT_DISCOVERY_DEBUG=$(HOME="$FAKE_HOME" USAGE_TELEMETRY_HOME="$USAGE_TELEMETRY_HOME" bash -c 'source "$1/.github/hooks/usage-telemetry/lib/common.sh"; tel_find_workspace_file "GitHub.copilot-chat/transcripts/sessStruct.jsonl"' _ "$SCRIPT_DIR" 2>/dev/null)
+  fail "extração estrutural incorreta — turns=$STRUCT_TURNS_DEBUG summary=$STRUCT_SUMMARY ids=$STRUCT_IDS credits=$STRUCT_TOTAL_CRED leak=${STRUCT_PROMPT_LEAK:-none} discovery=$STRUCT_DISCOVERY_DEBUG log=$STRUCT_LOG_DEBUG"
 fi
 
 

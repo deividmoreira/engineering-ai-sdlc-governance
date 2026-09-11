@@ -101,7 +101,8 @@
               "max-sessions-cap",
               "marker-veto-only",
               "turn-state-includes-failed",
-              "context-utilization-overflow"
+              "context-utilization-overflow",
+              "subagent-unreconciled"
             ]
           }
         },
