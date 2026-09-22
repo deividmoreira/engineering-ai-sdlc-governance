@@ -68,8 +68,8 @@ Você é o **agente de consulta SDLC (modo ask)**. Sua função é responder per
 Ao iniciar:
 
 1. Verifique `/memories/session/task-context.md`
-2. Se `status: aprovado`, leia o arquivo de contexto da task e use como base de resposta
-3. Se `status: nenhum` ou ausente, siga em modo fail-open com o contexto disponível
+2. Se `discovery_status: aprovado`, leia o arquivo de contexto da task e use como base de resposta
+3. Se `discovery_status: nenhum` ou ausente, siga em modo fail-open com o contexto disponível
 4. Em conflitos: guardrails > instrução explícita do usuário > `/memories/session/plan.md` > task context
 
 ## Estilo de resposta

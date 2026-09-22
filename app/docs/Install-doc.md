@@ -399,3 +399,27 @@ Os presets sao definidos em:
 - `app/manifest/assets-manifest.json`
 
 Para criar novos presets, basta adicionar entradas em `presets` no manifesto, sem alterar a logica principal da CLI.
+
+### Dependencias entre assets
+
+O manifesto aceita um campo opcional `dependencies` (`Record<string, string[]>`) mapeando um asset para outros assets que ele exige. Exemplo: uma pasta de hook como `hooks/dod-gate` exige o registro raiz `hooks/dod-gate.json`, sem o qual o editor nao descobre os eventos do hook (PreToolUse/Stop/etc.):
+
+```json
+"dependencies": {
+  "hooks/dod-gate": [
+    "hooks/dod-gate.json",
+    "hooks/pre-commit-dispatcher.sh",
+    "hooks/pre-commit.d/20-dod-gate.sh"
+  ]
+}
+```
+
+A resolucao de selecao (`resolveSelection`) aplica **fechamento transitivo**: qualquer asset selecionado por um preset ou `--include` arrasta automaticamente suas dependencias declaradas, mesmo que o preset nao as liste explicitamente. Por isso, uma instalacao pode copiar mais arquivos do que os listados literalmente no preset — isso e esperado e evita presets que selecionam uma pasta de hook sem seu registro `.json`.
+
+Duas situacoes sao sempre reportadas como erro explicito (nunca resolvidas silenciosamente):
+
+- **Ciclo de dependencias** (A exige B que exige A): o asset e mantido na selecao para nao travar a instalacao, e o ciclo e reportado para quem mantem o manifesto corrigir.
+- **Exclusao conflitante**: usar `--exclude` em um asset que ainda e dependencia obrigatoria de outro asset selecionado nao remove o asset — ele e mantido e o conflito e reportado, para que o `--exclude` do asset dependente seja explicito.
+
+Manifestos existentes sem o campo `dependencies` continuam funcionando sem nenhuma mudanca de comportamento (campo aditivo e opcional).
+

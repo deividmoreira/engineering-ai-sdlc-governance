@@ -105,6 +105,14 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 - Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada
 - **Fail-open**: sem arquivo ou divergência não confirmada → seguir normalmente
 
+#### Checkpoint durável (se existir)
+
+- Se o cache indicar `checkpoint: existente`, leia `<TASK-KEY>-checkpoint.md` antes de começar — ele resume decisões, arquivos e pendências de uma sessão anterior
+- Ao final de **cada fase significativa**, atualize o checkpoint (crie se ainda não existir): concluído/pendente, arquivos afetados, evidências (comando + resultado resumido), decisões, bloqueios, próximo passo
+- Template e regras: `.github/templates/checkpoint/task-checkpoint.template.md`
+- Nunca escreva secret, PII/PCI ou trecho de transcript no checkpoint — apenas fatos objetivos do repositório
+- **Fail-open**: sem checkpoint ou impossibilidade de escrita não bloqueia a implementação
+
 ### 2. Implementar
 
 - Siga exatamente os passos definidos no plano

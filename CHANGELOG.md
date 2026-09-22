@@ -4,9 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## Unreleased
 
+### Adicionado
+- `app/manifest/assets-manifest.json` — campo opcional `dependencies` (`Record<string, string[]>`) para fechamento transitivo de assets na resolução de presets/includes; ciclo de dependências e exclusão conflitante agora são erro explícito em vez de instalação incompleta silenciosa. Ver [ADR-0005](docs/adr/0005-dependencias-transitivas-presets.md)
+- `.github/templates/checkpoint/task-checkpoint.template.md` — template de checkpoint durável por task (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md`), consumido por `fiserv-plan`/`fiserv-implementation`/`fiserv-dod`. Ver [ADR-0004](docs/adr/0004-checkpoint-durvel-e-cache-multiroot.md)
+
 ### Alterado
 - `app/` — CLI: comando `check` fundido ao `doctor`. `doctor` agora valida pre-requisitos de ambiente (Node.js >= 18, pasta alvo gravavel, manifesto legivel), integridade dos assets `.github` e compara a versao instalada com a mais recente publicada no registry (`installedVersion`/`latestVersion`/`updateAvailable` no relatorio, fail-open e respeitando `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`)
 - `app/` — CLI: painel "Assets" do `doctor` agora tambem conta (recursivamente, sem validar frontmatter) `hooks` (`.github/hooks`), `instructions` (`.github/instructions`) e `templates` (`templates/` na raiz do repo alvo, fora de `.github`). Os 3 campos sao sempre "ok" e nao influenciam o status geral do comando
+- `app/docs/Install-doc.md` — nova seção "Dependencias entre assets" documentando o campo `dependencies` e o comportamento de fechamento transitivo
+- `.github/skills/task-context-discovery/SKILL.md` — cache de sessão (`/memories/session/task-context.md`) passa a incluir `repo`/`worktree`/`head_sha`/`checkpoint` na chave de revalidação; campo renomeado `status` → `discovery_status`; nova seção "Checkpoint Durável por Task"
+- `.github/agents/fiserv-plan.agent.md`, `fiserv-implementation.agent.md`, `fiserv-dod.agent.md` — criam/atualizam o checkpoint durável nas fases de aprovação de plano, implementação e decisão de DoD
 
 ### Removido
 - `app/` — comando `check` do CLI (funcionalidade incorporada ao `doctor`, ver acima)

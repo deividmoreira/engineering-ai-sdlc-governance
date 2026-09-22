@@ -1,9 +1,9 @@
 ---
 name: task-context-discovery
-description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout) ou quando precisar explicar/depurar o algoritmo de descoberta.
+description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual, cache multi-root e checkpoint durável entre sessões. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout), quando precisar explicar/depurar o algoritmo de descoberta, ou ao criar/atualizar o checkpoint de uma task.
 category: sdlc-governance
 appliesTo: [Java, Node.js, Python, Dart, Go, .NET]
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Task Context Discovery — Protocolo de Descoberta Automática
@@ -117,20 +117,44 @@ O arquivo de contexto enriquece o trabalho com requisitos pré-definidos — nã
 
 ---
 
-## Cache de Sessão
+## Cache de Sessão (multi-root)
 
-Ao resolver a descoberta (positivo ou negativo), o agente que primeiro executa o protocolo **registra o resultado** em `/memories/session/task-context.md`. Agentes subsequentes **devem ler este cache** antes de repetir a busca.
+Ao resolver a descoberta (positivo ou negativo), o agente que primeiro executa o protocolo **registra o resultado** em `/memories/session/task-context.md`. Agentes subsequentes **devem ler este cache antes de repetir a busca — mas só reutilizá-lo se `repo`, `worktree` e `branch` baterem com o estado git atual.**
 
-Formato do cache:
+Formato do cache (ADR-0004):
 ```
+repo: onefiserv-flow-ui
+worktree: /caminho/absoluto/para/o/repo
 branch: feature/LBCO-927
+head_sha: 26793e4
 path: docs/contexts/task/LBCO-79060/LBCO-927-task.context.md
 nivel: 1
-status: aprovado
+discovery_status: aprovado
 candidatos_descartados: []
+checkpoint: docs/contexts/task/LBCO-79060/LBCO-927-checkpoint.md
 ```
 
-Campos possíveis para `status`: `aprovado`, `nenhum`, `divergente-aguardando-confirmacao`.
+Campos possíveis para `discovery_status`: `aprovado`, `nenhum`, `divergente-aguardando-confirmacao` — resultado da **descoberta** do arquivo de contexto, não confundir com o `Status geral` do checkpoint (que descreve o estado da **task**). `checkpoint` é `nenhum` quando o arquivo ainda não existe.
+
+**Regra de revalidação** — antes de reutilizar um cache existente:
+1. Comparar `repo` (nome do repositório atual) e `worktree` (`git rev-parse --show-toplevel`) com os valores gravados — divergência em qualquer um **invalida o cache inteiro**, refaça a descoberta do zero (workspace multi-root com branch homônima em repositório diferente).
+2. Comparar `branch` com `git rev-parse --abbrev-ref HEAD` — divergência invalida o cache.
+3. Comparar `head_sha` com `git rev-parse HEAD` — divergência **não invalida** `path`/`nivel`/`discovery_status` (o arquivo de contexto não muda com commits de código), mas **qualquer evidência do checkpoint associada ao SHA antigo deve ser tratada como não revalidada** até nova verificação.
+
+Sem `git` disponível ou fora de um repositório → **fail-open**, seguir sem cache (mesma regra geral do protocolo).
+
+## Checkpoint Durável por Task
+
+Diferente do cache de sessão (efêmero, limpo ao fim da conversa), o **checkpoint é um arquivo versionado no repositório de produto** que sobrevive entre sessões — é ele que permite retomar uma task sem reler o transcript.
+
+- **Caminho**: `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md` — sibling do `<TASK-KEY>-task.context.md`.
+- **Template e regras completas**: `.github/templates/checkpoint/task-checkpoint.template.md`.
+- **Quem escreve**: `fiserv-plan` cria ao aprovar o plano; `fiserv-implementation` atualiza ao final de cada fase; `fiserv-dod` atualiza com a decisão final. O hook `session-start.sh` **não escreve** o checkpoint (é shell puro, sem acesso à tool de memória) — apenas sinaliza, na mensagem ao agente, se um checkpoint sibling já existe.
+- **O cache de sessão aponta para o checkpoint via o campo `checkpoint:`, nunca o substitui.** A fonte de verdade para retomada é sempre o arquivo versionado.
+- **Conteúdo permitido**: identidade da task, repo/branch/SHA, escopo, itens concluídos/pendentes, arquivos afetados, evidências objetivas (comando + resultado resumido), decisões, bloqueios, próximo passo.
+- **Proibido**: secret, token, credencial, PII/PCI, trecho de transcript de conversa — mesmo sendo versionado em git.
+- **Fail-open**: ausência ou arquivo malformado nunca bloqueia plano, implementação ou DoD.
+- Decisão arquitetural completa: [ADR-0004](../../../docs/adr/0004-checkpoint-durvel-e-cache-multiroot.md) (repositório framework; ADR não é copiado para os repositórios de produto — referência apenas informativa).
 
 ---
 

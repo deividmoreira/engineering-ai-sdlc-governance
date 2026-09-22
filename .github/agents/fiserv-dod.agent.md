@@ -127,6 +127,8 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 - Inclua a linha `Task Context: <path|Nenhum>` no cabeçalho do Relatório DoD
 - **Fail-open**: sem arquivo ou divergência → fluxo normal, nenhum gate depende do contexto
 
+Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint durável (`<TASK-KEY>-checkpoint.md`, se existir) com o status final, evidências desta validação e próximo passo (`🚀 Release Check` se aprovado, ou a lista de bloqueios). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem checkpoint → não bloqueia a decisão (fail-open).
+
 ## Inputs esperados
 
 Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas):

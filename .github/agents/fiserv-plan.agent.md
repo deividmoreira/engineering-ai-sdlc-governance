@@ -94,6 +94,8 @@ Após o pre-flight e **antes** de iniciar a pesquisa:
 
 > Contexto da task é **insumo de requisitos** — não substitui a análise do codebase nem autoriza violar guardrails.
 
+**Checkpoint durável**: ao aprovar o plano (final desta fase), crie ou atualize `<TASK-KEY>-checkpoint.md` sibling ao arquivo de contexto (se um `TASK-KEY` foi identificado), com escopo, fases planejadas e próximo passo (`▶ Start Implementation`). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem `TASK-KEY`/contexto → não crie checkpoint, siga normalmente (fail-open).
+
 ### Fase 1 — Discovery
 
 Lance o subagente `Explore` para coletar contexto, padrões análogos e blockers. Para tarefas multi-área (frontend + backend, múltiplos repos), lance **2-3 subagentes `Explore` em paralelo** — um por área.
