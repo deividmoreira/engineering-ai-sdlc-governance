@@ -10,7 +10,7 @@ version: 2.2.0
 
 ## Visão Geral
 
-Ao iniciar qualquer tarefa, **sempre execute o algoritmo de descoberta abaixo** para localizar o arquivo de contexto correspondente à branch atual (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md`). Este arquivo é gerado automaticamente pelo backend (`GitLabController` + `TaskContextCommitService`) ao criar a branch de task e contém os requisitos, critérios de aceite e cenários de teste.
+Ao iniciar qualquer tarefa, determine primeiro a chave Jira (explícita ou extraída da branch) e tente a consulta ao vivo (`1flow-sdlc jira issue`) — **somente quando essa consulta não for possível ou não retornar resultado**, execute o algoritmo de descoberta abaixo como fallback final para localizar o arquivo de contexto correspondente à branch atual (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md`). Este arquivo é gerado automaticamente pelo backend (`GitLabController` + `TaskContextCommitService`) ao criar a branch de task e contém os requisitos, critérios de aceite e cenários de teste.
 
 O hook `SessionStart` (`.github/hooks/task-context/session-start.sh`) executa este protocolo automaticamente ao iniciar a sessão. Quando não rodou (Copilot CLI sem hooks, worktree sem `.git`, sessão iniciada antes do checkout), use as instruções abaixo como **fallback**.
 
@@ -20,11 +20,12 @@ O hook `SessionStart` (`.github/hooks/task-context/session-start.sh`) executa es
 
 ## Precedência com contexto Jira sob demanda (`1flow-sdlc jira issue`)
 
-O CLI do framework expõe `1flow-sdlc jira issue <jira-id>` (ver ADR-0006 e ADR-0007), que consulta **somente a issue solicitada** no `fiserv-core-jira` sem exigir o arquivo de contexto versionado. Quando uma chave Jira é fornecida explicitamente ao agente (pelo usuário ou por configuração da task), a precedência é:
+O CLI do framework expõe `1flow-sdlc jira issue <jira-id>` (ver ADR-0006 e ADR-0007), que consulta **somente a issue solicitada** no `fiserv-core-jira` sem exigir o arquivo de contexto versionado. A consulta ao vivo é sempre a **primeira tentativa**; o arquivo de contexto local é o **fallback final**, buscado por último:
 
-1. **Chave Jira explícita** informada nesta conversa → consultar via `1flow-sdlc jira issue <chave> --json` no início da fase (plan/implementation/dod) e sob solicitação; nunca a cada turno.
-2. **Chave inferida da branch atual e confirmada** pelo algoritmo abaixo (Níveis 1–3) → usar o arquivo de contexto versionado normalmente.
-3. **Fallback legado**: se nenhuma chave explícita foi dada e a descoberta por arquivo falhar, seguir fail-open com o contexto fornecido pelo usuário.
+1. **Determinar a chave Jira**: (a) informada explicitamente pelo usuário/task nesta conversa, ou (b) extraída do nome da branch atual pelo algoritmo abaixo (Passo 1) — convenção prefixo-agnóstica `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]`, ex.: `feature/LBCO-1231`, `release/LBCO-1231`.
+2. **Consulta ao vivo primeiro**: se uma chave foi determinada por qualquer uma das duas vias, consultar via `1flow-sdlc jira issue <chave> --refresh --json` no início da fase (plan/implementation/dod); dentro da mesma fase, chamadas subsequentes podem omitir `--refresh`. Sucesso → usar este resultado, sem necessidade de buscar o arquivo local.
+3. **Arquivo de contexto local como fallback final**: executar o algoritmo de descoberta por arquivo (Níveis 1–3) **somente se** o passo 2 não produziu resultado (sem chave determinável, CLI/terminal indisponível, ou falha de consulta sem cache aproveitável).
+4. **Fallback fail-open**: se nem a consulta ao vivo nem o arquivo local produzirem resultado, seguir com o contexto fornecido pelo usuário.
 
 O resultado da consulta Jira (envelope com `source`, `fetchedAt`, `freshness`, `contentHash`, `ageSeconds`, `revalidated`) é mantido apenas em cache local não versionado (`~/.onefiserv-ai-flow/jira-cache/`) — nunca substitui o checkpoint durável nem o arquivo de contexto versionado, e uma mudança de `contentHash` em relação a uma baseline já aprovada deve ser reportada ao usuário para realinhamento, nunca aplicada automaticamente ao escopo.
 
@@ -83,7 +84,8 @@ git rev-parse --abbrev-ref HEAD
 
 ### Passo 1 — Extrair chave Jira da branch
 - Aplicar regex `[A-Z][A-Z0-9]+-[0-9]+` sobre o nome da branch, capturando a **última ocorrência**
-- Exemplos: `feature/LBCO-927` → `LBCO-927`; `bugfix/MYPROJ-123-fix-login` → `MYPROJ-123`
+- Convenção prefixo-agnóstica: `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]` — o texto antes da `/` não importa para a extração
+- Exemplos: `feature/LBCO-927` → `LBCO-927`; `release/LBCO-1231` → `LBCO-1231`; `bugfix/MYPROJ-123-fix-login` → `MYPROJ-123`
 - Sem chave Jira identificável → pular direto ao **Nível 3**
 
 ### Nível 1 — Busca por nome de arquivo (sem I/O de conteúdo)

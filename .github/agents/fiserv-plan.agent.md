@@ -3,7 +3,7 @@ name: fiserv-plan
 description: "Agente de planejamento corporativo Fiserv SDLC. Use quando precisar planejar uma nova feature, bugfix ou mudança arquitetural. Inclui: pre-flight de guardrails, classificação de risco, DoD embutido no plano, planejamento de TechDocs, detecção de ADRs necessários. Trigger words: planejar, plan, novo feature, nova integração, arquitetura, refatoração, PR, antes de implementar."
 argument-hint: "Descreva o objetivo ou problema a ser planejado"
 model: ['Claude Opus 5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
-tools: ['search', 'read', 'web', 'vscode/memory', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions']
+tools: ['search', 'read', 'web', 'vscode/memory', 'runInTerminal', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions']
 agents: ['Explore', 'fiserv-architect', 'fiserv-security', 'fiserv-implementation']
 handoffs:
   - label: "💬 Ask SDLC"
@@ -81,17 +81,18 @@ Antes de qualquer pesquisa, execute:
 
 Após o pre-flight e **antes** de iniciar a pesquisa:
 
-1. Verifique `/memories/session/task-context.md` — se já existir (hook rodou), use o resultado diretamente.
-2. Se não existir, execute o algoritmo documentado em `.github/skills/task-context-discovery/SKILL.md` para localizar o arquivo de contexto da task pela branch atual.
-2.1. Se uma chave Jira for informada explicitamente (pelo usuário ou já conhecida da task), consulte `1flow-sdlc jira issue <chave> --refresh --json` (início de etapa: sempre revalida, ignorando cache) para obter/atualizar o contexto sem depender do arquivo versionado — ver seção "Precedência com contexto Jira sob demanda" em `.github/skills/task-context-discovery/SKILL.md`.
-3. Se aprovado, **leia o arquivo** e mapeie as seções para o plano:
+1. Verifique `/memories/session/task-context.md` — se já existir (hook rodou) e a revalidação de identidade (repo/worktree/branch) bater, use o resultado diretamente.
+2. Determine a chave Jira, nesta ordem: (a) informada explicitamente pelo usuário ou já conhecida da task nesta conversa; (b) extraída do **nome da branch atual** (`git rev-parse --abbrev-ref HEAD` via `#tool:runInTerminal`) por convenção `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]` — ex.: `feature/LBCO-1231`, `release/LBCO-1231`, `bugfix/LBCO-1231-fix-login` (o prefixo antes da `/` é irrelevante); use a regex `[A-Z][A-Z0-9]+-[0-9]+` (última ocorrência).
+3. **Consulta Jira ao vivo é a primeira tentativa**: se uma chave foi determinada no passo 2 (por qualquer uma das duas vias), use `#tool:runInTerminal` para rodar `1flow-sdlc jira issue <chave> --refresh --json` (início de etapa: sempre revalida, ignorando cache) — ver seção "Precedência com contexto Jira sob demanda" em `.github/skills/task-context-discovery/SKILL.md`. Sucesso → use este resultado como contexto e pule o passo 4.
+4. **Arquivo de contexto local é o fallback final** — execute-o **somente se** o passo 3 não produziu resultado (sem chave determinada, CLI/terminal indisponível, ou falha de consulta sem cache aproveitável): rode o algoritmo documentado em `.github/skills/task-context-discovery/SKILL.md` (Níveis 1–3) para localizar o arquivo de contexto da task pela branch atual.
+5. Se aprovado (via passo 3 ou 4), **leia o resultado** e mapeie as seções para o plano:
    - `## Escopo - Lista de Funcionalidades` → fases de implementação do plano
    - `## Critérios de Aceite` → linhas do DoD e condições de verificação
    - `## Cenários de Teste` (Gherkin) → blocos de Verificação nas fases
    - `## Dependências e Restrições` → tabela de Riscos e Guardrails
    - `## Identificação` (Feature/Task/Branch) → feature slug para TechDocs
-4. Inclua o campo **`Task Context`** no cabeçalho do plano gerado (path + nível de confiança, ou `Nenhum`).
-5. **Fail-open**: sem arquivo, sem git, divergência não confirmada → prosseguir normalmente com as informações fornecidas pelo usuário.
+6. Inclua o campo **`Task Context`** no cabeçalho do plano gerado (path + nível de confiança, ou `Nenhum`).
+7. **Fail-open**: sem chave determinável, sem terminal/CLI, sem arquivo local, sem git, ou divergência não confirmada → prosseguir normalmente com as informações fornecidas pelo usuário.
 
 > Contexto da task é **insumo de requisitos** — não substitui a análise do codebase nem autoriza violar guardrails.
 
