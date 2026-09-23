@@ -41,14 +41,16 @@ npm run build
 
 ## Como instalar
 
-```bash
-npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
-```
-
-Se quiser global:
+Recomendado — instalacao global, garante que o binario `1flow-sdlc` fica no PATH (necessario para os agentes de IA do fluxo SDLC invocarem `jira issue` diretamente):
 
 ```bash
 npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+```
+
+Se preferir manter como dependencia do projeto (ex.: pipeline que ja roda `npm ci`):
+
+```bash
+npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ## Como executar
@@ -391,16 +393,16 @@ Quando sair uma nova versao do instalador no Nexus, o fluxo recomendado para o u
 
 ### 5. Atualizar o pacote
 
-Para consumir a ultima versao publicada:
+Para consumir a ultima versao publicada (instalacao global recomendada):
 
 ```bash
-npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser previsibilidade (ex.: pipeline), instale versao fixa:
 
 ```bash
-npm i onefiserv-ai-flow@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm i -g onefiserv-ai-flow@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ### 6. Confirmar a versao instalada
