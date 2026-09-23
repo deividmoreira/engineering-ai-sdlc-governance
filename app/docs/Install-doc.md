@@ -151,14 +151,14 @@ Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow
 
 O comando `jira issue <jira-id>` consulta **somente a issue informada** (task ou feature) no servico `fiserv-core-jira`, sem buscar pais, filhos ou relacionamentos. Ele alimenta o fluxo `fiserv-plan -> fiserv-implementation -> fiserv-dod` com contexto atualizado sem exigir o arquivo de contexto de task versionado em `docs/contexts/task/`. Ver [ADR-0006](../../docs/adr/0006-contexto-jira-sob-demanda-no-cli.md).
 
-Configuracao obrigatoria via variavel de ambiente (nunca via argumento de linha de comando):
+Configuracao via variavel de ambiente (nunca via argumento de linha de comando). `ONEFISERV_AI_FLOW_JIRA_BASE_URL` e **opcional**: se nao definida, o CLI usa a URL padrao do ambiente CAT (`https://appdeveng-cat-app.apps.hbosxpftsm0001.fiserv.one/fiserv-core-jira`). Defina a variavel para apontar para outro ambiente (ex.: producao ou um servico local):
 
 ```bash
 export ONEFISERV_AI_FLOW_JIRA_BASE_URL="https://jira.onefiserv.net/fiserv-core-jira"
 export ONEFISERV_AI_FLOW_JIRA_TOKEN="<credencial-somente-leitura>"   # opcional, se o servico exigir
 ```
 
-`ONEFISERV_AI_FLOW_JIRA_BASE_URL` deve usar HTTPS (HTTP so e aceito para `localhost`, em desenvolvimento/teste).
+`ONEFISERV_AI_FLOW_JIRA_BASE_URL` deve usar HTTPS (HTTP so e aceito para `localhost`, em desenvolvimento/teste) — a URL padrao ja segue essa regra.
 
 Uso:
 

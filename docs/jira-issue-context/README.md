@@ -51,8 +51,12 @@ Nunca via argumento de linha de comando — apenas via ambiente:
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `ONEFISERV_AI_FLOW_JIRA_BASE_URL` | Sim | URL base do serviço `fiserv-core-jira` (incluindo context-path, ex.: `https://jira.onefiserv.net/fiserv-core-jira`). Deve usar HTTPS; HTTP só é aceito para `localhost`/`127.0.0.1`/`::1` em desenvolvimento |
+| `ONEFISERV_AI_FLOW_JIRA_BASE_URL` | Não | URL base do serviço `fiserv-core-jira` (incluindo context-path, ex.: `https://jira.onefiserv.net/fiserv-core-jira`). Se ausente ou vazia, o CLI usa o padrão embutido `https://appdeveng-cat-app.apps.hbosxpftsm0001.fiserv.one/fiserv-core-jira` (ambiente CAT). Deve usar HTTPS; HTTP só é aceito para `localhost`/`127.0.0.1`/`::1` em desenvolvimento — o padrão embutido já respeita essa regra |
 | `ONEFISERV_AI_FLOW_JIRA_TOKEN` | Não | Credencial somente-leitura, se o serviço exigir. Nunca logada, nunca aceita via argv |
+
+Precedência: variável de ambiente definida e não vazia > padrão embutido (`JIRA_DEFAULT_BASE_URL` em `app/src/jira/config.ts`). Defina a variável para apontar para outro ambiente (produção, staging ou um serviço local):
+
+**Transparência do default (ADR-0008)**: o mesmo valor padrão vale para qualquer ambiente de uso do CLI — não há detecção automática de dev/CAT/produção. Toda vez que o padrão é usado (variável ausente/vazia), o envelope de resposta inclui um aviso explícito em `warnings` (visível em texto e `--json`), nomeando a variável e a URL efetivamente usada — nunca um uso silencioso.
 
 ```bash
 export ONEFISERV_AI_FLOW_JIRA_BASE_URL="https://jira.onefiserv.net/fiserv-core-jira"
@@ -102,6 +106,8 @@ npx 1flow-sdlc jira issue PROJ-123 --max-age 300 --json
 
 Campos de `fields` podem vir `null` quando ausentes na issue — nunca são inferidos ou preenchidos com valor fictício.
 
+`summary`/`description` frequentemente vêm renderizados em HTML pelo Jira upstream. O CLI detecta marcação HTML real (heurística conservadora, sem falso positivo em texto simples com `<`/`>` soltos) e converte para texto plano uma única vez, no ponto de normalização (`app/src/jira/htmlToText.ts` + `normalize.ts`), preservando quebras de parágrafo/lista como novas linhas. O envelope de resposta nunca expõe marcação HTML bruta — os agentes consumidores sempre recebem texto simples.
+
 ### Códigos de erro (`JiraErrorCode`)
 
 Erros terminam o comando com exit code diferente de zero e mensagem `[código] mensagem` em `stderr`:
@@ -111,7 +117,7 @@ Erros terminam o comando com exit code diferente de zero e mensagem `[código] m
 | `config` | Variável de ambiente ausente/inválida |
 | `validation` | Chave fora do formato `PROJETO-NUMERO` |
 | `auth` | Falha de autenticação/autorização no serviço |
-| `not_found` | Issue não encontrada |
+| `not_found` | Issue não encontrada — inclui HTTP 404 e HTTP 400 (observado em ambiente real: o Jira upstream rejeita a JQL com 400 quando a chave não resolve, em vez de devolver lista vazia; o CLI trata isso como issue inexistente, nunca como falha transiente de serviço) |
 | `contract` | Resposta fora do contrato esperado (chave divergente, múltiplos resultados, schema inválido) |
 | `unavailable` | Rede indisponível/circuito aberto e sem cache dentro do teto de contingência |
 
@@ -134,6 +140,7 @@ Erros terminam o comando com exit code diferente de zero e mensagem `[código] m
 
 - [ADR-0006 — Contexto Jira sob demanda via `1flow-sdlc jira issue`](../adr/0006-contexto-jira-sob-demanda-no-cli.md)
 - [ADR-0007 — Frescor de cache por TTL no contexto Jira sob demanda](../adr/0007-frescor-cache-jira-sob-demanda.md)
+- [ADR-0008 — URL padrão para o serviço `fiserv-core-jira` em `jira issue`](../adr/0008-url-padrao-fiserv-core-jira.md)
 - [Install-doc.md — seção "Contexto Jira sob demanda"](../../app/docs/Install-doc.md#contexto-jira-sob-demanda-jira-issue)
 - [docs/agents/README.md — seção "Contexto Jira sob demanda"](../agents/README.md#contexto-jira-sob-demanda-1flow-sdlc-jira-issue)
 - `.github/skills/task-context-discovery/SKILL.md` — precedência e política de frescor por etapa

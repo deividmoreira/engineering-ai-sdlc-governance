@@ -70,6 +70,22 @@ describe("getJiraIssueContext", () => {
     expect(writeJiraCache).toHaveBeenCalledTimes(1);
   });
 
+  it("warns when ONEFISERV_AI_FLOW_JIRA_BASE_URL is not set and the default url is used", async () => {
+    fetchJiraIssue.mockResolvedValue(rawPayload);
+
+    const envelope = await getJiraIssueContext("PROJ-123", { env: {}, now: NOW });
+
+    expect(envelope.warnings.some((warning) => warning.includes("ONEFISERV_AI_FLOW_JIRA_BASE_URL"))).toBe(true);
+  });
+
+  it("does not warn when ONEFISERV_AI_FLOW_JIRA_BASE_URL is explicitly set", async () => {
+    fetchJiraIssue.mockResolvedValue(rawPayload);
+
+    const envelope = await getJiraIssueContext("PROJ-123", { env, now: NOW });
+
+    expect(envelope.warnings).toEqual([]);
+  });
+
   it("prunes the cache once per invocation", async () => {
     fetchJiraIssue.mockResolvedValue(rawPayload);
     await getJiraIssueContext("PROJ-123", { env, now: NOW });

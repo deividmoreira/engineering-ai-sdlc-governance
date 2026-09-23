@@ -3,6 +3,9 @@ import { JiraCommandError } from "./types";
 export const JIRA_BASE_URL_ENV_VAR = "ONEFISERV_AI_FLOW_JIRA_BASE_URL";
 export const JIRA_TOKEN_ENV_VAR = "ONEFISERV_AI_FLOW_JIRA_TOKEN";
 
+// Usada somente quando ONEFISERV_AI_FLOW_JIRA_BASE_URL nao esta definida no ambiente.
+export const JIRA_DEFAULT_BASE_URL = "https://appdeveng-cat-app.apps.hbosxpftsm0001.fiserv.one/fiserv-core-jira";
+
 export const JIRA_REQUEST_TIMEOUT_MS = 10_000;
 export const JIRA_MAX_ATTEMPTS = 2;
 export const JIRA_RETRY_BASE_DELAY_MS = 300;
@@ -15,6 +18,8 @@ export const JIRA_BREAKER_COOLDOWN_MS = 60 * 1000;
 export interface JiraServiceConfig {
   baseUrl: string;
   authToken: string | null;
+  /** true quando ONEFISERV_AI_FLOW_JIRA_BASE_URL nao foi definida e o fallback (JIRA_DEFAULT_BASE_URL) foi usado. */
+  usedDefaultBaseUrl: boolean;
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -22,14 +27,9 @@ function isLoopbackHost(hostname: string): boolean {
 }
 
 export function resolveJiraServiceConfig(env: NodeJS.ProcessEnv = process.env): JiraServiceConfig {
-  const rawBaseUrl = env[JIRA_BASE_URL_ENV_VAR]?.trim();
-
-  if (!rawBaseUrl) {
-    throw new JiraCommandError(
-      "config",
-      `Variavel de ambiente ${JIRA_BASE_URL_ENV_VAR} nao configurada. Defina a URL base do fiserv-core-jira.`
-    );
-  }
+  const envBaseUrl = env[JIRA_BASE_URL_ENV_VAR]?.trim();
+  const usedDefaultBaseUrl = !envBaseUrl || envBaseUrl.length === 0;
+  const rawBaseUrl = usedDefaultBaseUrl ? JIRA_DEFAULT_BASE_URL : envBaseUrl;
 
   let parsed: URL;
   try {
@@ -52,6 +52,7 @@ export function resolveJiraServiceConfig(env: NodeJS.ProcessEnv = process.env): 
 
   return {
     baseUrl: rawBaseUrl.endsWith("/") ? rawBaseUrl.slice(0, -1) : rawBaseUrl,
-    authToken: authToken && authToken.length > 0 ? authToken : null
+    authToken: authToken && authToken.length > 0 ? authToken : null,
+    usedDefaultBaseUrl
   };
 }

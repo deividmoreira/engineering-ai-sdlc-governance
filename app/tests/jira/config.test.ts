@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { resolveJiraServiceConfig } from "../../src/jira/config";
+import { JIRA_DEFAULT_BASE_URL, resolveJiraServiceConfig } from "../../src/jira/config";
 import { JiraCommandError } from "../../src/jira/types";
 
 describe("resolveJiraServiceConfig", () => {
-  it("throws config error when base url env var is missing", () => {
-    expect(() => resolveJiraServiceConfig({})).toThrow(JiraCommandError);
+  it("falls back to the default base url when the env var is missing", () => {
+    const config = resolveJiraServiceConfig({});
+    expect(config.baseUrl).toBe(JIRA_DEFAULT_BASE_URL);
+    expect(config.authToken).toBeNull();
+    expect(config.usedDefaultBaseUrl).toBe(true);
+  });
+
+  it("falls back to the default base url when the env var is blank", () => {
+    const config = resolveJiraServiceConfig({ ONEFISERV_AI_FLOW_JIRA_BASE_URL: "   " });
+    expect(config.baseUrl).toBe(JIRA_DEFAULT_BASE_URL);
+    expect(config.usedDefaultBaseUrl).toBe(true);
   });
 
   it("resolves https base url and trims trailing slash", () => {
@@ -14,6 +23,7 @@ describe("resolveJiraServiceConfig", () => {
 
     expect(config.baseUrl).toBe("https://jira.example.com/fiserv-core-jira");
     expect(config.authToken).toBeNull();
+    expect(config.usedDefaultBaseUrl).toBe(false);
   });
 
   it("accepts http only for localhost", () => {

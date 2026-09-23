@@ -1,7 +1,7 @@
 # ADR-0006: Contexto Jira sob demanda via `1flow-sdlc jira issue`
 
 **Data**: 2026-09-22
-**Status**: Aceito (parcialmente substituído pelo [ADR-0007](0007-frescor-cache-jira-sob-demanda.md) quanto ao item 4 da Decisão — cache local passa a poder suprimir a chamada de rede quando fresco)
+**Status**: Aceito (parcialmente substituído pelo [ADR-0007](0007-frescor-cache-jira-sob-demanda.md) quanto ao item 4 da Decisão — cache local passa a poder suprimir a chamada de rede quando fresco; e pelo [ADR-0008](0008-url-padrao-fiserv-core-jira.md) quanto ao item 2 — a variável de ambiente deixa de ser obrigatória, passando a ter um valor padrão)
 **Contexto**: `onefiserv-flow-framework` (CLI `1flow-sdlc`), consumido por `fiserv-plan`/`fiserv-implementation`/`fiserv-dod`
 **Decisores**: Time de plataforma AI SDLC
 
@@ -72,3 +72,4 @@ O serviço `fiserv-core-jira` já expõe `POST /api/jira/issues/search`, que ace
 - `app/src/jira/` (implementação)
 - `fiserv-core-jira` — `IssueController.searchByKeys` / `JiraService.searchIssuesByKeys`
 - [ADR-0007 — Frescor de cache por TTL no contexto Jira sob demanda](0007-frescor-cache-jira-sob-demanda.md)
+- [ADR-0008 — URL padrão para o serviço `fiserv-core-jira` em `jira issue`](0008-url-padrao-fiserv-core-jira.md)

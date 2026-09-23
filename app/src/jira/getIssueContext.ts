@@ -8,7 +8,7 @@ import {
   writeJiraCache,
   type JiraCacheEntry
 } from "./cache";
-import { JIRA_CACHE_MAX_STALE_AGE_MS, JIRA_CACHE_TTL_MS, resolveJiraServiceConfig } from "./config";
+import { JIRA_BASE_URL_ENV_VAR, JIRA_CACHE_MAX_STALE_AGE_MS, JIRA_CACHE_TTL_MS, resolveJiraServiceConfig } from "./config";
 import { fetchJiraIssue } from "./client";
 import { resolveGitIdentity } from "./gitIdentity";
 import { normalizeJiraKey } from "./keyValidation";
@@ -60,6 +60,12 @@ export async function getJiraIssueContext(
   const cacheParts = { baseUrl: config.baseUrl, ...identity, jiraKey };
   const now = options.now ?? Date.now();
   const warnings: string[] = [];
+
+  if (config.usedDefaultBaseUrl) {
+    warnings.push(
+      `${JIRA_BASE_URL_ENV_VAR} nao definida; usando URL padrao (${config.baseUrl}). Defina a variavel para apontar para outro ambiente.`
+    );
+  }
 
   await pruneJiraCache(now);
 
