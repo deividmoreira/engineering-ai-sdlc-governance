@@ -55,4 +55,70 @@ describe("cli args", () => {
 
     expect(parsed.json).toBe(false);
   });
+
+  it("parses jira issue with a key", () => {
+    const parsed = parseCliArgs(["jira", "issue", "PROJ-123"]);
+
+    expect(parsed.command).toBe("jira");
+    expect(parsed.jiraSubcommand).toBe("issue");
+    expect(parsed.jiraKey).toBe("PROJ-123");
+  });
+
+  it("parses jira issue with --json", () => {
+    const parsed = parseCliArgs(["jira", "issue", "PROJ-123", "--json"]);
+
+    expect(parsed.json).toBe(true);
+    expect(parsed.jiraKey).toBe("PROJ-123");
+  });
+
+  it("rejects jira without a subcommand", () => {
+    expect(() => parseCliArgs(["jira"])).toThrow(/Subcomando obrigatorio para jira/);
+  });
+
+  it("rejects an unknown jira subcommand", () => {
+    expect(() => parseCliArgs(["jira", "epic", "PROJ-123"])).toThrow(/Subcomando invalido para jira/);
+  });
+
+  it("rejects jira issue without a key", () => {
+    expect(() => parseCliArgs(["jira", "issue"])).toThrow(/jira issue requer <jira-id>/);
+  });
+
+  it("rejects jira issue when the key looks like a flag", () => {
+    expect(() => parseCliArgs(["jira", "issue", "--json"])).toThrow(/jira issue requer <jira-id>/);
+  });
+
+  it("parses jira issue with --refresh", () => {
+    const parsed = parseCliArgs(["jira", "issue", "PROJ-123", "--refresh"]);
+    expect(parsed.jiraRefresh).toBe(true);
+  });
+
+  it("defaults jiraRefresh to false", () => {
+    const parsed = parseCliArgs(["jira", "issue", "PROJ-123"]);
+    expect(parsed.jiraRefresh).toBe(false);
+  });
+
+  it("parses jira issue with --max-age", () => {
+    const parsed = parseCliArgs(["jira", "issue", "PROJ-123", "--max-age", "120"]);
+    expect(parsed.jiraMaxAgeSeconds).toBe(120);
+  });
+
+  it("rejects --max-age with a negative value", () => {
+    expect(() => parseCliArgs(["jira", "issue", "PROJ-123", "--max-age", "-1"])).toThrow(
+      /--max-age deve ser um inteiro nao negativo/
+    );
+  });
+
+  it("rejects --max-age with a non-integer value", () => {
+    expect(() => parseCliArgs(["jira", "issue", "PROJ-123", "--max-age", "1.5"])).toThrow(
+      /--max-age deve ser um inteiro nao negativo/
+    );
+  });
+
+  it("rejects --refresh outside of jira issue", () => {
+    expect(() => parseCliArgs(["init", "--refresh"])).toThrow(/validos apenas para jira issue/);
+  });
+
+  it("rejects --max-age outside of jira issue", () => {
+    expect(() => parseCliArgs(["doctor", "--max-age", "60"])).toThrow(/validos apenas para jira issue/);
+  });
 });

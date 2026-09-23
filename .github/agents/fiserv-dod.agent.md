@@ -121,6 +121,7 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia o arquivo de contexto para enriquecer as Etapas 5 e 6
 - Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
+- Se uma chave Jira for conhecida, reconsulte `1flow-sdlc jira issue <chave> --refresh --json` ao iniciar a validação para confirmar que os critérios de aceite validados ainda refletem a issue mais recente antes de decidir; verifique o campo `revalidated` no envelope e não aprove com base em contexto não revalidado nesta execução
 - Dentro das **Etapas 5 (Code Review) e 6 (TechDocs)**, verifique **rastreabilidade**:
   - Cada `## Critérios de Aceite` do contexto deve ter teste ou evidência correspondente
   - Critério sem cobertura → `[SUGGESTION]`; regra de negócio crítica sem teste → `[BLOCKING]`

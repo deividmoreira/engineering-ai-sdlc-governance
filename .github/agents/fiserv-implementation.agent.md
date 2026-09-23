@@ -100,6 +100,7 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto
 - Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
+- Se uma chave Jira for conhecida, reconsulte `1flow-sdlc jira issue <chave> --refresh --json` no início desta fase (força revalidação, ignorando cache fresco) para detectar mudança de escopo antes de prosseguir; chamadas subsequentes dentro da mesma fase podem omitir `--refresh` (ver seção "Precedência com contexto Jira sob demanda" na skill)
 - `## Escopo - Lista de Funcionalidades` vira **checklist de conclusão** de implementação
 - **Não implementar além do escopo** listado sem confirmar via `askQuestions`
 - Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada

@@ -6,7 +6,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 ## O que foi implementado
 
-- CLI em TypeScript com comandos `init`, `help`, `update` e `doctor` (pre-requisitos de ambiente + integridade dos assets + versao)
+- CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` (pre-requisitos de ambiente + integridade dos assets + versao) e `jira issue <jira-id>` (contexto Jira sob demanda)
 - Manifesto versionado em `app/manifest/assets-manifest.json`
 - Presets `cucumber`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
 - Selecao por preset, include e exclude
@@ -146,6 +146,43 @@ O comando encerra com exit code `1` se encontrar qualquer problema de pre-requis
 ## Recibo de instalacao
 
 Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow-install.json` com a versao do CLI, os presets/includes/excludes usados, o timestamp e a quantidade de arquivos copiados. O comando `doctor` le esse recibo automaticamente. Falha ao gravar o recibo nunca interrompe o `init` (e apenas metadado auxiliar).
+
+## Contexto Jira sob demanda (`jira issue`)
+
+O comando `jira issue <jira-id>` consulta **somente a issue informada** (task ou feature) no servico `fiserv-core-jira`, sem buscar pais, filhos ou relacionamentos. Ele alimenta o fluxo `fiserv-plan -> fiserv-implementation -> fiserv-dod` com contexto atualizado sem exigir o arquivo de contexto de task versionado em `docs/contexts/task/`. Ver [ADR-0006](../../docs/adr/0006-contexto-jira-sob-demanda-no-cli.md).
+
+Configuracao obrigatoria via variavel de ambiente (nunca via argumento de linha de comando):
+
+```bash
+export ONEFISERV_AI_FLOW_JIRA_BASE_URL="https://jira.onefiserv.net/fiserv-core-jira"
+export ONEFISERV_AI_FLOW_JIRA_TOKEN="<credencial-somente-leitura>"   # opcional, se o servico exigir
+```
+
+`ONEFISERV_AI_FLOW_JIRA_BASE_URL` deve usar HTTPS (HTTP so e aceito para `localhost`, em desenvolvimento/teste).
+
+Uso:
+
+```bash
+npx 1flow-sdlc jira issue PROJ-123
+```
+
+Saida em JSON (consumo por agentes/automacao):
+
+```bash
+npx 1flow-sdlc jira issue PROJ-123 --json
+```
+
+Comportamento:
+
+- A chave e validada no formato publico `PROJETO-NUMERO` (ID numerico interno e rejeitado com mensagem clara)
+- **Cache fresco suprime a chamada de rede** (ver [ADR-0007](../../docs/adr/0007-frescor-cache-jira-sob-demanda.md)): se ha uma resposta cacheada dentro do TTL padrao (15 min), o comando retorna `source: "cache"` + `freshness: "fresh"` sem contatar o `fiserv-core-jira`
+- `--refresh`: ignora qualquer cache fresco e forca a consulta de rede — use no inicio de cada etapa do fluxo SDLC (plan/implementation/dod) para garantir revalidacao contra o Jira
+- `--max-age <segundos>`: sobrescreve o TTL padrao para esta chamada (ex.: `--max-age 0` sempre forca rede, equivalente a `--refresh`)
+- Timeout de 10s e ate 2 tentativas apenas para falhas de transporte/429/502/503/504; a consulta e comprovadamente somente leitura, entao repetir e seguro
+- Circuit breaker persistente por servico evita martelar um `fiserv-core-jira` indisponivel
+- Cache local nao versionado em `~/.onefiserv-ai-flow/jira-cache/` (chaveado por servico + repositorio + worktree + branch + issue) tem dois papeis: suprimir chamadas redundantes quando fresco, e servir como contingencia quando a rede falha ou o circuito esta aberto (nesse caso a resposta indica `freshness: "stale"` e a origem `"cache"`). Cache alem de 24h nunca e servido como contingencia — o comando retorna erro `[unavailable]` em vez de dado potencialmente muito antigo. Entradas expiradas ou excedentes (acima de 200) sao removidas automaticamente a cada execucao
+- O envelope de resposta inclui `ageSeconds` (idade do dado retornado) e `revalidated` (indica se esta execucao efetivamente tentou contato de rede, mesmo que o resultado final tenha vindo do cache)
+- O comando encerra com exit code diferente de zero e mensagem `[codigo] mensagem` em `stderr` para erros de configuracao, validacao, autenticacao, issue nao encontrada, contrato inesperado ou indisponibilidade
 
 ## Comando help para localizar documentacao no filesystem
 

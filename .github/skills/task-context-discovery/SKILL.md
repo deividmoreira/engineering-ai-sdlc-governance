@@ -3,7 +3,7 @@ name: task-context-discovery
 description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual, cache multi-root e checkpoint durável entre sessões. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout), quando precisar explicar/depurar o algoritmo de descoberta, ou ao criar/atualizar o checkpoint de uma task.
 category: sdlc-governance
 appliesTo: [Java, Node.js, Python, Dart, Go, .NET]
-version: 2.0.0
+version: 2.2.0
 ---
 
 # Task Context Discovery — Protocolo de Descoberta Automática
@@ -15,6 +15,45 @@ Ao iniciar qualquer tarefa, **sempre execute o algoritmo de descoberta abaixo** 
 O hook `SessionStart` (`.github/hooks/task-context/session-start.sh`) executa este protocolo automaticamente ao iniciar a sessão. Quando não rodou (Copilot CLI sem hooks, worktree sem `.git`, sessão iniciada antes do checkout), use as instruções abaixo como **fallback**.
 
 **Fail-open garantido**: ausência de arquivo, sem `git`, HEAD destacado, sem `docs/contexts/`, arquivo malformado, seções ausentes, ambiguidade não resolvida → seguir normalmente, sem erro e sem bloquear nenhum gate.
+
+---
+
+## Precedência com contexto Jira sob demanda (`1flow-sdlc jira issue`)
+
+O CLI do framework expõe `1flow-sdlc jira issue <jira-id>` (ver ADR-0006 e ADR-0007), que consulta **somente a issue solicitada** no `fiserv-core-jira` sem exigir o arquivo de contexto versionado. Quando uma chave Jira é fornecida explicitamente ao agente (pelo usuário ou por configuração da task), a precedência é:
+
+1. **Chave Jira explícita** informada nesta conversa → consultar via `1flow-sdlc jira issue <chave> --json` no início da fase (plan/implementation/dod) e sob solicitação; nunca a cada turno.
+2. **Chave inferida da branch atual e confirmada** pelo algoritmo abaixo (Níveis 1–3) → usar o arquivo de contexto versionado normalmente.
+3. **Fallback legado**: se nenhuma chave explícita foi dada e a descoberta por arquivo falhar, seguir fail-open com o contexto fornecido pelo usuário.
+
+O resultado da consulta Jira (envelope com `source`, `fetchedAt`, `freshness`, `contentHash`, `ageSeconds`, `revalidated`) é mantido apenas em cache local não versionado (`~/.onefiserv-ai-flow/jira-cache/`) — nunca substitui o checkpoint durável nem o arquivo de contexto versionado, e uma mudança de `contentHash` em relação a uma baseline já aprovada deve ser reportada ao usuário para realinhamento, nunca aplicada automaticamente ao escopo.
+
+### Política de frescor por etapa (ADR-0007)
+
+O CLI suprime a chamada de rede quando o cache local está dentro do TTL (15 min por padrão) — o cache **não** sabe em que etapa do fluxo SDLC o agente está; essa decisão é do agente:
+
+- **No início de cada etapa** (`fiserv-plan`, `fiserv-implementation`, `fiserv-dod`), consulte com `--refresh` para forçar revalidação contra o Jira, mesmo que exista cache fresco. Isso evita que um gate julgue contra critérios de aceite desatualizados.
+- **Dentro da mesma etapa**, chamadas subsequentes podem omitir `--refresh` e aceitar o cache fresco — reduz chamadas redundantes sem reabrir a janela de drift.
+- Use `--max-age <segundos>` quando quiser uma janela de frescor diferente do padrão para uma consulta específica.
+- Sempre verifique o campo `revalidated` no envelope: `false` significa que **esta execução** não tentou contato de rede (o resultado veio de um cache já fresco); `true` significa que houve tentativa real de rede nesta chamada, mesmo que o resultado final tenha vindo do cache por contingência (circuito aberto ou falha).
+- Se a chamada retornar `freshness: "stale"` (fallback de contingência) e não houver como revalidar, avise o usuário e **não afirme** validação contra critérios atuais; `fiserv-dod` não aprova com base em contexto não revalidado nesta execução.
+
+### Metadados de sessão da última consulta Jira
+
+Após consultar `1flow-sdlc jira issue`, o agente pode registrar em `/memories/session/jira-context.md` **apenas metadados** (nunca o conteúdo da issue, descrição ou dados de usuário):
+
+```
+repo: onefiserv-flow-framework
+worktree: /caminho/absoluto/para/o/repo
+branch: feature/cli-jira-issue-context
+jiraKey: PROJ-123
+source: live
+fetchedAt: 2026-09-23T12:00:00.000Z
+contentHash: <hash>
+revalidated: true
+```
+
+Regras: mesma revalidação de identidade do cache multi-root (Cache de Sessão abaixo) — divergência de `repo`/`worktree`/`branch` invalida o registro e exige nova consulta. Nunca persistir `summary`, `description` ou qualquer campo de texto livre da issue nesse arquivo. Ausência do arquivo é fail-open normal, não bloqueia nenhum gate.
 
 ---
 

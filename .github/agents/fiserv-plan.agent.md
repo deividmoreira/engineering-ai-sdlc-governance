@@ -83,6 +83,7 @@ Após o pre-flight e **antes** de iniciar a pesquisa:
 
 1. Verifique `/memories/session/task-context.md` — se já existir (hook rodou), use o resultado diretamente.
 2. Se não existir, execute o algoritmo documentado em `.github/skills/task-context-discovery/SKILL.md` para localizar o arquivo de contexto da task pela branch atual.
+2.1. Se uma chave Jira for informada explicitamente (pelo usuário ou já conhecida da task), consulte `1flow-sdlc jira issue <chave> --refresh --json` (início de etapa: sempre revalida, ignorando cache) para obter/atualizar o contexto sem depender do arquivo versionado — ver seção "Precedência com contexto Jira sob demanda" em `.github/skills/task-context-discovery/SKILL.md`.
 3. Se aprovado, **leia o arquivo** e mapeie as seções para o plano:
    - `## Escopo - Lista de Funcionalidades` → fases de implementação do plano
    - `## Critérios de Aceite` → linhas do DoD e condições de verificação

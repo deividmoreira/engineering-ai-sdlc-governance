@@ -14,6 +14,9 @@ import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
 import { resolveRegistryUrl } from "../update/constants";
 import { checkForUpdateNotification } from "../update/notifier";
 import { runSelfUpdate } from "../update/runUpdate";
+import { getJiraIssueContext } from "../jira/getIssueContext";
+import { formatJiraIssueJson, formatJiraIssueText } from "../jira/format";
+import { JiraCommandError } from "../jira/types";
 import { parseCliArgs, getHelpText, type CliArgs } from "./args";
 import { renderBanner } from "./banner";
 import { renderListPanel, renderTextPanel } from "./helpPanels";
@@ -250,6 +253,28 @@ async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
   const packageRoot = path.resolve(__dirname, "..", "..");
   const cliVersion = await loadCliVersion(packageRoot);
+
+  if (parsed.command === "jira") {
+    try {
+      const envelope = await getJiraIssueContext(parsed.jiraKey, {
+        refresh: parsed.jiraRefresh,
+        maxAgeMs: parsed.jiraMaxAgeSeconds !== undefined ? parsed.jiraMaxAgeSeconds * 1000 : undefined
+      });
+      process.stdout.write(
+        `${parsed.json ? formatJiraIssueJson(envelope) : formatJiraIssueText(envelope)}\n`
+      );
+    } catch (error) {
+      const message =
+        error instanceof JiraCommandError
+          ? `[${error.code}] ${error.message}`
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      process.stderr.write(`Erro: ${message}\n`);
+      process.exitCode = 1;
+    }
+    return;
+  }
 
   if (parsed.command === "update") {
     const spinner = new Spinner(parsed.json);
