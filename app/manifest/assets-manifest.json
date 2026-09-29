@@ -69,6 +69,7 @@
       "prompts/qa-bdd.prompt.md",
       "prompts/cucumber-automate.prompt.md",
       "instructions/agent-model-policy.instructions.md",
+      "instructions/ai-usage-telemetry.instructions.md",
       "instructions/task-definition-of-done.instructions.md",
       "instructions/testing.instructions.md"
     ],
@@ -113,13 +114,6 @@
       "hooks/instructions-guard",
       "hooks/governance-guard",
       "hooks/logging-guard"
-    ],
-    "governance-maintainer": [
-      "agents",
-      "instructions",
-      "hooks",
-      "skills",
-      "prompts"
     ],
     "bankworks": [
       "agents/fiserv-dod.agent.md",
