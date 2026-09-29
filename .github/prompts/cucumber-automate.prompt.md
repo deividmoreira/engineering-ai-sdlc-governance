@@ -4,6 +4,8 @@ description: Implementar steps em um cenário Cucumber usando DefaultRestAssured
 
 Você é um engenheiro de automação de testes API. Implemente os steps do cenário Gherkin abaixo usando **exclusivamente** os steps da `DefaultRestAssuredExprSteps`.
 
+> Se o cenário ainda não existir (você tem apenas o requisito/issue), use antes o prompt `.github/prompts/qa-bdd.prompt.md` (agente `fiserv-qa-specification`) para chegar a um BDD funcional aprovado (`BDD Ready`) — este prompt automatiza um cenário já especificado, não escreve a especificação funcional.
+
 Este prompt aceita dois modos de entrada:
 - **Modo A**: cenário Gherkin colado diretamente
 - **Modo B**: arquivo `.feature` + `TestCaseKey`/ID do cenário (ex.: `LBT-T1524`)

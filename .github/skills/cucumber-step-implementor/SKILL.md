@@ -43,10 +43,10 @@ Formato de resposta para casos especiais:
 
 Sempre seguir esta ordem ao decidir o conteúdo de um step:
 
-1. **Cenário/Feature** — fonte primária e inviolável para endpoint, método, status e validações explícitas
-2. **OpenAPI/Swagger** — complementar lacunas, confirmar contrato, inferir schema
-3. **`application.yml`** — base URI, configurações de ambiente
-4. **Arquivos de payload em `src/test/resources/payload/`** — reutilizar se existirem
+1. **Cenário/Feature** — fonte primária e inviolável para endpoint, método, status e validações explícitas. Quando o cenário for o BDD funcional canônico aprovado no gate `BDD Ready` (ver `.github/skills/bdd-specification/SKILL.md`), a implementação técnica é uma derivação vinculada por ID de cenário — nunca reescreva o comportamento funcional para acomodar o que o código do produto faz.
+2. **OpenAPI/Swagger** — complementar lacunas, confirmar contrato, inferir schema.
+3. **`application.yml`** — base URI, configurações de ambiente.
+4. **Arquivos de payload em `src/test/resources/payload/`** — reutilizar se existirem.
 
 ## 2. Catálogo Oficial de Steps
 
@@ -190,6 +190,8 @@ Then status is {codigo}
 # 5. Ao menos uma validação de campo do response
 And property "$.campo" in json response body is ...
 ```
+
+**Exceção ao passo 5**: quando o contrato aprovado declarar explicitamente resposta sem corpo (ex.: `204 No Content`), `status is {int}` é a asserção suficiente. Nunca inventar um campo de response para satisfazer a regra geral — se houver dúvida sobre o contrato ter ou não corpo, parar e perguntar ao QA.
 
 ## 7. Saída desta Skill
 

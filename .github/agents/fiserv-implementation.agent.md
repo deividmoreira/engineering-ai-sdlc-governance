@@ -87,6 +87,17 @@ _logger.LogInformation("event.category=application event.action=X.create id={Id}
 
 Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.category` + `event.action` como campos obrigatórios.
 
+## Skills QA (repositório de automação de testes)
+
+Se o repositório alvo for de automação de testes QA (não o produto), a partir de um BDD funcional aprovado (`BDD Ready`, ver `.github/skills/bdd-specification/SKILL.md`), use a skill correspondente à stack detectada em vez dos padrões genéricos de produto acima:
+
+- Playwright/Cypress nativo → `.github/skills/web-e2e-playwright-cypress/SKILL.md`
+- Selenium + Cucumber → `.github/skills/web-e2e-selenium-cucumber/SKILL.md`
+- Appium (mobile) → `.github/skills/mobile-automation-appium/SKILL.md`
+- API com Cucumber + Rest Assured corporativo → encaminhe para `fiserv-cucumber-automator` em vez de implementar diretamente
+
+Nunca troque o runner existente do repositório QA nem imponha Cucumber a um runner nativo. O BDD funcional aprovado é a fonte do comportamento esperado; o código do produto consultado como referência técnica nunca autoriza reescrever essa expectativa.
+
 ## Fluxo de trabalho
 
 ### 1. Receber instruções
