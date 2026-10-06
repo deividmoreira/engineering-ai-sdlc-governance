@@ -42,12 +42,13 @@
       "skills"
     ],
     "cucumber": [
-      "agents/fiserv-cucumber-automator.agent.md",
-      "skills/cucumber-step-implementor",
-      "agents/fiserv-qtest.agent.md",
-      "skills/zephyr-qtest-tag-reference",
-      "skills/task-context-discovery",
-      "instructions/agent-model-policy.instructions.md"
+      "agents/fiserv-cucumber-automate.agent.md",
+      "agents/fiserv-cucumber-bdd.agent.md",
+      "skills/cucumber-step-implementor"
+    ],
+    "zephyr-qtest-migration": [
+      "agents/fiserv-zephyr-qtest-migration.agent.md",
+      "skills/zephyr-qtest-tag-reference"
     ],
     "backend-java": [
       "agents/fiserv-implementation.agent.md",

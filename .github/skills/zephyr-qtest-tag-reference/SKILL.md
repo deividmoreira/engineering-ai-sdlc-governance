@@ -22,6 +22,7 @@ Este arquivo é a fonte única da verdade para migração. Se qualquer outro doc
 - Herança de tags: tags em Feature valem para Scenarios, exceto quando o Scenario sobrescreve.
 - Em blocos de tags de Feature, preservar tags sem prefixo @qTest (ex.: @Login, @playwright) no topo do bloco.
 - Em blocos de tags de Feature, escrever as tags @qTest após as tags sem prefixo @qTest, para que a linha imediatamente acima de Feature seja @qTest:* (ou @ignore, quando aplicável).
+- Os nomes de features que tenham o caracter: "_" precisam ser subistituídos por um " " (espaço em branco). Ex: "Feature: X_X_X" deve ficar "Feature: X X X"
 
 ## Regras de codificação (obrigatórias)
 
@@ -109,10 +110,11 @@ Regra anti-invenção: para qualquer valor fora do mapeamento, usar apenas defau
 Para cada novo pedido de migração, perguntar novamente:
 1. @qTest:ProjectKey (numérico)
 2. @qTest:Application (aceitar entrada com espaços; normalizar para underscore)
-3. Framework (web/api/mobile) para @qTest:Automation_Tool:
+3. Framework (web/api/mobile/other) para @qTest:Automation_Tool:
    - web -> BRA_Framework-Web
    - api -> BRA_Framework-API
    - mobile -> BRA_Framework-Mobile
+   - other -> other
 
 Nunca reutilizar automaticamente valor de execução anterior.
 
