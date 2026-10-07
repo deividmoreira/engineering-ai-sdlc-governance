@@ -46,6 +46,8 @@ Ao iniciar qualquer tarefa, **detecte a stack do projeto** antes de implementar:
 | `go.mod` | Go | `go build` | `go test ./...` |
 | `*.csproj` / `*.sln` | .NET (C#) | `dotnet build` | `dotnet test` |
 | `Cargo.toml` | Rust | `cargo build` | `cargo test` |
+| `*.sql` | SQL | `sqlcmd -i` | `sqlcmd -Q "EXEC tSQLt.RunAll"` |
+| `*.pls` / `*.pks` / `*.pkb` | PL/SQL | `sqlplus` | `utplsql run` |
 
 Use os arquivos de configuração do projeto (`copilot-instructions.md`, `*.instructions.md`) para adaptar padrões de logging, testes e guardrails à stack detectada.
 
@@ -83,6 +85,11 @@ slog.Info("X.create", "event.category", "application", "event.action", "X.create
 **C# (.NET)**
 ```csharp
 _logger.LogInformation("event.category=application event.action=X.create id={Id}", entity.Id);
+```
+
+**PLSQL**
+```plsql
+DBMS_LOGGING.LOG_INFO('event.category=application event.action=X.create id=' || entity.id);
 ```
 
 Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.category` + `event.action` como campos obrigatórios.

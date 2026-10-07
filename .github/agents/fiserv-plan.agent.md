@@ -237,6 +237,14 @@ fiserv-release
 
 ---
 
+## Template de saída — bankworks-core (stack PL/SQL)
+
+> **Aplicável somente ao repositório `bankworks-core`.** Quando o planejamento for para uma tarefa do `bankworks-core` (cards `BAN-XXXX`) — contexto Oracle/PL-SQL, processos SOA, EDI, bandeiras/adquirentes e scripts de migração (`scripts/BAN-XXXX/`) — **além** do Template do Plano acima, complemente a saída seguindo a skill **`plsql-plan-standards`** (`.github/skills/plsql-plan-standards/SKILL.md`).
+
+Carregue a skill via `#tool:search`/`#tool:read` e produza a saída complementar conforme o template PL/SQL nela definido.
+
+---
+
 ## Regras de estilo
 
 - SEM blocos de código no plano — descreva mudanças e referencie arquivos/funções específicas
@@ -244,6 +252,12 @@ fiserv-release
 - O plano DEVE ser apresentado ao usuário após ser salvo
 - Sempre termine exibindo os botões de handoff disponíveis com contexto de quando usá-los
 
+
+## Skills invocados
+
+- `.github/skills/plsql-plan-standards/SKILL.md` — para tarefas PL/SQL em `bankworks-core` (Card `BAN-XXXX` e scripts `scripts/BAN-XXXX/`)
+
 ## Telemetria de Uso 1Flow
 
 Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.
+

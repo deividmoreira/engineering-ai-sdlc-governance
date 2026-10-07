@@ -2,7 +2,7 @@
 name: structured-logging-standards
 description: Validar e padronizar logging estruturado compatível com Splunk CIM e Dynatrace context propagation.
 category: build
-appliesTo: [Java, Node.js, Python, Angular, React, Flutter]
+appliesTo: [Java, Node.js, Python, Angular, React, Flutter, SQL, PL/SQL]
 version: 1.0.0
 ---
 
@@ -21,7 +21,7 @@ Garantir que todo código de logging siga o padrão corporativo de structured lo
 
 # Instruções
 
-## Backend (Java, Node.js, Python)
+## Backend (Java, Node.js, Python, SQL, PL/SQL)
 
 1. Verifique que o **formato de saída é JSON single-line** — Universal Forwarder não suporta JSON multi-line
 2. Confirme **campos Splunk CIM obrigatórios** presentes em todo evento de log:
@@ -262,6 +262,64 @@ class AppLogger {
     _collectorService.sendLog(event); // envia para backend collector
   }
 }
+```
+## PL/SQL (Bw_Lib_Messages.BWS_MsgLog() ) — Bom
+
+```PL/SQL (BWS_MsgLog)
+  p_returnval := bw_process_control.c_process_completed;
+  --
+exception
+  when err_unknown_process_no then
+    --
+    Bw_Lib_Messages.BWS_MsgLog('91431001', bw_const2.PRC_MSG_TYP_FATAL, PKG_NAME||'ru_maintenance_main');
+  when err_cannot_initialise then
+    --
+    --
+    Bw_Lib_Messages.FillMsgParams(p_processno, row_proc_log.station_number, row_proc_log.user_id, v_inst);
+    Bw_Lib_Messages.BWS_MsgLog('91431002', bw_const2.PRC_MSG_TYP_FATAL, PKG_NAME||'ru_maintenance_main');
+  when err_failed_file then
+    --
+    --
+    Bw_Lib_Messages.FillMsgParams(v_curr_file_number);
+    Bw_Lib_Messages.BWS_MsgLog('91431006',  bw_const2.PRC_MSG_TYP_FATAL, PKG_NAME||'ru_maintenance_main');
+  when others then
+    --
+    bw_Lib_Messages.BWS_MsgLog('91431011', bw_const2.PRC_MSG_TYP_FATAL, PKG_NAME||'ru_maintenance_main',
+    strAddText => 'Oracle Error:' || CRLF ||
+                    'Error description:' || sqlerrm || CRLF ||
+                    'Backtrace:' || dbms_utility.format_error_backtrace);
+    raise_application_error (-20100, pkg_name||'ru_maintenance_main::'||SQLERRM );
+end ru_maintenance_main;
+```
+## PL/SQL (Bw_Lib_Messages.ErrorLog() ) — Bom
+```PL/SQL (BWS_MsgLog)
+
+  --Fechamento do cursor
+  if cur_selection%ISOPEN then
+     close cur_selection;
+  end if;
+
+exception
+when others then
+   bw_lib_messages.errorLog ( pkg_name || 'payment_instr_selection' );
+
+end payment_instr_selection;
+```
+## PL/SQL — Ruim
+```PL/SQL 
+        if rec_paym.LockinID is not null then
+          begin
+            execute immediate 'select payment_bank_client
+                              from   int_lockin
+                              where  institution_number = :1
+                              and    record_id_number   = :2'
+              into   rec_Paym.PaymentBankClient
+              using  bw_lib_incl.gstrInstitutionNumber, rec_paym.LockinID;
+          exception
+	          when others then
+	            null;
+          end;
+        end if;
 ```
 
 # Referências

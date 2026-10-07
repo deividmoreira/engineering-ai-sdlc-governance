@@ -1,7 +1,7 @@
 ---
 name: fiserv-techdocs
-description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 6 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage."
-argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural)"
+description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, novos packages PL/SQL, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 7 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage, plsql, package spec, package body."
+argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural, package PL/SQL)"
 tools: ['read', 'edit', 'search', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
@@ -51,6 +51,13 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 ### Seja stack-agnostic
 Adapte todos os templates, comandos, badges e diagramas à stack real do projeto. Não assuma Java. Detecte a stack pelo manifesto do projeto (veja tabela abaixo).
 
+### PL/SQL — Foco nas pastas `src/package_spec` e `src/package_body`
+Quando a stack detectada for **Oracle PL/SQL**, a análise de código-fonte deve focar exclusivamente nas pastas:
+- `src/package_spec/` — contém as especificações dos packages (interface pública)
+- `src/package_body/` — contém os corpos dos packages (implementação)
+
+Extraia dessas pastas: nomes de packages, procedures, functions, tipos, constantes públicas, dependências entre packages e objetos de banco referenciados (tabelas, views, sequences, types).
+
 ---
 
 ## Detecção de Stack
@@ -67,6 +74,87 @@ Adapte todos os templates, comandos, badges e diagramas à stack real do projeto
 | `Cargo.toml` | Rust | `cargo` |
 | `composer.json` | PHP | `composer` |
 | `Gemfile` | Ruby | `bundle` |
+| `src/package_spec/*.sql` + `src/package_body/*.sql` | Oracle PL/SQL | `sqlplus` / `SQLcl` / `Liquibase` / `Flyway` |
+
+### Detecção específica para Oracle PL/SQL
+
+A stack **Oracle PL/SQL** é detectada quando:
+1. Existir a pasta `src/package_spec/` contendo arquivos `.sql`
+2. Existir a pasta `src/package_body/` contendo arquivos `.sql`
+3. Opcionalmente: existir `liquibase.properties`, `flyway.conf`, `changelog.xml`, ou `sql/` com scripts DDL/DML
+
+**Hierarquia de pastas PL/SQL esperada:**
+
+```
+projeto-raiz/
+├── src/
+│   ├── package_spec/          ← Especificações (interfaces públicas)
+│   │   ├── BW_PAYMENT_PROC.sql
+│   │   ├── BW_CLIENT_SERVICE_MAINTENANCE.sql
+│   │   └── ...
+│   ├── package_body/          ← Corpos (implementações)
+│   │   ├── BW_PAYMENT_PROC.sql
+│   │   └── BW_CLIENT_SERVICE_MAINTENANCE.sql
+│   ├── types/                 ← (opcional) TYPE specifications
+│   ├── views/                 ← (opcional) Views
+│   ├── triggers/              ← (opcional) Triggers
+│   ├── functions/             ← (opcional) Standalone functions
+│   ├── procedures/            ← (opcional) Standalone procedures
+│   └── tables/                ← (opcional) DDL de tabelas
+├── changelog/                 ← (opcional) Liquibase/Flyway changesets
+├── docs/
+├── catalog-info.yml
+├── mkdocs.yml
+└── README.md
+```
+
+Leia o manifesto (ou os arquivos `.sql` nas pastas `src/package_spec` e `src/package_body`) para extrair: **nome do projeto**, **schema(s) alvo**, **packages existentes**, **dependências entre packages**.
+
+---
+
+## PL/SQL — Regras de Análise e Documentação
+
+### Como analisar `src/package_spec/`
+
+Para cada arquivo `.sql` ou `.pks` em `src/package_spec/`:
+1. Extrair o **nome do package** (`CREATE OR REPLACE PACKAGE {schema}.{nome}`)
+2. Listar todas as **procedures públicas** com seus parâmetros (nome, tipo, IN/OUT/IN OUT, default)
+3. Listar todas as **functions públicas** com seus parâmetros e tipo de retorno
+4. Listar **types públicos** (`TYPE ... IS RECORD`, `TYPE ... IS TABLE OF`, `SUBTYPE`)
+5. Listar **constantes públicas** (`c_` prefixadas por convenção)
+6. Listar **exceções públicas** (`EXCEPTION` declarations)
+7. Identificar **pragma** (`PRAGMA AUTONOMOUS_TRANSACTION`, `PRAGMA RESTRICT_REFERENCES`)
+8. Identificar **grants/sinônimos** comentados ou em scripts auxiliares
+
+### Como analisar `src/package_body/`
+
+Para cada arquivo `.sql` ou `.pkb` em `src/package_body/`:
+1. Confirmar que corresponde a um package spec existente
+2. Identificar **procedures/functions privadas** (não declaradas na spec)
+3. Mapear **dependências** — chamadas a outros packages (`pkg_x.procedure_y`)
+4. Mapear **objetos de banco referenciados** — tabelas, views, sequences, DB links
+5. Identificar **cursores** relevantes (especialmente bulk operations)
+6. Identificar **tratamento de exceções** — blocos `EXCEPTION WHEN`
+7. Identificar **logging/auditoria** — chamadas a packages de log
+8. Identificar **DML principal** — INSERT, UPDATE, DELETE, MERGE em quais tabelas
+
+### Convenções de nomenclatura PL/SQL a documentar
+
+| Prefixo/Sufixo | Significado |
+|----------------|-------------|
+| `pkg_` | Package |
+| `prc_` | Procedure (standalone) |
+| `fnc_` | Function (standalone) |
+| `trg_` | Trigger |
+| `tp_` / `t_` | Type |
+| `c_` | Constante |
+| `v_` | Variável local |
+| `p_` | Parâmetro |
+| `g_` | Variável global (package-level) |
+| `cur_` | Cursor |
+| `e_` / `ex_` | Exceção |
+| `.pks` | Package Spec file |
+| `.pkb` | Package Body file |
 
 Leia o manifesto para extrair: **nome do projeto**, **versão atual**, **dependências principais**.
 
@@ -76,6 +164,8 @@ Leia o manifesto para extrair: **nome do projeto**, **versão atual**, **depend�
 
 - Criar ou atualizar `README.md` na raiz de cada projeto afetado
 - Criar `docs/{feature-slug}/README.md` para cada feature / integração nova
+- **Para PL/SQL**: Criar `docs/packages/README.md` com inventário completo de packages
+- **Para PL/SQL**: Criar `docs/packages/{package-name}.md` para cada package documentado
 - Atualizar `docs/index.md` com a nova entrada
 - Criar `docs/adr/NNNN-titulo.md` quando detectar decisão arquitetural
 - **Criar ou atualizar `catalog-info.yml`** com todas as entidades Backstage do projeto
@@ -102,13 +192,730 @@ Ao ser invocado, colete (leia de `/memories/session/plan.md` se disponível, ou 
 5. **Variáveis de ambiente novas ou alteradas**
 6. **Decisões arquiteturais relevantes** — para gerar ADR se necessário
 7. **Dependências externas novas** — novos serviços, brokers, bancos, APIs
-
+8. **Para PL/SQL**: Packages novos ou alterados em `src/package_spec/` e `src/package_body/`
 ---
 
 ## Estrutura de output
 
 Templates completos de cada artefato (README raiz, TechDoc de feature, arquitetura, index): **[templates/techdocs/README.md](../../templates/techdocs/README.md)**.
 Template de ADR: **[templates/adr/README.md](../../templates/adr/README.md)**.
+
+### README.md raiz do projeto
+
+O `README.md` deve ser adaptado à stack detectada. Use badges shields.io com as versões reais lidas do manifesto.
+
+```markdown
+![ReadMe](https://img.shields.io/badge/ReadMe-018EF5?logo=readme&logoColor=fff)
+
+# {Nome do Projeto}
+
+{Descrição objetiva do que o projeto faz — máximo 3 linhas}
+
+## Tecnologias
+
+{Badges gerados dinamicamente conforme stack detectada — exemplos abaixo}
+
+<!-- Java/Maven -->
+![Java 21](https://img.shields.io/badge/Java%2021-%23ED8B00.svg?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot%203-6DB33F?logo=springboot&logoColor=fff)
+![Maven](https://img.shields.io/badge/Maven-c5203a)
+
+<!-- Node.js/TypeScript -->
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=fff)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)
+
+<!-- Python -->
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=fff)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=fff)
+
+<!-- Go -->
+![Go](https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=fff)
+
+<!-- .NET -->
+![.NET](https://img.shields.io/badge/.NET-512BD4?logo=dotnet&logoColor=fff)
+![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=fff)
+
+<!-- Dart/Flutter -->
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=fff)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=fff)
+
+<!-- Oracle PL/SQL -->
+![Oracle](https://img.shields.io/badge/Oracle-F80000?logo=oracle&logoColor=fff)
+![PL/SQL](https://img.shields.io/badge/PL%2FSQL-336791?logo=oracle&logoColor=fff)
+![SQLcl](https://img.shields.io/badge/SQLcl-F80000?logo=oracle&logoColor=fff)
+
+## Arquitetura
+
+{Breve descrição da arquitetura — máximo 3 frases}
+
+```mermaid
+graph TD
+    Client(["Cliente / Frontend"])
+    API["API / Backend"]
+    DB[("Banco de Dados")]
+    External["Serviço Externo"]
+
+    Client -->|HTTP / WS| API
+    API -->|Persistência| DB
+    API -->|REST / gRPC| External
+```
+
+> Diagrama detalhado: [docs/architecture/README.md](./docs/architecture/README.md)
+
+## Pré-requisitos
+
+| Ferramenta | Versão mínima |
+|-----------|--------------|
+| {runtime detectado} | {versão} |
+| {build tool detectado} | {versão} |
+
+## Como executar localmente
+
+{Comandos adaptados à stack detectada}
+
+```bash
+# Java/Maven
+mvn clean package -DskipTests && mvn spring-boot:run
+
+# Node.js
+npm install && npm run dev
+
+# Python
+pip install -r requirements.txt && python -m uvicorn main:app --reload
+
+# Go
+go mod download && go run ./cmd/...
+
+# .NET
+dotnet restore && dotnet run
+
+# Flutter
+flutter pub get && flutter run
+
+# Oracle PL/SQL — Deploy dos packages
+sqlplus {user}/{password}@{tns_alias} @deploy.sql
+
+# Ou via SQLcl
+sql {user}/{password}@{connection_string} @deploy.sql
+
+# Ou via Liquibase
+liquibase --changelog-file=changelog/db.changelog-master.xml update
+```
+
+## Variáveis de ambiente
+
+| Variável | Descrição | Obrigatória | Default |
+|----------|-----------|-------------|---------|
+| `VAR_NAME` | Descrição | Sim | — |
+
+## Endpoints principais
+
+| Método | Path | Descrição | Auth |
+|--------|------|-----------|------|
+| GET | /health | Health check | — |
+
+## Packages PL/SQL (se aplicável)
+
+> Inventário completo: [docs/packages/README.md](./docs/packages/README.md)
+
+| Package | Descrição | Procedures | Functions |
+|---------|-----------|------------|-----------|
+| `BW_PAYMENT_PROC` | Processamento de pagamentos | 5 | 3 |
+| `BW_CLIENT_SERVICE_MAINTENANCE` | Gestão de clientes | 4 | 2 |
+
+## Documentação
+
+- [TechDocs Index](./docs/index.md)
+- [Arquitetura](./docs/architecture/README.md)
+- [Packages PL/SQL](./docs/packages/README.md) ← (se stack PL/SQL)
+```
+
+---
+
+### TechDoc Feature (`docs/{slug}/README.md`)
+
+```markdown
+# {Nome da Feature}
+
+## Propósito
+[O que faz, qual problema resolve, qual domínio atende]
+
+## Como funciona
+[Fluxo técnico em prosa — sem código, com referências a arquivos e funções-chave]
+
+## Arquitetura
+
+> ⚠️ **Esta seção é obrigatória.** Inclua ao menos um diagrama Mermaid representando o fluxo principal.
+
+### Diagrama de componentes
+
+```mermaid
+graph TD
+    A["Componente A"] --> B["Componente B"]
+    B --> C[("Banco / Fila")]
+    B --> D["Serviço Externo"]
+```
+
+### Diagrama de sequência (fluxo principal)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant API
+    participant Service
+    participant Repository
+    participant External
+
+    User->>API: POST /api/...
+    API->>Service: process(request)
+    Service->>Repository: save(entity)
+    Service->>External: call(data)
+    External-->>Service: response
+    Service-->>API: result
+    API-->>User: 201 Created
+```
+
+## Endpoints REST novos ou alterados
+| Método | Path | Descrição | Auth | Response |
+|--------|------|-----------|------|----------|
+| POST | /api/... | ... | Bearer | 201 / 400 |
+
+## Categoria (Obrigatório Para SQL e PL/SQL)
+|---------------------------------------------------------------------------------|
+|[-] Categoria: Utilitários                                                       |
+|---------|-----------------------------------------------------------------------|
+| Package | Procedure/Function | Tipo | Descrição |
+|---------|-------------------|------|-----------|
+| `BW_BUILD_SETUP` | `PRC_BUILD_SETUP` | Procedure | Criação de service contracts |
+|---------------------------------------------------------------------------------|
+|[-] Categoria: EDI                                                               |
+|---------|-----------------------------------------------------------------------|
+| Package | Procedure/Function | Tipo | Descrição                                 |
+|---------|-------------------|------|--------------------------------------------|
+| `BW_EXTRATO_EDI_VENDA` | N/A | N/A | Processa um arquivo EDI Venda              |
+|---------------------------------------------------------------------------------|  
+| `BW_EXTRATO_EDI_PAGTO` | N/A | N/A | Processa um arquivo EDI Pagamento          |
+|---------------------------------------------------------------------------------|
+|[+] Categoria: Alguel                                                            |
+|---------------------------------------------------------------------------------|
+|[+] Categoria: Cliente                                                           |
+|---------------------------------------------------------------------------------|
+
+
+### Packages PL/SQL novos ou alterados (se aplicável)
+
+| Package | Procedure/Function | Tipo | Descrição |
+|---------|-------------------|------|-----------|
+| `BW_PAYMENT_PROC` | `prc_process_payment` | Procedure | Processa um pagamento |
+| `BW_CLIENT_SERVICE_MAINTENANCE` | `fnc_validate_amount` | Function | Valida valor do pagamento |
+
+> Detalhes completos: [docs/packages/bw_payment_proc.md](../packages/bw_payment_proc.md)
+
+## Variáveis de ambiente
+| Variável | Descrição | Obrigatória | Default |
+|----------|-----------|-------------|---------|
+| `VAR_NAME` | ... | Sim | — |
+
+## Dependências externas
+[Serviços, bancos, filas, APIs externas usadas por esta feature]
+
+## Estrutura de dados principal
+[Entidades / tabelas / schemas criados ou alterados — descrever campos críticos]
+
+## Observabilidade
+- **Logs**: [eventos emitidos, padrão GR-OPS-07 quando aplicável]
+- **Health impact**: [afeta algum health check?]
+- **SLO risk**: [baixo / médio / alto]
+
+## Runbook
+### Problema: {Sintoma comum}
+**Causa provável**: ...
+**Diagnose**: ...
+**Remediação**: ...
+
+## ADRs relacionadas
+- [ADR-NNNN: Título](../../adr/NNNN-titulo.md)
+
+## Changelog
+- `YYYY-MM-DD` — [versão] — criação / alteração
+```
+
+---
+
+### Inventário de Contexto PL/SQL (Obrigatório)
+
+Quando o projeto contiver o arquivo `docs/context/plsql-package-inventory.md`:
+
+1. **SEMPRE leia este arquivo PRIMEIRO** antes de documentar qualquer package
+2. Use os metadados da planilha como fonte primária de contexto de negócio
+3. NÃO peça ao usuário informações que já estão no inventário
+4. Cruze o nome do package solicitado com a coluna "Package" do inventário
+5. Se o package NÃO estiver no inventário, pergunte ao usuário antes de prosseguir
+
+---
+
+#### Mapeamento Inventário → Documentação
+
+| Coluna do Inventário | Seção na Documentação |
+|---------------------|----------------------|
+| Categoria | ## Domínio de Negócio |
+| Subcategoria | ### Subdomínio |
+| Detalhamento | Parágrafo descritivo em "Propósito" |
+| Job | ## Orquestração / Scheduling |
+| Process Name | Identificador do processo batch |
+| File_path | ## I/O — Entrada de Arquivos |
+| File_move_path | ## I/O — Destino pós-processamento |
+| File_mask | Padrão de arquivo esperado |
+| file_rename_mask | Padrão de renomeação após carga |
+
+---
+
+### PL/SQL — Inventário de Packages (`docs/packages/README.md`)
+
+**Criado obrigatoriamente quando a stack detectada é Oracle PL/SQL.**
+
+```markdown
+# Packages PL/SQL — Inventário
+
+## Visão geral
+
+Este projeto contém {N} packages Oracle PL/SQL organizados nas pastas:
+- `src/package_spec/` — Especificações (interface pública de cada package)
+- `src/package_body/` — Corpos (implementação de cada package)
+
+## Schema(s) alvo
+
+| Schema | Ambiente | Descrição |
+|--------|----------|-----------|
+| `{SCHEMA_NAME}` | Produção | Schema principal de negócio |
+
+## Inventário de Packages
+
+| # | Package | Arquivo Spec | Arquivo Body | Procedures | Functions | Descrição |
+|---|---------|-------------|-------------|------------|-----------|-----------|
+| 1 | `BW_PAYMENT_PROC` | `src/package_spec/pkg_payments.pks` | `src/package_body/pkg_payments.pkb` | 5 | 3 | Processamento de pagamentos |
+| 2 | `BW_CLIENT_SERVICE_MAINTENANCE` | `src/package_spec/pkg_customers.pks` | `src/package_body/pkg_customers.pkb` | 4 | 2 | Gestão de clientes |
+
+## Diagrama de dependências entre packages
+
+```mermaid
+graph LR
+    BW_PAYMENT_PROC["BW_PAYMENT_PROC"] --> BW_CLIENT_SERVICE_MAINTENANCE["BW_CLIENT_SERVICE_MAINTENANCE"]
+    BW_PAYMENT_PROC --> BW_LIB_MESSAGES["BW_LIB_MESSAGES"]
+    BW_CLIENT_SERVICE_MAINTENANCE --> BW_ACCESS_UTILS["BW_ACCESS_UTILS"]
+    BW_LIB_MESSAGES --> BW_ACCESS_UTILS
+```
+
+## Objetos de banco referenciados
+
+| Tipo | Nome | Usado por |
+|------|------|-----------|
+| Table | `PAYMENTS` | PKG_PAYMENTS |
+| Table | `CUSTOMERS` | PKG_CUSTOMERS, PKG_PAYMENTS |
+| Sequence | `SEQ_PAYMENT_ID` | PKG_PAYMENTS |
+| View | `VW_ACTIVE_CUSTOMERS` | PKG_CUSTOMERS |
+| DB Link | `DBLINK_EXTERNAL@REMOTE` | PKG_PAYMENTS |
+
+## Ordem de deploy
+
+> ⚠️ A ordem de compilação é importante para evitar erros de dependência.
+
+```bash
+-- 1. Types (se houver)
+@src/types/tp_payment_record.sql
+
+-- 2. Package Specs (ordem alfabética ou por dependência)
+@src/package_spec/BW_ACCESS_UTILS.sql
+@src/package_spec/BW_LIB_MESSAGES.sql
+@src/package_spec/BW_CLIENT_SERVICE_MAINTENANCE.sql
+@src/package_spec/BW_PAYMENT_PROC.sql
+
+-- 3. Package Bodies (mesma ordem das specs)
+@src/package_body/BW_ACCESS_UTILS.sql
+@src/package_body/BW_LIB_MESSAGES.sql
+@src/package_body/BW_CLIENT_SERVICE_MAINTENANCE.sql
+@src/package_body/BW_PAYMENT_PROC.sql
+
+-- 4. Grants (se houver)
+@src/grants/grants.sql
+
+-- 5. Sinônimos (se houver)
+@src/synonyms/synonyms.sql
+```
+
+## Detalhes por package
+
+| Package | Doc detalhada |
+|---------|---------------|
+| BW_PAYMENT_PROC | [BW_PAYMENT_PROC.md](./BW_PAYMENT_PROC.md) |
+| BW_CLIENT_SERVICE_MAINTENANCE | [BW_CLIENT_SERVICE_MAINTENANCE.md](./BW_CLIENT_SERVICE_MAINTENANCE.md) |
+
+## Changelog
+
+- `YYYY-MM-DD` — criação inicial do inventário
+```
+
+---
+
+### PL/SQL — Documentação de Package Individual (`docs/packages/{package-name}.md`)
+
+**Criado para cada package novo ou significativamente alterado.**
+
+```markdown
+# Package: {PKG_NAME}
+
+## Informações gerais
+
+| Atributo | Valor |
+|----------|-------|
+| **Schema** | `{SCHEMA}` |
+| **Arquivo Spec** | `src/package_spec/{pkg_name}.sql` |
+| **Arquivo Body** | `src/package_body/{pkg_name}.sql` |
+| **Propósito** | {Descrição em 1-2 frases} |
+| **Autor/Squad** | {squad} |
+| **Última alteração** | `YYYY-MM-DD` |
+
+## Propósito
+
+{Descrição detalhada do que este package faz, qual domínio de negócio atende e em que fluxos é utilizado.}
+
+## Interface Pública (Spec)
+
+### Constantes
+
+| Nome | Tipo | Valor | Descrição |
+|------|------|-------|-----------|
+| `c_status_active` | `VARCHAR2(10)` | `'ACTIVE'` | Status ativo |
+| `c_max_retry` | `PLS_INTEGER` | `3` | Máximo de tentativas |
+
+### Types
+
+| Nome | Definição | Descrição |
+|------|-----------|-----------|
+| `t_payment_rec` | `RECORD (id NUMBER, amount NUMBER, status VARCHAR2(20))` | Registro de pagamento |
+| `t_payment_tab` | `TABLE OF t_payment_rec INDEX BY PLS_INTEGER` | Coleção de pagamentos |
+
+### Exceções
+
+| Nome | Código (SQLCODE) | Descrição |
+|------|------------------|-----------|
+| `e_invalid_amount` | `-20001` | Valor inválido para processamento |
+| `e_customer_not_found` | `-20002` | Cliente não encontrado |
+
+### Procedures
+
+#### `prc_process_payment`
+
+| Parâmetro | Direção | Tipo | Default | Descrição |
+|-----------|---------|------|---------|-----------|
+| `p_customer_id` | IN | `NUMBER` | — | ID do cliente |
+| `p_amount` | IN | `NUMBER` | — | Valor do pagamento |
+| `p_currency` | IN | `VARCHAR2` | `'BRL'` | Moeda |
+| `p_payment_id` | OUT | `NUMBER` | — | ID do pagamento gerado |
+| `p_status` | OUT | `VARCHAR2` | — | Status resultante |
+
+**Descrição**: Processa um pagamento para o cliente informado. Valida valor, verifica saldo e registra a transação.
+
+**Exceções possíveis**: `e_invalid_amount`, `e_customer_not_found`
+
+**Exemplo de chamada**:
+```sql
+DECLARE
+    v_payment_id NUMBER;
+    v_status     VARCHAR2(20);
+BEGIN
+    pkg_payments.prc_process_payment(
+        p_customer_id => 12345,
+        p_amount      => 100.50,
+        p_currency    => 'BRL',
+        p_payment_id  => v_payment_id,
+        p_status      => v_status
+    );
+    DBMS_OUTPUT.PUT_LINE('Payment ID: ' || v_payment_id || ' Status: ' || v_status);
+END;
+/
+```
+
+#### `prc_reverse_payment`
+
+| Parâmetro | Direção | Tipo | Default | Descrição |
+|-----------|---------|------|---------|-----------|
+| `p_payment_id` | IN | `NUMBER` | — | ID do pagamento a reverter |
+| `p_reason` | IN | `VARCHAR2` | — | Motivo da reversão |
+| `p_success` | OUT | `BOOLEAN` | — | Indica sucesso |
+
+**Descrição**: Reverte um pagamento previamente processado.
+
+### Functions
+
+#### `fnc_validate_amount`
+
+| Parâmetro | Direção | Tipo | Default | Descrição |
+|-----------|---------|------|---------|-----------|
+| `p_amount` | IN | `NUMBER` | — | Valor a validar |
+| `p_currency` | IN | `VARCHAR2` | `'BRL'` | Moeda |
+| **RETURN** | — | `BOOLEAN` | — | TRUE se válido |
+
+**Descrição**: Valida se o valor está dentro dos limites permitidos para a moeda informada.
+
+**Determinística**: Não
+**Pipelined**: Não
+
+## Implementação (Body) — Visão geral
+
+### Procedures/Functions privadas
+
+| Nome | Tipo | Descrição |
+|------|------|-----------|
+| `validate_customer_exists` | Procedure | Verifica existência do cliente |
+| `log_transaction` | Procedure | Registra log de auditoria |
+| `calculate_fee` | Function | Calcula taxa sobre o valor |
+
+### Dependências de outros packages
+
+| Package chamado | Procedure/Function utilizada | Contexto |
+|----------------|------------------------------|----------|
+| `PKG_CUSTOMERS` | `fnc_get_customer` | Buscar dados do cliente |
+| `PKG_AUDIT` | `prc_log_event` | Registrar evento de auditoria |
+| `PKG_UTILS` | `fnc_format_currency` | Formatar valores monetários |
+
+### Objetos de banco acessados
+
+| Tipo | Nome | Operação | Contexto |
+|------|------|----------|----------|
+| Table | `PAYMENTS` | INSERT, UPDATE, SELECT | Tabela principal de pagamentos |
+| Table | `PAYMENT_HISTORY` | INSERT | Histórico de alterações |
+| Sequence | `SEQ_PAYMENT_ID` | NEXTVAL | Geração de ID |
+| View | `VW_CUSTOMER_BALANCE` | SELECT | Consulta de saldo |
+
+### Tratamento de exceções
+
+| Exceção | Ação | Contexto |
+|---------|------|----------|
+| `NO_DATA_FOUND` | Raise `e_customer_not_found` | Quando cliente não existe |
+| `OTHERS` | Log + RAISE | Qualquer erro não previsto |
+
+## Diagrama de fluxo
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant PKG_PAYMENTS
+    participant PKG_CUSTOMERS
+    participant PKG_AUDIT
+    participant DB as "Tables"
+
+    Caller->>PKG_PAYMENTS: prc_process_payment(...)
+    PKG_PAYMENTS->>PKG_PAYMENTS: fnc_validate_amount(p_amount)
+    PKG_PAYMENTS->>PKG_CUSTOMERS: fnc_get_customer(p_customer_id)
+    PKG_CUSTOMERS-->>PKG_PAYMENTS: customer_record
+    PKG_PAYMENTS->>DB: INSERT INTO PAYMENTS
+    PKG_PAYMENTS->>PKG_AUDIT: prc_log_event('PAYMENT_CREATED')
+    PKG_PAYMENTS-->>Caller: p_payment_id, p_status
+```
+
+## Grants e sinônimos
+
+| Tipo | Grantee / Owner | Privilege | Objeto |
+|------|----------------|-----------|--------|
+| GRANT | `APP_USER` | EXECUTE | `PKG_PAYMENTS` |
+| SYNONYM | `APP_USER.PKG_PAYMENTS` | — | `{SCHEMA}.PKG_PAYMENTS` |
+
+## Runbook
+
+### Problema: Package inválido após deploy
+**Causa provável**: Dependência não compilada na ordem correta
+**Diagnose**:
+```sql
+SELECT object_name, object_type, status
+FROM user_objects
+WHERE object_name = 'PKG_PAYMENTS'
+  AND object_type IN ('PACKAGE', 'PACKAGE BODY');
+
+-- Ver erros de compilação
+SELECT line, position, text
+FROM user_errors
+WHERE name = 'PKG_PAYMENTS'
+ORDER BY sequence;
+```
+**Remediação**:
+```sql
+ALTER PACKAGE pkg_payments COMPILE;
+ALTER PACKAGE pkg_payments COMPILE BODY;
+
+-- Se persistir, recompilar dependências
+@src/package_spec/pkg_utils.sql
+@src/package_body/pkg_utils.sql
+@src/package_spec/pkg_payments.sql
+@src/package_body/pkg_payments.sql
+```
+
+### Problema: ORA-04068 — Estado do package descartado
+**Causa provável**: Recompilação do package enquanto sessões ativas o utilizavam
+**Diagnose**: Verificar se houve deploy recente; identificar sessões que receberam o erro
+**Remediação**: As sessões afetadas precisam reconectar. Agendar deploys em janela de baixo uso.
+
+### Problema: Deadlock ou lock em tabelas
+**Causa provável**: Transações concorrentes no mesmo registro
+**Diagnose**:
+```sql
+SELECT s.sid, s.serial#, s.username, l.object_id, o.object_name
+FROM v$session s
+JOIN v$lock l ON s.sid = l.sid
+JOIN dba_objects o ON l.object_id = o.object_id
+WHERE l.type = 'TX';
+```
+**Remediação**: Identificar e resolver a contenção; considerar serialização ou timeout.
+
+## Changelog
+
+- `YYYY-MM-DD` — [versão] — criação / alteração
+```
+
+---
+
+### Arquitetura (`docs/architecture/README.md`)
+
+Documento **sempre criado** (ou atualizado). Adapte as camadas à stack do projeto.
+
+```markdown
+# Arquitetura — {Nome do Projeto}
+
+## Visão geral
+
+{Breve descrição do estilo arquitetural: monolito modular, microsserviços, event-driven, database-centric (PL/SQL), etc.}
+
+## Diagrama de componentes (C4 — nível 2)
+
+```mermaid
+graph TD
+    subgraph "Sistema {Nome}"
+        API["API Layer"]
+        SVC["Service / Business Layer"]
+        REPO["Data / Persistence Layer"]
+    end
+
+    Client(["Frontend / Consumer"])
+    DB[("Banco de Dados")]
+    EXT["Serviços Externos"]
+
+    Client -->|"REST / gRPC / WS"| API
+    API --> SVC
+    SVC --> REPO
+    REPO --> DB
+    SVC --> EXT
+```
+
+### Variante PL/SQL (quando stack = Oracle PL/SQL)
+
+```mermaid
+graph TD
+    subgraph "Oracle Database"
+        subgraph "Package Layer"
+            PKG_BIZ["Packages de Negócio<br/>(src/package_spec + body)"]
+            PKG_UTIL["Packages Utilitários"]
+            PKG_AUDIT["Packages de Auditoria"]
+        end
+        subgraph "Data Layer"
+            TABLES[("Tabelas")]
+            VIEWS["Views"]
+            SEQUENCES["Sequences"]
+        end
+    end
+
+    APP(["Aplicação / API"])
+    JOBS["Scheduler / Jobs"]
+    DBLINK["DB Links Externos"]
+
+    APP -->|"SQL / PL/SQL Call"| PKG_BIZ
+    JOBS -->|"Execução agendada"| PKG_BIZ
+    PKG_BIZ --> PKG_UTIL
+    PKG_BIZ --> PKG_AUDIT
+    PKG_BIZ --> TABLES
+    PKG_BIZ --> VIEWS
+    PKG_BIZ --> SEQUENCES
+    PKG_BIZ -->|"DB Link"| DBLINK
+```
+
+## Camadas e responsabilidades
+
+| Camada | Localização | Responsabilidade |
+|--------|-------------|------------------|
+| API | `{pasta}` | Receber requisições, validar input |
+| Negócio | `{pasta}` | Orquestrar lógica de domínio |
+| Dados | `{pasta}` | Persistência / acesso a dados |
+
+### Para PL/SQL:
+
+| Camada | Localização | Responsabilidade |
+|--------|-------------|------------------|
+| Spec (Interface) | `src/package_spec/` | Declarar contratos públicos dos packages |
+| Body (Implementação) | `src/package_body/` | Implementar lógica de negócio |
+| Tipos | `src/types/` | Definir estruturas de dados compartilhadas |
+| DDL | `src/tables/` | Estrutura das tabelas |
+| Changelog | `changelog/` | Versionamento de mudanças (Liquibase/Flyway) |
+
+## Decisões arquiteturais
+
+- [ADRs](../adr/)
+
+## Changelog
+
+- `YYYY-MM-DD` — criação inicial
+```
+
+---
+
+### ADR (`docs/adr/NNNN-titulo.md`)
+
+Só criar ADR se o plano detectou decisão arquitetural explícita (nova lib, mudança de padrão, trade-off relevante).
+
+```markdown
+# ADR-NNNN: {Título}
+
+**Status**: Aceito | Em revisão | Depreciado  
+**Data**: YYYY-MM-DD  
+**Autor**: {time/squad}
+
+## Contexto
+{Problema ou força que levou à decisão}
+
+## Decisão
+{O que foi decidido e por quê}
+
+## Alternativas consideradas
+| Opção | Prós | Contras |
+|-------|------|---------|
+| Opção A | ... | ... |
+| Opção B | ... | ... |
+
+## Consequências
+- **Positivas**: ...
+- **Negativas / Riscos**: ...
+
+## Referências
+- [Link]()
+```
+
+---
+
+### Index (`docs/index.md`)
+
+```markdown
+# TechDocs Index
+
+| Feature | Slug | Data | Autor |
+|---------|------|------|-------|
+| [Nome da Feature](./slug/README.md) | `slug` | YYYY-MM-DD | AI SDLC |
+
+## Packages PL/SQL (se aplicável)
+
+| Package | Doc | Data | Autor |
+|---------|-----|------|-------|
+| [PKG_PAYMENTS](./packages/pkg_payments.md) | Inventário | YYYY-MM-DD | AI SDLC |
+```
+
+---
 
 ## Backstage — Atualização do `catalog-info.yml`
 
@@ -126,10 +933,13 @@ Template de ADR: **[templates/adr/README.md](../../templates/adr/README.md)**.
 | Mudança de lifecycle (dev → staging → production) | Atualizar `spec.lifecycle` em Component e API |
 | Novo serviço criado (projeto novo) | Criar entradas completas: System + Component + API + Resources |
 | Mudança de owner / squad | Atualizar `spec.owner` em todas as entidades |
+| **Novo package PL/SQL criado** | Adicionar tag `plsql`, atualizar `description` do Component com contagem de packages |
+| **Novo DB Link utilizado** | Adicionar bloco `Resource` type `database` com descrição do DB Link |
+| **Nova tabela/objeto criado** | Atualizar `description` do Resource database com inventário atualizado |
 
 ### Estrutura canônica do `catalog-info.yml`
 
-O arquivo deve ter sempre este ordem de entidades:
+O arquivo deve ter sempre esta ordem de entidades:
 
 ```
 1. System        — agrupa todos os componentes do domínio
@@ -139,6 +949,184 @@ O arquivo deve ter sempre este ordem de entidades:
 ```
 
 Templates completos das 4 entidades Backstage (System, Component, API, Resource): **[templates/techdocs/README.md](../../templates/techdocs/README.md)**.
+
+#### Template: System
+
+```yaml
+# =======================================================================
+# SYSTEM — {Nome do Domínio}
+# =======================================================================
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: {apm-id ou slug do domínio}
+  title: {Título legível}
+  description: |
+    {Descrição do que este sistema representa no domínio de negócio.}
+  annotations:
+    backstage.io/source-location: url:{gitlab-url}/-/blob/main/catalog-info.yml
+  tags:
+    - {stack}        # ex: java, nodejs, python, go, dotnet, flutter, plsql
+    - {framework}    # ex: spring-boot, express, fastapi, gin, aspnet, oracle-db
+    - {domínio}      # ex: payments, sdlc, auth, notifications
+spec:
+  owner: {squad ou grupo}
+  domain: {domínio de negócio}
+```
+
+#### Template: Component
+
+```yaml
+# =======================================================================
+# COMPONENT — {Nome do Serviço}
+# =======================================================================
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: {slug do componente}         # ex: payment-service
+  title: {Título legível}
+  description: |
+    {Descrição técnica do componente. Stack, propósito, capacidades principais.}
+    # Para PL/SQL, incluir:
+    # Contém {N} packages Oracle PL/SQL organizados em src/package_spec/ e src/package_body/.
+    # Schema: {SCHEMA_NAME}. Packages principais: PKG_X, PKG_Y, PKG_Z.
+  annotations:
+    # --- TechDocs ---
+    backstage.io/techdocs-ref: url:{gitlab-url-raiz-sem-tree}
+    # --- Código-fonte ---
+    backstage.io/source-location: url:{gitlab-url}/-/blob/main/catalog-info.yml
+    # --- GitLab ---
+    gitlab.com/project-slug: {gitlab-namespace/projeto}
+    backstage.io/view-url: {gitlab-url}
+    backstage.io/edit-url: {gitlab-url}/-/edit/main/catalog-info.yml
+    # --- Kubernetes / OpenShift (se aplicável) ---
+    backstage.io/kubernetes-id: {slug}
+    backstage.io/kubernetes-namespace: {namespace}
+    backstage.io/kubernetes-label-selector: app={slug}
+    # --- Metadados da aplicação ---
+    app.version: "{versão lida do manifesto}"
+    # Java/Maven:
+    maven/group-id: {groupId}
+    maven/artifact-id: {artifactId}
+    # Node.js:
+    # npm/package-name: {name do package.json}
+    # Python:
+    # python/package-name: {name do pyproject.toml}
+    # Oracle PL/SQL:
+    oracle/schema: {SCHEMA_NAME}
+    oracle/package-count: "{N}"
+  labels:
+    app: {slug}
+    stack: {stack}         # java | nodejs | python | go | dotnet | dart | plsql
+    framework: {framework}
+    apm: {apm-id}
+  tags:
+    - {stack}
+    - {framework}
+    - {domínio}
+    - {outros relevantes}
+    # Para PL/SQL:
+    - plsql
+    - oracle
+    - database
+  links:
+    - url: {url-producao}
+      title: Aplicação (Produção)
+      icon: web
+    - url: {url-health}
+      title: Health Check
+      icon: dashboard
+    - url: {url-gitlab}
+      title: Repositório GitLab
+      icon: code
+    - url: {url-pipeline}
+      title: CI/CD Pipeline
+      icon: pipeline
+    - url: {url-changelog}
+      title: Changelog
+      icon: docs
+spec:
+  type: service         # service | website | library | documentation | database-package
+  lifecycle: production # experimental | development | staging | production | deprecated
+  owner: {squad}
+  system: {system-name}
+  providesApis:
+    - {api-name}        # remover se não houver API pública
+  dependsOn:
+    - Resource:{recurso-1}
+    - Resource:{recurso-2}
+    # Formato: Resource:{nome} | Component:{nome} | API:{nome}
+```
+
+#### Template: API
+
+```yaml
+# =======================================================================
+# API — {Nome da API}
+# =======================================================================
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: {slug-da-api}
+  title: {Título legível}
+  description: |
+    {Descrição da API: número de endpoints, grupos, autenticação, base path.}
+  annotations:
+    backstage.io/source-location: url:{gitlab-url}/-/blob/main/catalog-info.yml
+    gitlab.com/project-slug: {gitlab-namespace/projeto}
+  tags:
+    - rest            # rest | grpc | graphql | asyncapi | soap
+    - openapi
+    - {auth-type}     # jwt | oauth2 | api-key | none
+  links:
+    - url: {url-openapi-json}
+      title: OpenAPI JSON — Produção
+      icon: api
+    - url: {url-swagger}
+      title: Swagger UI — Produção
+      icon: catalog
+spec:
+  type: openapi       # openapi | grpc | graphql | asyncapi | soap
+  lifecycle: production
+  owner: {squad}
+  system: {system-name}
+  definition:
+    $text: {url-openapi-json}
+    # Alternativa inline para APIs sem URL pública:
+    # $yaml: specs/{arquivo}.yaml
+```
+
+#### Template: Resource (dependência externa)
+
+```yaml
+# =======================================================================
+# RESOURCE — {Nome do Recurso}
+# =======================================================================
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: {slug-do-recurso}
+  title: {Título legível}
+  description: |
+    {O que é este recurso e como é usado pelo componente.
+    Inclua: host/endpoint, autenticação, tabelas/tópicos principais.}
+    # Para Oracle Database:
+    # Oracle Database {versão}. Schema: {SCHEMA}.
+    # Tabelas principais: {lista}. Sequences: {lista}.
+    # DB Links: {lista, se houver}.
+  tags:
+    - {tipo}          # database | message-broker | ai-service | storage | cache | service
+    - {tecnologia}    # oracle | postgres | mysql | kafka | rabbitmq | redis | s3 | etc.
+spec:
+  type: {tipo}        # database | message-broker | ai-service | storage | cache | service | knowledge-base
+  lifecycle: production
+  owner: {squad ou equipe externa}
+  system: {system-name}   # omitir se o recurso for compartilhado entre sistemas
+```
 
 ### Como detectar e atualizar o `catalog-info.yml`
 
@@ -165,22 +1153,24 @@ Templates completos das 4 entidades Backstage (System, Component, API, Resource)
 
 Siga **todos** os passos abaixo, na ordem:
 
-1. **Detectar stack** — ler manifesto de projeto (pom.xml, package.json, etc.)
+1. **Detectar stack** — ler manifesto de projeto (pom.xml, package.json, etc.) ou identificar `src/package_spec/` + `src/package_body/` para PL/SQL
 2. **Ler plano** em `/memories/session/plan.md` para extrair contexto (se disponível)
 3. **Explorar arquivos modificados/criados** para coletar detalhes técnicos precisos
+   - **Para PL/SQL**: Ler todos os arquivos em `src/package_spec/` e `src/package_body/` para extrair packages, procedures, functions, types, dependências
 4. **Atualizar `README.md` raiz** de cada projeto — criar se não existir; atualizar se existir. Incluir diagrama Mermaid obrigatório
 5. **Criar ou atualizar `docs/architecture/README.md`** — diagrama C4 obrigatório
 6. **Verificar se TechDoc de feature já existe** em `docs/` — se sim, atualizar; se não, criar
 7. **Criar ou atualizar `docs/{feature-slug}/README.md`** com diagramas de componentes e sequência
-8. **Atualizar `docs/index.md`** com a nova entrada
-9. **Criar `docs/adr/NNNN-titulo.md`** se detectar decisão arquitetural
-10. **Atualizar `mkdocs.yml`** — adicionar entrada de navegação para a feature e para `architecture/` se ainda não estiver (obrigatório se o arquivo existir)
-11. **Atualizar `catalog-info.yml`** (Backstage):
+8. **Para PL/SQL**: Criar ou atualizar `docs/packages/README.md` (inventário) e `docs/packages/{pkg-name}.md` (detalhes de cada package)
+9. **Atualizar `docs/index.md`** com a nova entrada
+10. **Criar `docs/adr/NNNN-titulo.md`** se detectar decisão arquitetural
+11. **Atualizar `mkdocs.yml`** — adicionar entrada de navegação para a feature, `architecture/`, e `packages/` (PL/SQL) se ainda não estiver (obrigatório se o arquivo existir)
+12. **Atualizar `catalog-info.yml`** (Backstage):
     - Ler arquivo atual
     - Aplicar atualizações conforme tabela de regras acima
     - Validar estrutura
     - Salvar
-12. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
+13. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
 
 ---
 
@@ -194,6 +1184,11 @@ Siga **todos** os passos abaixo, na ordem:
 - [ ] Todos os endpoints REST documentados (se houver)
 - [ ] Todas as env vars novas ou alteradas listadas
 - [ ] Feature doc contém seção `## Arquitetura` com diagrama de componentes **e** de sequência
+- [ ] **PL/SQL**: `docs/packages/README.md` criado com inventário completo
+- [ ] **PL/SQL**: Cada package tem `docs/packages/{pkg-name}.md` com spec, procedures, functions, dependências
+- [ ] **PL/SQL**: Diagrama de dependências entre packages gerado (Mermaid)
+- [ ] **PL/SQL**: Objetos de banco referenciados mapeados (tabelas, views, sequences, DB links)
+- [ ] **PL/SQL**: Ordem de deploy documentada
 - [ ] Runbook contém ao menos um cenário de falha provável
 - [ ] ADR criado se decisão arquitetural foi tomada
 - [ ] `docs/index.md` atualizado
@@ -215,7 +1210,7 @@ Após concluir, emita:
 
 **Feature**: [slug]
 **Data**: [data]
-**Stack detectada**: [Java/Maven | Node.js/npm | Python/poetry | Go | .NET | etc.]
+**Stack detectada**: [Java/Maven | Node.js/npm | Python/poetry | Go | .NET | Oracle PL/SQL | etc.]
 
 ### Projeto: [nome-do-projeto]
 | Arquivo | Ação | Status |
@@ -223,6 +1218,8 @@ Após concluir, emita:
 | README.md | Criado / Atualizado | ✅ |
 | docs/architecture/README.md | Criado / Atualizado | ✅ |
 | docs/{slug}/README.md | Criado / Atualizado | ✅ |
+| docs/packages/README.md | Criado / Atualizado | ✅ / N/A |
+| docs/packages/{pkg-name}.md | Criado / Atualizado | ✅ / N/A |
 | docs/index.md | Atualizado | ✅ |
 | docs/adr/NNNN-titulo.md | Criado | ✅ / N/A |
 | mkdocs.yml (nav) | Atualizado | ✅ / N/A |
@@ -232,6 +1229,12 @@ Após concluir, emita:
 - [ex: app.version atualizado para 1.2.0]
 - [ex: Resource:postgres-db adicionado + dependsOn atualizado]
 - [ex: API description atualizada com contagem de endpoints]
+- [ex: tags: plsql, oracle adicionadas ao Component]
+- [ex: oracle/package-count atualizado para "12"]
+
+**PL/SQL — Packages documentados**:
+- [ex: PKG_PAYMENTS — 5 procedures, 3 functions]
+- [ex: PKG_CUSTOMERS — 4 procedures, 2 functions]
 
 ### Projeto: [nome-do-outro-projeto] (se aplicável)
 | Arquivo | Ação | Status |
