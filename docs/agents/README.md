@@ -590,6 +590,22 @@ Tester → Security (cobertura aprovada, verifique segurança)
 
 ---
 
+## Contexto Jira sob demanda (`1flow-sdlc jira issue`)
+
+Além do arquivo de contexto de task versionado (`docs/contexts/task/`), o CLI do framework expõe `1flow-sdlc jira issue <jira-id> --json`, que consulta **somente a issue informada** (task ou feature) diretamente no `fiserv-core-jira`. Use no início de cada etapa (`fiserv-plan`, `fiserv-implementation`, `fiserv-dod`) ou sob solicitação explícita do usuário para obter/atualizar o contexto sem depender de um novo commit do arquivo de task. Detalhes de configuração e comportamento: [Install-doc.md](../../app/docs/Install-doc.md#contexto-jira-sob-demanda-jira-issue), [ADR-0006](../adr/0006-contexto-jira-sob-demanda-no-cli.md) e [ADR-0007](../adr/0007-frescor-cache-jira-sob-demanda.md). Mudança de conteúdo (`contentHash`) entre consultas deve ser apresentada ao usuário para realinhamento do plano, nunca aplicada automaticamente.
+
+**Política de frescor por etapa**: o cache local (TTL padrão 15 min) pode suprimir a chamada de rede — isso é decisão do agente, não do CLI.
+
+| Momento | Flag | Motivo |
+|---|---|---|
+| Início de uma etapa (`fiserv-plan`, `fiserv-implementation`, `fiserv-dod`) | `--refresh` | Força revalidação contra o Jira mesmo com cache fresco, evitando que o gate julgue contra critérios desatualizados |
+| Dentro da mesma etapa, chamadas subsequentes | (nenhuma) | Aceita cache fresco, reduzindo chamadas redundantes |
+| Janela de frescor diferente do padrão | `--max-age <segundos>` | Sobrescreve o TTL para uma consulta específica |
+
+Sempre verifique o campo `revalidated` no envelope de resposta: `false` indica que a execução não tentou contato de rede (resultado veio de cache já fresco); `true` indica tentativa real de rede nesta chamada. Nenhum agente deve aprovar um gate com base em contexto `freshness: "stale"` sem revalidação bem-sucedida.
+
+---
+
 ## Troubleshooting
 
 ### Problema: Agente não responde como esperado

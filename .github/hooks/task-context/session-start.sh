@@ -28,6 +28,18 @@ if [[ -z "$BRANCH" || "$BRANCH" == "HEAD" ]]; then
 fi
 
 # ─────────────────────────────────────────────
+# Identidade multi-root — chave do cache (ADR-0004)
+# repo/worktree/head_sha permitem distinguir branches
+# homônimas entre repositórios/worktrees diferentes
+# ─────────────────────────────────────────────
+WORKTREE_PATH=""
+WORKTREE_PATH=$(git rev-parse --show-toplevel 2>/dev/null) || true
+REPO_NAME=""
+[[ -n "$WORKTREE_PATH" ]] && REPO_NAME=$(basename "$WORKTREE_PATH")
+HEAD_SHA=""
+HEAD_SHA=$(git rev-parse --short HEAD 2>/dev/null) || true
+
+# ─────────────────────────────────────────────
 # Passo 1 — extrair chave Jira da branch
 # Padrão: [A-Z][A-Z0-9]+-[0-9]+ (última ocorrência)
 # feature/LBCO-927 → LBCO-927
@@ -133,6 +145,14 @@ fi
 # ─────────────────────────────────────────────
 # Saída — mensagem ao agente
 # ─────────────────────────────────────────────
+# Checkpoint sibling (ADR-0004) — apenas sinaliza; escrita é responsabilidade do agente
+CHECKPOINT_PATH=""
+CHECKPOINT_STATUS="nenhum"
+if [[ -n "$APPROVED_PATH" ]]; then
+  CHECKPOINT_PATH="${APPROVED_PATH%-task.context.md}-checkpoint.md"
+  [[ -f "$CHECKPOINT_PATH" ]] && CHECKPOINT_STATUS="existente"
+fi
+
 if [[ -n "$APPROVED_PATH" ]]; then
   if [[ "$APPROVED_LEVEL" == "1-desempate" ]]; then
     cat << EOF
@@ -140,6 +160,8 @@ if [[ -n "$APPROVED_PATH" ]]; then
    Arquivo : $APPROVED_PATH
    Branch  : $BRANCH
    Ignorados: $IGNORED_LIST
+   Repo/worktree/HEAD: $REPO_NAME / $WORKTREE_PATH / $HEAD_SHA
+   Checkpoint: $CHECKPOINT_STATUS${CHECKPOINT_PATH:+ ($CHECKPOINT_PATH)}
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
 → .github/skills/task-context-discovery/SKILL.md
@@ -150,6 +172,8 @@ EOF
    Arquivo : $APPROVED_PATH
    Branch  : $BRANCH
    Nota    : nome do arquivo não corresponde à chave da branch; contexto confirmado pelo campo Branch.
+   Repo/worktree/HEAD: $REPO_NAME / $WORKTREE_PATH / $HEAD_SHA
+   Checkpoint: $CHECKPOINT_STATUS${CHECKPOINT_PATH:+ ($CHECKPOINT_PATH)}
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
 → .github/skills/task-context-discovery/SKILL.md
@@ -159,6 +183,8 @@ EOF
 📋 CONTEXTO DA TASK DETECTADO (Nível 1):
    Arquivo : $APPROVED_PATH
    Branch  : $BRANCH
+   Repo/worktree/HEAD: $REPO_NAME / $WORKTREE_PATH / $HEAD_SHA
+   Checkpoint: $CHECKPOINT_STATUS${CHECKPOINT_PATH:+ ($CHECKPOINT_PATH)}
 
 Leia este arquivo ANTES de planejar ou implementar. Regras completas:
 → .github/skills/task-context-discovery/SKILL.md
@@ -170,6 +196,7 @@ elif [[ -n "$DIVERGENT_PATH" ]]; then
    Arquivo         : $DIVERGENT_PATH
    Branch atual    : $BRANCH
    Branch no arquivo: $DIVERGENT_BRANCH_FOUND
+   Repo/worktree/HEAD: $REPO_NAME / $WORKTREE_PATH / $HEAD_SHA
 
 O arquivo NÃO será usado automaticamente. Possível rename de branch ou arquivo desatualizado.
 Confirme explicitamente ao usuário antes de usar este contexto.
@@ -179,7 +206,7 @@ else
   # Nenhum contexto — fail-open silencioso (sem mensagem de erro)
   # A linha abaixo emite apenas o ℹ️ informativo quando não há contexto
   if [[ -n "$JIRA_KEY" ]]; then
-    echo "ℹ️  Nenhum contexto de task encontrado para a branch '${BRANCH}' — seguindo com o contexto fornecido pelo usuário."
+    echo "ℹ️  Nenhum contexto de task encontrado para a branch '${BRANCH}' (repo $REPO_NAME, HEAD $HEAD_SHA) — seguindo com o contexto fornecido pelo usuário."
   fi
 fi
 

@@ -1,8 +1,10 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const PACKAGE_ROOT = path.resolve(__dirname, "..");
 const DIST_ENTRY = path.join(PACKAGE_ROOT, "dist", "cli", "index.js");
@@ -192,3 +194,299 @@ describe("cli commands integration (doctor/--json)", () => {
     expect(spawned.stderr).not.toContain("\x1b[");
   });
 });
+
+describe("cli commands integration (jira issue)", () => {
+  let server: Server;
+  let baseUrl: string;
+  let jiraHome: string;
+  let requestCount = 0;
+  let respondWith: (req: IncomingMessage, res: ServerResponse) => void = () => {
+    throw new Error("respondWith not configured for this test");
+  };
+
+  beforeEach(async () => {
+    jiraHome = await createTempRoot("jira-home-");
+    requestCount = 0;
+
+    server = createServer((req, res) => {
+      requestCount += 1;
+      respondWith(req, res);
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  // O servidor mock roda no MESMO processo do teste; execFileSync bloquearia o event loop
+  // e impediria o servidor de responder. Por isso o filho e spawnado assincronamente aqui.
+  function runJiraCli(args: string[]): Promise<RunCliResult> {
+    return new Promise((resolve) => {
+      const child = spawn("node", [DIST_ENTRY, ...args], {
+        env: {
+          ...process.env,
+          HOME: jiraHome,
+          ONEFISERV_AI_FLOW_NO_UPDATE_CHECK: "1",
+          ONEFISERV_AI_FLOW_JIRA_BASE_URL: baseUrl
+        }
+      });
+
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk: Buffer) => {
+        stdout += chunk.toString("utf8");
+      });
+      child.stderr.on("data", (chunk: Buffer) => {
+        stderr += chunk.toString("utf8");
+      });
+      child.on("close", (code) => {
+        resolve({ stdout, stderr, status: code ?? 1 });
+      });
+    });
+  }
+
+  function jsonBody(body: unknown) {
+    return JSON.stringify(body);
+  }
+
+  it("returns the requested issue as json", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [
+            {
+              id: "1",
+              key: "PROJ-123",
+              fields: {
+                summary: "Titulo",
+                description: "Descricao",
+                status: "Aberta",
+                issuetype: { name: "Task" },
+                updated: "2026-09-20T00:00:00Z"
+              }
+            }
+          ],
+          total: 1
+        })
+      );
+    };
+
+    const result = await runJiraCli(["jira", "issue", "proj-123", "--json"]);
+
+    expect(result.status).toBe(0);
+    const parsed = JSON.parse(result.stdout) as { source: string; issue: { key: string } };
+    expect(parsed.source).toBe("live");
+    expect(parsed.issue.key).toBe("PROJ-123");
+    expect(requestCount).toBe(1);
+  });
+
+  it("suppresses the network call on a second invocation while the cache is fresh", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [{ id: "1", key: "PROJ-123", fields: { summary: "S", status: "Aberta" } }],
+          total: 1
+        })
+      );
+    };
+
+    const first = await runJiraCli(["jira", "issue", "PROJ-123", "--json"]);
+    expect(first.status).toBe(0);
+    expect(JSON.parse(first.stdout).source).toBe("live");
+    expect(requestCount).toBe(1);
+
+    const second = await runJiraCli(["jira", "issue", "PROJ-123", "--json"]);
+    expect(second.status).toBe(0);
+    const secondParsed = JSON.parse(second.stdout) as { source: string; freshness: string };
+    expect(secondParsed.source).toBe("cache");
+    expect(secondParsed.freshness).toBe("fresh");
+    expect(requestCount).toBe(1);
+  });
+
+  it("--refresh forces a network call even when the cache is fresh", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [{ id: "1", key: "PROJ-123", fields: { summary: "S", status: "Aberta" } }],
+          total: 1
+        })
+      );
+    };
+
+    const first = await runJiraCli(["jira", "issue", "PROJ-123", "--json"]);
+    expect(requestCount).toBe(1);
+
+    const second = await runJiraCli(["jira", "issue", "PROJ-123", "--refresh", "--json"]);
+    expect(second.status).toBe(0);
+    expect(JSON.parse(second.stdout).source).toBe("live");
+    expect(requestCount).toBe(2);
+  });
+
+  it("--max-age 0 forces a network call even right after a fresh fetch", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [{ id: "1", key: "PROJ-123", fields: { summary: "S", status: "Aberta" } }],
+          total: 1
+        })
+      );
+    };
+
+    await runJiraCli(["jira", "issue", "PROJ-123", "--json"]);
+    expect(requestCount).toBe(1);
+
+    const second = await runJiraCli(["jira", "issue", "PROJ-123", "--max-age", "0", "--json"]);
+    expect(second.status).toBe(0);
+    expect(requestCount).toBe(2);
+  });
+
+  it("renders human-readable text output by default", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [{ id: "1", key: "PROJ-9", fields: { summary: "S", status: "Aberta" } }],
+          total: 1
+        })
+      );
+    };
+
+    const result = await runJiraCli(["jira", "issue", "PROJ-9"]);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Issue: PROJ-9");
+    expect(result.stdout).toContain("Origem: fiserv-core-jira");
+  });
+
+  it("exits non-zero with a not_found message when the service returns no issues", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(jsonBody({ issues: [], total: 0 }));
+    };
+
+    const result = await runJiraCli(["jira", "issue", "PROJ-404"]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("[not_found]");
+  });
+
+  // Reproduz o corpo/status exatos observados em um ambiente real do fiserv-core-jira para uma
+  // issue inexistente: o Jira upstream rejeita a JQL com 400 em vez de devolver array vazio.
+  it("exits non-zero with a not_found message when the service returns a raw Jira 400", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(jsonBody({ error: "Jira API error", status: 400, detail: "" }));
+    };
+
+    const result = await runJiraCli(["jira", "issue", "PROJ-999999"]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("[not_found]");
+  });
+
+  it("strips HTML markup from the description in both json and text output", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        jsonBody({
+          issues: [
+            {
+              id: "1",
+              key: "PROJ-123",
+              fields: {
+                summary: "S",
+                description: '<p dir="auto">Descricao renderizada em HTML</p>\r\n',
+                status: "Aberta"
+              }
+            }
+          ],
+          total: 1
+        })
+      );
+    };
+
+    const jsonResult = await runJiraCli(["jira", "issue", "PROJ-123", "--json"]);
+    expect(jsonResult.status).toBe(0);
+    const parsed = JSON.parse(jsonResult.stdout) as { issue: { fields: { description: string | null } } };
+    expect(parsed.issue.fields.description).toBe("Descricao renderizada em HTML");
+    expect(parsed.issue.fields.description).not.toContain("<p");
+
+    const textResult = await runJiraCli(["jira", "issue", "PROJ-123", "--refresh"]);
+    expect(textResult.status).toBe(0);
+    expect(textResult.stdout).toContain("Descricao renderizada em HTML");
+    expect(textResult.stdout).not.toContain("<p");
+  });
+
+  it("exits non-zero for an invalid jira key without calling the service", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = () => {
+      throw new Error("service should not be called for an invalid key");
+    };
+
+    const result = await runJiraCli(["jira", "issue", "12345"]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("[validation]");
+    expect(requestCount).toBe(0);
+  });
+
+  it("exits non-zero with an auth message on 401", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    respondWith = (_req, res) => {
+      res.writeHead(401, { "Content-Type": "application/json" });
+      res.end(jsonBody({}));
+    };
+
+    const result = await runJiraCli(["jira", "issue", "PROJ-1"]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("[auth]");
+  });
+});
+

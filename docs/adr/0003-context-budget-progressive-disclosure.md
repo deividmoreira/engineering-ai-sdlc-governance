@@ -65,3 +65,5 @@ Esse overhead fixo é cobrado em toda mensagem — inclusive em modo `ask` sem e
 - Anthropic — [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
 - Anthropic — [Equipping agents for the real world with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)
 - VS Code — [Use custom instructions in VS Code](https://code.visualstudio.com/docs/copilot/customization/custom-instructions)
+
+Ver também [ADR-0004](0004-checkpoint-durvel-e-cache-multiroot.md) — checkpoint durável por task, que reusa a mesma disciplina de cache de sessão descrita aqui.

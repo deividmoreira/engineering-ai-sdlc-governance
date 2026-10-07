@@ -16,7 +16,7 @@ Implementar steps Gherkin em cenários Cucumber usando exclusivamente os steps d
 - Ao receber solicitação por arquivo `.feature` + `TestCaseKey`/ID do cenário (ex.: `LBT-T1524`)
 - Ao revisar cenários existentes para garantir uso correto dos steps padrão
 - Ao verificar se um cenário usa steps fora do catálogo oficial
-- Ao ser invocado pelo `fiserv-cucumber-automator` para mapeamento específico de steps
+- Ao ser invocado pelo `fiserv-cucumber-automate` para mapeamento específico de steps
 - Ao ser invocado pelo `fiserv-tester` para geração de cenários de integração
 
 # Instruções

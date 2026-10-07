@@ -6,7 +6,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 ## O que foi implementado
 
-- CLI em TypeScript com comandos `init`, `help`, `update` e `doctor` (pre-requisitos de ambiente + integridade dos assets + versao)
+- CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` (pre-requisitos de ambiente + integridade dos assets + versao) e `jira issue <jira-id>` (contexto Jira sob demanda)
 - Manifesto versionado em `app/manifest/assets-manifest.json`
 - Presets `cucumber`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
 - Selecao por preset, include e exclude
@@ -41,14 +41,16 @@ npm run build
 
 ## Como instalar
 
-```bash
-npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
-```
-
-Se quiser global:
+Recomendado — instalacao global, garante que o binario `1flow-sdlc` fica no PATH (necessario para os agentes de IA do fluxo SDLC invocarem `jira issue` diretamente):
 
 ```bash
 npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+```
+
+Se preferir manter como dependencia do projeto (ex.: pipeline que ja roda `npm ci`):
+
+```bash
+npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ## Como executar
@@ -146,6 +148,43 @@ O comando encerra com exit code `1` se encontrar qualquer problema de pre-requis
 ## Recibo de instalacao
 
 Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow-install.json` com a versao do CLI, os presets/includes/excludes usados, o timestamp e a quantidade de arquivos copiados. O comando `doctor` le esse recibo automaticamente. Falha ao gravar o recibo nunca interrompe o `init` (e apenas metadado auxiliar).
+
+## Contexto Jira sob demanda (`jira issue`)
+
+O comando `jira issue <jira-id>` consulta **somente a issue informada** (task ou feature) no servico `fiserv-core-jira`, sem buscar pais, filhos ou relacionamentos. Ele alimenta o fluxo `fiserv-plan -> fiserv-implementation -> fiserv-dod` com contexto atualizado sem exigir o arquivo de contexto de task versionado em `docs/contexts/task/`. Ver [ADR-0006](../../docs/adr/0006-contexto-jira-sob-demanda-no-cli.md).
+
+Configuracao via variavel de ambiente (nunca via argumento de linha de comando). `ONEFISERV_AI_FLOW_JIRA_BASE_URL` e **opcional**: se nao definida, o CLI usa a URL padrao do ambiente CAT (`https://appdeveng-cat-app.apps.hbosxpftsm0001.fiserv.one/fiserv-core-jira`). Defina a variavel para apontar para outro ambiente (ex.: producao ou um servico local):
+
+```bash
+export ONEFISERV_AI_FLOW_JIRA_BASE_URL="https://jira.onefiserv.net/fiserv-core-jira"
+export ONEFISERV_AI_FLOW_JIRA_TOKEN="<credencial-somente-leitura>"   # opcional, se o servico exigir
+```
+
+`ONEFISERV_AI_FLOW_JIRA_BASE_URL` deve usar HTTPS (HTTP so e aceito para `localhost`, em desenvolvimento/teste) — a URL padrao ja segue essa regra.
+
+Uso:
+
+```bash
+npx 1flow-sdlc jira issue PROJ-123
+```
+
+Saida em JSON (consumo por agentes/automacao):
+
+```bash
+npx 1flow-sdlc jira issue PROJ-123 --json
+```
+
+Comportamento:
+
+- A chave e validada no formato publico `PROJETO-NUMERO` (ID numerico interno e rejeitado com mensagem clara)
+- **Cache fresco suprime a chamada de rede** (ver [ADR-0007](../../docs/adr/0007-frescor-cache-jira-sob-demanda.md)): se ha uma resposta cacheada dentro do TTL padrao (15 min), o comando retorna `source: "cache"` + `freshness: "fresh"` sem contatar o `fiserv-core-jira`
+- `--refresh`: ignora qualquer cache fresco e forca a consulta de rede — use no inicio de cada etapa do fluxo SDLC (plan/implementation/dod) para garantir revalidacao contra o Jira
+- `--max-age <segundos>`: sobrescreve o TTL padrao para esta chamada (ex.: `--max-age 0` sempre forca rede, equivalente a `--refresh`)
+- Timeout de 10s e ate 2 tentativas apenas para falhas de transporte/429/502/503/504; a consulta e comprovadamente somente leitura, entao repetir e seguro
+- Circuit breaker persistente por servico evita martelar um `fiserv-core-jira` indisponivel
+- Cache local nao versionado em `~/.onefiserv-ai-flow/jira-cache/` (chaveado por servico + repositorio + worktree + branch + issue) tem dois papeis: suprimir chamadas redundantes quando fresco, e servir como contingencia quando a rede falha ou o circuito esta aberto (nesse caso a resposta indica `freshness: "stale"` e a origem `"cache"`). Cache alem de 24h nunca e servido como contingencia — o comando retorna erro `[unavailable]` em vez de dado potencialmente muito antigo. Entradas expiradas ou excedentes (acima de 200) sao removidas automaticamente a cada execucao
+- O envelope de resposta inclui `ageSeconds` (idade do dado retornado) e `revalidated` (indica se esta execucao efetivamente tentou contato de rede, mesmo que o resultado final tenha vindo do cache)
+- O comando encerra com exit code diferente de zero e mensagem `[codigo] mensagem` em `stderr` para erros de configuracao, validacao, autenticacao, issue nao encontrada, contrato inesperado ou indisponibilidade
 
 ## Comando help para localizar documentacao no filesystem
 
@@ -354,16 +393,16 @@ Quando sair uma nova versao do instalador no Nexus, o fluxo recomendado para o u
 
 ### 5. Atualizar o pacote
 
-Para consumir a ultima versao publicada:
+Para consumir a ultima versao publicada (instalacao global recomendada):
 
 ```bash
-npm install --save-dev onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm install -g onefiserv-ai-flow@latest --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 Se quiser previsibilidade (ex.: pipeline), instale versao fixa:
 
 ```bash
-npm i onefiserv-ai-flow@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
+npm i -g onefiserv-ai-flow@0.1.1 --registry=https://nexus-ci.onefiserv.net/repository/npm-apm0012025/
 ```
 
 ### 6. Confirmar a versao instalada
@@ -399,3 +438,27 @@ Os presets sao definidos em:
 - `app/manifest/assets-manifest.json`
 
 Para criar novos presets, basta adicionar entradas em `presets` no manifesto, sem alterar a logica principal da CLI.
+
+### Dependencias entre assets
+
+O manifesto aceita um campo opcional `dependencies` (`Record<string, string[]>`) mapeando um asset para outros assets que ele exige. Exemplo: uma pasta de hook como `hooks/dod-gate` exige o registro raiz `hooks/dod-gate.json`, sem o qual o editor nao descobre os eventos do hook (PreToolUse/Stop/etc.):
+
+```json
+"dependencies": {
+  "hooks/dod-gate": [
+    "hooks/dod-gate.json",
+    "hooks/pre-commit-dispatcher.sh",
+    "hooks/pre-commit.d/20-dod-gate.sh"
+  ]
+}
+```
+
+A resolucao de selecao (`resolveSelection`) aplica **fechamento transitivo**: qualquer asset selecionado por um preset ou `--include` arrasta automaticamente suas dependencias declaradas, mesmo que o preset nao as liste explicitamente. Por isso, uma instalacao pode copiar mais arquivos do que os listados literalmente no preset — isso e esperado e evita presets que selecionam uma pasta de hook sem seu registro `.json`.
+
+Duas situacoes sao sempre reportadas como erro explicito (nunca resolvidas silenciosamente):
+
+- **Ciclo de dependencias** (A exige B que exige A): o asset e mantido na selecao para nao travar a instalacao, e o ciclo e reportado para quem mantem o manifesto corrigir.
+- **Exclusao conflitante**: usar `--exclude` em um asset que ainda e dependencia obrigatoria de outro asset selecionado nao remove o asset — ele e mantido e o conflito e reportado, para que o `--exclude` do asset dependente seja explicito.
+
+Manifestos existentes sem o campo `dependencies` continuam funcionando sem nenhuma mudanca de comportamento (campo aditivo e opcional).
+

@@ -2,7 +2,7 @@ import type { ConflictPolicy } from "../copy/copyEngine";
 import { renderPanel, type PanelRow } from "./helpPanels";
 
 export interface CliArgs {
-  command: "init" | "help" | "update" | "doctor";
+  command: "init" | "help" | "update" | "doctor" | "jira";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -16,6 +16,10 @@ export interface CliArgs {
   checkOnly: boolean;
   registryUrl?: string;
   json: boolean;
+  jiraSubcommand?: "issue";
+  jiraKey?: string;
+  jiraRefresh: boolean;
+  jiraMaxAgeSeconds?: number;
 }
 
 function splitCommaValues(value: string): string[] {
@@ -34,7 +38,7 @@ function readOptionValue(argv: string[], index: number, option: string): string 
 }
 
 export function parseCliArgs(argv: string[]): CliArgs {
-  let command: "init" | "help" | "update" | "doctor" = "init";
+  let command: "init" | "help" | "update" | "doctor" | "jira" = "init";
   let pointer = 0;
 
   if (argv[0] && !argv[0].startsWith("-")) {
@@ -42,7 +46,8 @@ export function parseCliArgs(argv: string[]): CliArgs {
       argv[0] !== "init" &&
       argv[0] !== "help" &&
       argv[0] !== "update" &&
-      argv[0] !== "doctor"
+      argv[0] !== "doctor" &&
+      argv[0] !== "jira"
     ) {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
@@ -62,8 +67,28 @@ export function parseCliArgs(argv: string[]): CliArgs {
     conflictPolicy: "ask",
     help: false,
     checkOnly: false,
-    json: false
+    json: false,
+    jiraRefresh: false
   };
+
+  if (command === "jira") {
+    const subcommand = argv[pointer];
+    if (!subcommand || subcommand.startsWith("-")) {
+      throw new Error("Subcomando obrigatorio para jira. Uso: jira issue <jira-id>");
+    }
+    if (subcommand !== "issue") {
+      throw new Error(`Subcomando invalido para jira: ${subcommand}`);
+    }
+    args.jiraSubcommand = "issue";
+    pointer += 1;
+
+    const jiraKeyToken = argv[pointer];
+    if (!jiraKeyToken || jiraKeyToken.startsWith("-")) {
+      throw new Error("jira issue requer <jira-id>, por exemplo: jira issue PROJ-123");
+    }
+    args.jiraKey = jiraKeyToken;
+    pointer += 1;
+  }
 
   for (let i = pointer; i < argv.length; i += 1) {
     const token = argv[i];
@@ -157,11 +182,31 @@ export function parseCliArgs(argv: string[]): CliArgs {
       continue;
     }
 
+    if (token === "--refresh") {
+      args.jiraRefresh = true;
+      continue;
+    }
+
+    if (token === "--max-age") {
+      const value = readOptionValue(argv, i, token);
+      const parsedSeconds = Number(value);
+      if (!Number.isInteger(parsedSeconds) || parsedSeconds < 0) {
+        throw new Error("--max-age deve ser um inteiro nao negativo (segundos).");
+      }
+      args.jiraMaxAgeSeconds = parsedSeconds;
+      i += 1;
+      continue;
+    }
+
     throw new Error(`Flag nao reconhecida: ${token}`);
   }
 
   if (command === "help") {
     args.help = true;
+  }
+
+  if (command !== "jira" && (args.jiraRefresh || args.jiraMaxAgeSeconds !== undefined)) {
+    throw new Error("--refresh e --max-age sao validos apenas para jira issue.");
   }
 
   return args;
@@ -171,7 +216,8 @@ const COMMAND_ROWS: PanelRow[] = [
   { label: "init", description: "Instala assets .github no repositorio alvo (comando padrao)" },
   { label: "help", description: "Exibe ajuda e caminhos dos arquivos de documentacao" },
   { label: "update", description: "Verifica e atualiza o pacote onefiserv-ai-flow via npm" },
-  { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" }
+  { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" },
+  { label: "jira issue <jira-id>", description: "Consulta somente a issue informada no fiserv-core-jira (task ou feature)" }
 ];
 
 const OPTION_ROWS: PanelRow[] = [
@@ -188,7 +234,9 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--list-presets", description: "Lista presets disponiveis" },
   { label: "--check", description: "Apenas verifica se ha versao nova (usado com update)" },
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
-  { label: "--json", description: "Saida em JSON (init, update, doctor)" },
+  { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue)" },
+  { label: "--refresh", description: "jira issue: ignora cache fresco e forca consulta ao fiserv-core-jira" },
+  { label: "--max-age <segundos>", description: "jira issue: idade maxima aceitavel do cache antes de forcar rede" },
   { label: "--help", description: "Exibe ajuda" }
 ];
 

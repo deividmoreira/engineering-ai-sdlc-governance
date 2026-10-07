@@ -100,10 +100,19 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto
 - Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
+- Se uma chave Jira for conhecida, reconsulte `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` no início desta fase (`npx` resolve o binário em instalação global ou local; força revalidação, ignorando cache fresco) para detectar mudança de escopo antes de prosseguir; chamadas subsequentes dentro da mesma fase podem omitir `--refresh` (ver seção "Precedência com contexto Jira sob demanda" na skill). Binário não encontrado é indisponibilidade de ferramenta — siga o fallback fail-open, não trate como divergência de escopo
 - `## Escopo - Lista de Funcionalidades` vira **checklist de conclusão** de implementação
 - **Não implementar além do escopo** listado sem confirmar via `askQuestions`
 - Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada
 - **Fail-open**: sem arquivo ou divergência não confirmada → seguir normalmente
+
+#### Checkpoint durável (se existir)
+
+- Se o cache indicar `checkpoint: existente`, leia `<TASK-KEY>-checkpoint.md` antes de começar — ele resume decisões, arquivos e pendências de uma sessão anterior
+- Ao final de **cada fase significativa**, atualize o checkpoint (crie se ainda não existir): concluído/pendente, arquivos afetados, evidências (comando + resultado resumido), decisões, bloqueios, próximo passo
+- Template e regras: `.github/templates/checkpoint/task-checkpoint.template.md`
+- Nunca escreva secret, PII/PCI ou trecho de transcript no checkpoint — apenas fatos objetivos do repositório
+- **Fail-open**: sem checkpoint ou impossibilidade de escrita não bloqueia a implementação
 
 ### 2. Implementar
 

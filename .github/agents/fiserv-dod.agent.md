@@ -121,11 +121,14 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 Ao iniciar, verifique `/memories/session/task-context.md`:
 - Se aprovado, leia o arquivo de contexto para enriquecer as Etapas 5 e 6
 - Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
+- Se uma chave Jira for conhecida, reconsulte `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` ao iniciar a validação para confirmar que os critérios de aceite validados ainda refletem a issue mais recente antes de decidir (`npx` resolve o binário em instalação global ou local); verifique o campo `revalidated` no envelope e não aprove com base em contexto não revalidado nesta execução. Binário `1flow-sdlc` não encontrado é indisponibilidade de ferramenta, não motivo de `BLOQUEADO` por essa causa isolada — trate como o contexto local ausente (fail-open) e registre a limitação no relatório
 - Dentro das **Etapas 5 (Code Review) e 6 (TechDocs)**, verifique **rastreabilidade**:
   - Cada `## Critérios de Aceite` do contexto deve ter teste ou evidência correspondente
   - Critério sem cobertura → `[SUGGESTION]`; regra de negócio crítica sem teste → `[BLOCKING]`
 - Inclua a linha `Task Context: <path|Nenhum>` no cabeçalho do Relatório DoD
 - **Fail-open**: sem arquivo ou divergência → fluxo normal, nenhum gate depende do contexto
+
+Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint durável (`<TASK-KEY>-checkpoint.md`, se existir) com o status final, evidências desta validação e próximo passo (`🚀 Release Check` se aprovado, ou a lista de bloqueios). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem checkpoint → não bloqueia a decisão (fail-open).
 
 ## Inputs esperados
 
