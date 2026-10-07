@@ -17,6 +17,22 @@
       "prompts"
     ]
   },
+  "dependencies": {
+    "hooks/coverage-guard": ["hooks/coverage-guard.json"],
+    "hooks/code-review-guard": ["hooks/code-review-guard.json"],
+    "hooks/governance-guard": ["hooks/governance-guard.json"],
+    "hooks/instructions-guard": ["hooks/instructions-guard.json"],
+    "hooks/lint-guard": ["hooks/lint-guard.json"],
+    "hooks/logging-guard": ["hooks/logging-guard.json"],
+    "hooks/resilience-guard": ["hooks/resilience-guard.json"],
+    "hooks/api-docs-guard": ["hooks/api-docs-guard.json"],
+    "hooks/task-context": ["hooks/task-context.json"],
+    "hooks/dod-gate": [
+      "hooks/dod-gate.json",
+      "hooks/pre-commit-dispatcher.sh",
+      "hooks/pre-commit.d/20-dod-gate.sh"
+    ]
+  },
   "presets": {
     "all": [
       "agents",

@@ -4,14 +4,32 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## Unreleased
 
+### Adicionado
+- `app/src/jira/config.ts` — `ONEFISERV_AI_FLOW_JIRA_BASE_URL` passa a ser **opcional**: se não definida, usa `JIRA_DEFAULT_BASE_URL` (ambiente CAT `appdeveng-cat-app.apps.hbosxpftsm0001.fiserv.one`), válido para qualquer ambiente de uso do CLI. A variável de ambiente, quando definida, sempre sobrescreve o padrão. Toda execução que usar o padrão emite aviso explícito em `warnings` (texto e JSON), nunca de forma silenciosa. Ver [ADR-0008](docs/adr/0008-url-padrao-fiserv-core-jira.md)
+- `app/src/jira/htmlToText.ts` — conversor HTML→texto zero-dependency aplicado a `summary`/`description` de `jira issue`; corrige achado real (ambiente de produção do `fiserv-core-jira` retorna `description` renderizado em HTML, ex. `<p dir="auto">...</p>`) onde o texto cru vazava para stdout/JSON/cache. Heurística conservadora evita falso positivo em texto simples com `<`/`>` soltos
+- `app/src/jira/` — flags `--refresh` (força consulta de rede ignorando cache fresco) e `--max-age <segundos>` (sobrescreve o TTL padrão) em `jira issue`; cache local passa a **suprimir a chamada de rede** quando fresco (TTL padrão 15 min), com teto de 24h para o fallback de contingência e limpeza automática de entradas expiradas/excedentes (máx. 200). Envelope de resposta ganha `ageSeconds` e `revalidated`. Ver [ADR-0007](docs/adr/0007-frescor-cache-jira-sob-demanda.md)
+- `app/src/jira/` — comando `1flow-sdlc jira issue <jira-id>` no CLI: consulta somente a issue informada (task ou feature) no `fiserv-core-jira` via `POST /api/jira/issues/search`, sem hierarquia/pais/filhos. Alimenta o fluxo `fiserv-plan -> fiserv-implementation -> fiserv-dod` sem exigir o arquivo de contexto de task versionado em `docs/contexts/task/`. Inclui timeout/retry limitado (transporte/429/502/503/504), circuit breaker persistente por serviço e cache local não versionado (`~/.onefiserv-ai-flow/jira-cache/`). Ver [ADR-0006](docs/adr/0006-contexto-jira-sob-demanda-no-cli.md)
+- `app/manifest/assets-manifest.json` — campo opcional `dependencies` (`Record<string, string[]>`) para fechamento transitivo de assets na resolução de presets/includes; ciclo de dependências e exclusão conflitante agora são erro explícito em vez de instalação incompleta silenciosa. Ver [ADR-0005](docs/adr/0005-dependencias-transitivas-presets.md)
+- `.github/templates/checkpoint/task-checkpoint.template.md` — template de checkpoint durável por task (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md`), consumido por `fiserv-plan`/`fiserv-implementation`/`fiserv-dod`. Ver [ADR-0004](docs/adr/0004-checkpoint-durvel-e-cache-multiroot.md)
+
+### Corrigido
+- `app/src/jira/client.ts` — resposta `HTTP 400` do `fiserv-core-jira` para uma issue inexistente agora é classificada como `[not_found]` (era `[unavailable]`, sugerindo indisponibilidade transiente). Achado confirmado contra ambiente real: o Jira upstream rejeita a JQL com 400 em vez de devolver array vazio quando a chave não existe
+
 ### Alterado
+- `.github/skills/task-context-discovery/SKILL.md` — nova seção "Política de frescor por etapa" e bloco de metadados de sessão (`/memories/session/jira-context.md`, apenas chave/hash/origem, nunca conteúdo da issue)
+- `.github/agents/fiserv-plan.agent.md`, `fiserv-implementation.agent.md`, `fiserv-dod.agent.md` — passam a consultar `1flow-sdlc jira issue <chave> --refresh --json` no início de cada etapa, aceitando cache fresco (sem `--refresh`) em chamadas subsequentes dentro da mesma etapa
+- `.github/skills/task-context-discovery/SKILL.md` — nova seção "Precedência com contexto Jira sob demanda" descrevendo a ordem entre chave Jira explícita, contexto de arquivo versionado e fallback legado
 - `app/` — CLI: comando `check` fundido ao `doctor`. `doctor` agora valida pre-requisitos de ambiente (Node.js >= 18, pasta alvo gravavel, manifesto legivel), integridade dos assets `.github` e compara a versao instalada com a mais recente publicada no registry (`installedVersion`/`latestVersion`/`updateAvailable` no relatorio, fail-open e respeitando `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`)
 - `app/` — CLI: painel "Assets" do `doctor` agora tambem conta (recursivamente, sem validar frontmatter) `hooks` (`.github/hooks`), `instructions` (`.github/instructions`) e `templates` (`templates/` na raiz do repo alvo, fora de `.github`). Os 3 campos sao sempre "ok" e nao influenciam o status geral do comando
+- `app/docs/Install-doc.md` — nova seção "Dependencias entre assets" documentando o campo `dependencies` e o comportamento de fechamento transitivo
+- `.github/skills/task-context-discovery/SKILL.md` — cache de sessão (`/memories/session/task-context.md`) passa a incluir `repo`/`worktree`/`head_sha`/`checkpoint` na chave de revalidação; campo renomeado `status` → `discovery_status`; nova seção "Checkpoint Durável por Task"
+- `.github/agents/fiserv-plan.agent.md`, `fiserv-implementation.agent.md`, `fiserv-dod.agent.md` — criam/atualizam o checkpoint durável nas fases de aprovação de plano, implementação e decisão de DoD
 
 ### Removido
 - `app/` — comando `check` do CLI (funcionalidade incorporada ao `doctor`, ver acima)
 
 ### Corrigido
+- `app/` — dependência transitiva de testes atualizada para remover a vulnerabilidade do tinypool e alinhar o pacote com a linha segura do vitest
 - `app/` — CLI instalador (`engineering-ai-sdlc-governance-installer`) agora funciona corretamente quando instalado via npm/Nexus. Problema: `__dirname` não estava disponível em CommonJS. Solução: adicionar `"type": "commonjs"` ao package.json e declarar `__dirname`/`__filename` no TypeScript. Lógica de busca de `.github` melhorada para procurar em múltiplos locais.
 - `app/` — pacote npm do instalador agora inclui os assets de `.github` no tarball publicado. Problema: a publicação ocorria a partir de `app/`, mas os assets ficavam fora dessa pasta e não eram empacotados. Solução: scripts `prepack`/`postpack` para preparar e limpar `app/.github` durante `npm pack`/`npm publish`.
 

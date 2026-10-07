@@ -1,20 +1,60 @@
 ---
 name: task-context-discovery
-description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout) ou quando precisar explicar/depurar o algoritmo de descoberta.
+description: Protocolo de descoberta e uso do arquivo de contexto de task vinculado à branch atual, cache multi-root e checkpoint durável entre sessões. Use como fallback quando o hook `session-start.sh` não rodou (Copilot CLI sem hooks, worktree sem .git, sessão iniciada antes do checkout), quando precisar explicar/depurar o algoritmo de descoberta, ou ao criar/atualizar o checkpoint de uma task.
 category: sdlc-governance
 appliesTo: [Java, Node.js, Python, Dart, Go, .NET]
-version: 1.0.0
+version: 2.2.0
 ---
 
 # Task Context Discovery — Protocolo de Descoberta Automática
 
 ## Visão Geral
 
-Ao iniciar qualquer tarefa, **sempre execute o algoritmo de descoberta abaixo** para localizar o arquivo de contexto correspondente à branch atual (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md`). Este arquivo é gerado automaticamente pelo backend (`GitLabController` + `TaskContextCommitService`) ao criar a branch de task e contém os requisitos, critérios de aceite e cenários de teste.
+Ao iniciar qualquer tarefa, determine primeiro a chave Jira (explícita ou extraída da branch) e tente a consulta ao vivo (`1flow-sdlc jira issue`) — **somente quando essa consulta não for possível ou não retornar resultado**, execute o algoritmo de descoberta abaixo como fallback final para localizar o arquivo de contexto correspondente à branch atual (`docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md`). Este arquivo é gerado automaticamente pelo backend (`GitLabController` + `TaskContextCommitService`) ao criar a branch de task e contém os requisitos, critérios de aceite e cenários de teste.
 
 O hook `SessionStart` (`.github/hooks/task-context/session-start.sh`) executa este protocolo automaticamente ao iniciar a sessão. Quando não rodou (Copilot CLI sem hooks, worktree sem `.git`, sessão iniciada antes do checkout), use as instruções abaixo como **fallback**.
 
 **Fail-open garantido**: ausência de arquivo, sem `git`, HEAD destacado, sem `docs/contexts/`, arquivo malformado, seções ausentes, ambiguidade não resolvida → seguir normalmente, sem erro e sem bloquear nenhum gate.
+
+---
+
+## Precedência com contexto Jira sob demanda (`1flow-sdlc jira issue`)
+
+O CLI do framework expõe `1flow-sdlc jira issue <jira-id>` (ver ADR-0006 e ADR-0007), que consulta **somente a issue solicitada** no `fiserv-core-jira` sem exigir o arquivo de contexto versionado. A consulta ao vivo é sempre a **primeira tentativa**; o arquivo de contexto local é o **fallback final**, buscado por último:
+
+1. **Determinar a chave Jira**: (a) informada explicitamente pelo usuário/task nesta conversa, ou (b) extraída do nome da branch atual pelo algoritmo abaixo (Passo 1) — convenção prefixo-agnóstica `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]`, ex.: `feature/LBCO-1231`, `release/LBCO-1231`.
+2. **Consulta ao vivo primeiro**: se uma chave foi determinada por qualquer uma das duas vias, consultar via `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` no início da fase (plan/implementation/dod) — `npx` resolve o binário tanto em instalação global quanto local (`--save-dev`), e `--no-install` evita baixar o pacote do registry sem aprovação explícita; dentro da mesma fase, chamadas subsequentes podem omitir `--refresh`. Sucesso → usar este resultado, sem necessidade de buscar o arquivo local.
+3. **Arquivo de contexto local como fallback final**: executar o algoritmo de descoberta por arquivo (Níveis 1–3) **somente se** o passo 2 não produziu resultado (sem chave determinável, CLI/terminal/`npx` indisponível ou binário não resolvido, ou falha de consulta sem cache aproveitável) — indisponibilidade do binário é tratada como indisponibilidade de ferramenta, nunca como divergência de contexto.
+4. **Fallback fail-open**: se nem a consulta ao vivo nem o arquivo local produzirem resultado, seguir com o contexto fornecido pelo usuário.
+
+O resultado da consulta Jira (envelope com `source`, `fetchedAt`, `freshness`, `contentHash`, `ageSeconds`, `revalidated`) é mantido apenas em cache local não versionado (`~/.onefiserv-ai-flow/jira-cache/`) — nunca substitui o checkpoint durável nem o arquivo de contexto versionado, e uma mudança de `contentHash` em relação a uma baseline já aprovada deve ser reportada ao usuário para realinhamento, nunca aplicada automaticamente ao escopo.
+
+### Política de frescor por etapa (ADR-0007)
+
+O CLI suprime a chamada de rede quando o cache local está dentro do TTL (15 min por padrão) — o cache **não** sabe em que etapa do fluxo SDLC o agente está; essa decisão é do agente:
+
+- **No início de cada etapa** (`fiserv-plan`, `fiserv-implementation`, `fiserv-dod`), consulte com `--refresh` para forçar revalidação contra o Jira, mesmo que exista cache fresco. Isso evita que um gate julgue contra critérios de aceite desatualizados.
+- **Dentro da mesma etapa**, chamadas subsequentes podem omitir `--refresh` e aceitar o cache fresco — reduz chamadas redundantes sem reabrir a janela de drift.
+- Use `--max-age <segundos>` quando quiser uma janela de frescor diferente do padrão para uma consulta específica.
+- Sempre verifique o campo `revalidated` no envelope: `false` significa que **esta execução** não tentou contato de rede (o resultado veio de um cache já fresco); `true` significa que houve tentativa real de rede nesta chamada, mesmo que o resultado final tenha vindo do cache por contingência (circuito aberto ou falha).
+- Se a chamada retornar `freshness: "stale"` (fallback de contingência) e não houver como revalidar, avise o usuário e **não afirme** validação contra critérios atuais; `fiserv-dod` não aprova com base em contexto não revalidado nesta execução.
+
+### Metadados de sessão da última consulta Jira
+
+Após consultar `1flow-sdlc jira issue`, o agente pode registrar em `/memories/session/jira-context.md` **apenas metadados** (nunca o conteúdo da issue, descrição ou dados de usuário):
+
+```
+repo: onefiserv-flow-framework
+worktree: /caminho/absoluto/para/o/repo
+branch: feature/cli-jira-issue-context
+jiraKey: PROJ-123
+source: live
+fetchedAt: 2026-09-23T12:00:00.000Z
+contentHash: <hash>
+revalidated: true
+```
+
+Regras: mesma revalidação de identidade do cache multi-root (Cache de Sessão abaixo) — divergência de `repo`/`worktree`/`branch` invalida o registro e exige nova consulta. Nunca persistir `summary`, `description` ou qualquer campo de texto livre da issue nesse arquivo. Ausência do arquivo é fail-open normal, não bloqueia nenhum gate.
 
 ---
 
@@ -44,7 +84,8 @@ git rev-parse --abbrev-ref HEAD
 
 ### Passo 1 — Extrair chave Jira da branch
 - Aplicar regex `[A-Z][A-Z0-9]+-[0-9]+` sobre o nome da branch, capturando a **última ocorrência**
-- Exemplos: `feature/LBCO-927` → `LBCO-927`; `bugfix/MYPROJ-123-fix-login` → `MYPROJ-123`
+- Convenção prefixo-agnóstica: `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]` — o texto antes da `/` não importa para a extração
+- Exemplos: `feature/LBCO-927` → `LBCO-927`; `release/LBCO-1231` → `LBCO-1231`; `bugfix/MYPROJ-123-fix-login` → `MYPROJ-123`
 - Sem chave Jira identificável → pular direto ao **Nível 3**
 
 ### Nível 1 — Busca por nome de arquivo (sem I/O de conteúdo)
@@ -117,20 +158,44 @@ O arquivo de contexto enriquece o trabalho com requisitos pré-definidos — nã
 
 ---
 
-## Cache de Sessão
+## Cache de Sessão (multi-root)
 
-Ao resolver a descoberta (positivo ou negativo), o agente que primeiro executa o protocolo **registra o resultado** em `/memories/session/task-context.md`. Agentes subsequentes **devem ler este cache** antes de repetir a busca.
+Ao resolver a descoberta (positivo ou negativo), o agente que primeiro executa o protocolo **registra o resultado** em `/memories/session/task-context.md`. Agentes subsequentes **devem ler este cache antes de repetir a busca — mas só reutilizá-lo se `repo`, `worktree` e `branch` baterem com o estado git atual.**
 
-Formato do cache:
+Formato do cache (ADR-0004):
 ```
+repo: onefiserv-flow-ui
+worktree: /caminho/absoluto/para/o/repo
 branch: feature/LBCO-927
+head_sha: 26793e4
 path: docs/contexts/task/LBCO-79060/LBCO-927-task.context.md
 nivel: 1
-status: aprovado
+discovery_status: aprovado
 candidatos_descartados: []
+checkpoint: docs/contexts/task/LBCO-79060/LBCO-927-checkpoint.md
 ```
 
-Campos possíveis para `status`: `aprovado`, `nenhum`, `divergente-aguardando-confirmacao`.
+Campos possíveis para `discovery_status`: `aprovado`, `nenhum`, `divergente-aguardando-confirmacao` — resultado da **descoberta** do arquivo de contexto, não confundir com o `Status geral` do checkpoint (que descreve o estado da **task**). `checkpoint` é `nenhum` quando o arquivo ainda não existe.
+
+**Regra de revalidação** — antes de reutilizar um cache existente:
+1. Comparar `repo` (nome do repositório atual) e `worktree` (`git rev-parse --show-toplevel`) com os valores gravados — divergência em qualquer um **invalida o cache inteiro**, refaça a descoberta do zero (workspace multi-root com branch homônima em repositório diferente).
+2. Comparar `branch` com `git rev-parse --abbrev-ref HEAD` — divergência invalida o cache.
+3. Comparar `head_sha` com `git rev-parse HEAD` — divergência **não invalida** `path`/`nivel`/`discovery_status` (o arquivo de contexto não muda com commits de código), mas **qualquer evidência do checkpoint associada ao SHA antigo deve ser tratada como não revalidada** até nova verificação.
+
+Sem `git` disponível ou fora de um repositório → **fail-open**, seguir sem cache (mesma regra geral do protocolo).
+
+## Checkpoint Durável por Task
+
+Diferente do cache de sessão (efêmero, limpo ao fim da conversa), o **checkpoint é um arquivo versionado no repositório de produto** que sobrevive entre sessões — é ele que permite retomar uma task sem reler o transcript.
+
+- **Caminho**: `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md` — sibling do `<TASK-KEY>-task.context.md`.
+- **Template e regras completas**: `.github/templates/checkpoint/task-checkpoint.template.md`.
+- **Quem escreve**: `fiserv-plan` cria ao aprovar o plano; `fiserv-implementation` atualiza ao final de cada fase; `fiserv-dod` atualiza com a decisão final. O hook `session-start.sh` **não escreve** o checkpoint (é shell puro, sem acesso à tool de memória) — apenas sinaliza, na mensagem ao agente, se um checkpoint sibling já existe.
+- **O cache de sessão aponta para o checkpoint via o campo `checkpoint:`, nunca o substitui.** A fonte de verdade para retomada é sempre o arquivo versionado.
+- **Conteúdo permitido**: identidade da task, repo/branch/SHA, escopo, itens concluídos/pendentes, arquivos afetados, evidências objetivas (comando + resultado resumido), decisões, bloqueios, próximo passo.
+- **Proibido**: secret, token, credencial, PII/PCI, trecho de transcript de conversa — mesmo sendo versionado em git.
+- **Fail-open**: ausência ou arquivo malformado nunca bloqueia plano, implementação ou DoD.
+- Decisão arquitetural completa: [ADR-0004](../../../docs/adr/0004-checkpoint-durvel-e-cache-multiroot.md) (repositório framework; ADR não é copiado para os repositórios de produto — referência apenas informativa).
 
 ---
 

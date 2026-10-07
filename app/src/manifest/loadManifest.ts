@@ -18,10 +18,21 @@ function normalizeManifest(manifest: AssetsManifest): AssetsManifest {
     normalizedPresets[presetName] = assets.map((asset) => normalizeRelativeAssetPath(asset));
   }
 
+  let normalizedDependencies: Record<string, string[]> | undefined;
+  if (manifest.dependencies) {
+    normalizedDependencies = {};
+    for (const [asset, requiredAssets] of Object.entries(manifest.dependencies)) {
+      normalizedDependencies[normalizeRelativeAssetPath(asset)] = requiredAssets.map(
+        (required) => normalizeRelativeAssetPath(required)
+      );
+    }
+  }
+
   return {
     version: manifest.version,
     assetGroups: normalizedAssetGroups,
-    presets: normalizedPresets
+    presets: normalizedPresets,
+    dependencies: normalizedDependencies
   };
 }
 
@@ -57,6 +68,17 @@ export async function loadManifest(manifestPath: string): Promise<ManifestLoadRe
   for (const [presetName, assets] of Object.entries(candidate.presets)) {
     if (!isStringArray(assets)) {
       throw new Error(`Manifesto invalido: presets.${presetName} deve ser lista de strings.`);
+    }
+  }
+
+  if (candidate.dependencies !== undefined) {
+    if (typeof candidate.dependencies !== "object" || candidate.dependencies === null) {
+      throw new Error("Manifesto invalido: campo 'dependencies', quando presente, deve ser um objeto.");
+    }
+    for (const [asset, requiredAssets] of Object.entries(candidate.dependencies)) {
+      if (!isStringArray(requiredAssets)) {
+        throw new Error(`Manifesto invalido: dependencies.${asset} deve ser lista de strings.`);
+      }
     }
   }
 
