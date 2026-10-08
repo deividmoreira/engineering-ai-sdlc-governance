@@ -73,8 +73,8 @@ Ref: .github/instructions/observability.md | .github/instructions/guardrails.md 
 - `.github/instructions/observability.md` — seções Splunk, Dynatrace e Correlação
 - `.github/instructions/guardrails.md` — GR-OPS-02 (observabilidade obrigatória), GR-OPS-07 (logging padronizado)
 - `.github/instructions/quality-gates.md` — quality gate de logging
-- `.github/skills/logging-sensitive-data-check/` — prevenção de dados sensíveis em logs
-- `.github/skills/structured-logging-.github/instructions/` — padrão completo com exemplos por stack
+- `.github/skills/logging-sensitive-data-check.md` — prevenção de dados sensíveis em logs
+- `.github/skills/structured-logging-standards.md/` — padrão completo com exemplos por stack
 
 ## Telemetria de Uso 1Flow
 
