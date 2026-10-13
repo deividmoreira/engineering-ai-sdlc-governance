@@ -71,8 +71,7 @@
       "skills/quality-gate-readiness",
       "skills/test-data-strategy",
       "skills/task-context-discovery",
-      "hooks/usage-telemetry",
-      
+      "hooks/usage-telemetry"
     ],
     "zephyr-qtest-migration": [
       "agents/fiserv-zephyr-qtest-migration.agent.md",
