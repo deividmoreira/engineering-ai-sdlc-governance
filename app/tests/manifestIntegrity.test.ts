@@ -142,4 +142,50 @@ describe("manifest integrity", () => {
       ).toBe(true);
     }
   });
+
+  it("every selective preset that selects a PreToolUse advisory guard also resolves the shared pre-tool-use dispatcher", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const selectivePresets = Object.keys(manifest.presets).filter(
+      (presetName) => !["all", "governance-maintainer"].includes(presetName)
+    );
+    // Guards consultivos cujo PreToolUse foi consolidado no dispatcher unico (evita 1
+    // processo/janela por guard a cada edicao de arquivo). "instructions-guard" fica de
+    // fora de proposito: emite decisao de bloqueio (deny) via JSON, nao um banner
+    // consultivo, e continua com registro PreToolUse proprio.
+    const advisoryGuardFolders = [
+      "hooks/api-docs-guard",
+      "hooks/code-review-guard",
+      "hooks/coverage-guard",
+      "hooks/governance-guard",
+      "hooks/lint-guard",
+      "hooks/logging-guard",
+      "hooks/resilience-guard"
+    ];
+
+    for (const presetName of selectivePresets) {
+      const assets = manifest.presets[presetName];
+      const selectsAdvisoryGuard = assets.some((asset) => advisoryGuardFolders.includes(asset));
+      if (!selectsAdvisoryGuard) {
+        continue;
+      }
+
+      const { selectedAssets, errors } = resolveSelection({
+        manifest,
+        presets: [presetName],
+        includes: [],
+        excludes: []
+      });
+
+      expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
+      expect(
+        selectedAssets,
+        `preset '${presetName}' selects an advisory guard but is missing the pre-tool-use dispatcher registry`
+      ).toContain("hooks/pre-tool-use-guard-dispatcher.json");
+      expect(
+        selectedAssets,
+        `preset '${presetName}' selects an advisory guard but is missing the pre-tool-use dispatcher script`
+      ).toContain("hooks/pre-tool-use-guard-dispatcher.sh");
+    }
+  });
 });
+

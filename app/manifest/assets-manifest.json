@@ -18,14 +18,14 @@
     ]
   },
   "dependencies": {
-    "hooks/coverage-guard": ["hooks/coverage-guard.json"],
-    "hooks/code-review-guard": ["hooks/code-review-guard.json"],
-    "hooks/governance-guard": ["hooks/governance-guard.json"],
+    "hooks/coverage-guard": ["hooks/coverage-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
+    "hooks/code-review-guard": ["hooks/code-review-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
+    "hooks/governance-guard": ["hooks/governance-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
     "hooks/instructions-guard": ["hooks/instructions-guard.json"],
-    "hooks/lint-guard": ["hooks/lint-guard.json"],
-    "hooks/logging-guard": ["hooks/logging-guard.json"],
-    "hooks/resilience-guard": ["hooks/resilience-guard.json"],
-    "hooks/api-docs-guard": ["hooks/api-docs-guard.json"],
+    "hooks/lint-guard": ["hooks/lint-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
+    "hooks/logging-guard": ["hooks/logging-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
+    "hooks/resilience-guard": ["hooks/resilience-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
+    "hooks/api-docs-guard": ["hooks/api-docs-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
     "hooks/task-context": ["hooks/task-context.json"],
     "hooks/dod-gate": [
       "hooks/dod-gate.json",

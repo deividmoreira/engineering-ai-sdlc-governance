@@ -1,13 +1,5 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "type": "command",
-        "command": ".github/hooks/resilience-guard/check-file-edit.sh",
-        "cwd": ".",
-        "timeout": 10
-      }
-    ],
     "SessionStart": [
       {
         "type": "command",
