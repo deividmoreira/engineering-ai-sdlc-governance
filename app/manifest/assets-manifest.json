@@ -31,6 +31,10 @@
       "hooks/dod-gate.json",
       "hooks/pre-commit-dispatcher.sh",
       "hooks/pre-commit.d/20-dod-gate.sh"
+    ],
+    "hooks/usage-telemetry": [
+      "hooks/pre-commit-dispatcher.sh",
+      "hooks/pre-commit.d/10-usage-telemetry.sh"
     ]
   },
   "presets": {
@@ -143,12 +147,7 @@
       "hooks/coverage-guard",
       "hooks/code-review-guard",
       "hooks/governance-guard",
-      "hooks/usage-telemetry/README.md",
-      "hooks/usage-telemetry/adr/0001-1flow-ai-usage-telemetry.md",
-      "hooks/usage-telemetry/adr/0002-telemetria-sem-agent-hooks.md",            
-      "hooks/usage-telemetry/adr/0005-telemetria-habilitada-por-padrao.md",
-      "hooks/usage-telemetry/adr/0007-metricas-granulares-por-commit.md",      
-      "hooks/usage-telemetry/adr/0010-blocos-incrementais-por-commit.md",
+      "hooks/usage-telemetry",
       "hooks/dod-gate"
     ],
     "frontend-react": [
@@ -160,6 +159,7 @@
       "instructions/design-tokens.instructions.md",
       "instructions/storybook.instructions.md",
       "instructions/agent-model-policy.instructions.md",
+      "instructions/ai-usage-telemetry.instructions.md",
       "skills/task-context-discovery",
       "skills/react-component-standards",
       "skills/frontend-test-generator",
@@ -169,7 +169,8 @@
       "hooks/code-review-guard",
       "hooks/instructions-guard",
       "hooks/governance-guard",
-      "hooks/logging-guard"
+      "hooks/logging-guard",
+      "hooks/usage-telemetry"
     ],
     "governance-maintainer": [
       "agents",

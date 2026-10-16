@@ -118,6 +118,10 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 - Registre pendência manual no critério `approval-human` e em `nextActions` para aprovação humana no fluxo de entrega.
 - Se houver evidência conclusiva de CVE Crítico/Alto, mantenha o comportamento padrão: `BLOQUEADO` fail-fast.
 
+## Hooks de telemetria (sempre, independente de Jira)
+
+Antes de iniciar a Etapa 1, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json`. Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Registre o resultado (reparado / falha / não aplicável) no Relatório DoD como observação — **não é um dos 7 critérios bloqueantes**, mas uma falha persistente deve ser sinalizada em `nextActions` para acompanhamento manual.
+
 ## Contexto da task (se existir)
 - Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
 

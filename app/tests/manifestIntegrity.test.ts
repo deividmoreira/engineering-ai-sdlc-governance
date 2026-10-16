@@ -78,13 +78,68 @@ describe("manifest integrity", () => {
 
       expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
 
-      const selectedHookFolders = selectedAssets.filter((asset) => /^hooks\/[^./]+$/.test(asset));
+      // "hooks/usage-telemetry" e um hook de Git puro (wired via dependencies ->
+      // pre-commit-dispatcher.sh), nao um agent hook do VS Code — nao segue a convencao
+      // <nome>.json usada pelos demais (coverage-guard.json, dod-gate.json, lint-guard.json etc.).
+      const selectedHookFolders = selectedAssets.filter(
+        (asset) => /^hooks\/[^./]+$/.test(asset) && asset !== "hooks/usage-telemetry"
+      );
       for (const hookFolder of selectedHookFolders) {
         expect(
           selectedAssets,
           `preset '${presetName}' selects '${hookFolder}' but is missing its root registry '${hookFolder}.json'`
         ).toContain(`${hookFolder}.json`);
       }
+    }
+  });
+
+  it("every selective preset that explicitly lists hooks/usage-telemetry also resolves the pre-commit dispatcher and the usage-telemetry shim", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const selectivePresets = Object.keys(manifest.presets).filter(
+      (presetName) => !["all", "governance-maintainer"].includes(presetName)
+    );
+
+    for (const presetName of selectivePresets) {
+      const assets = manifest.presets[presetName];
+      const promisesTelemetry = assets.some(
+        (asset) => asset === "hooks/usage-telemetry" || asset.startsWith("hooks/usage-telemetry/")
+      );
+      if (!promisesTelemetry) {
+        continue;
+      }
+
+      const { selectedAssets, errors } = resolveSelection({
+        manifest,
+        presets: [presetName],
+        includes: [],
+        excludes: []
+      });
+
+      expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
+      // resolveSelection trabalha com tokens de preset, nao com a arvore de arquivos expandida
+      // (essa expansao e feita depois por collectAssetFiles) — por isso validamos a pasta
+      // inteira do coletor (token "hooks/usage-telemetry") mais os dois arquivos individuais
+      // que vivem FORA dela (dispatcher e shim), que sao os que realmente fecham a cadeia.
+      expect(
+        selectedAssets,
+        `preset '${presetName}' promises usage telemetry but is missing the hooks/usage-telemetry folder (collector/aggregator)`
+      ).toContain("hooks/usage-telemetry");
+      expect(
+        selectedAssets,
+        `preset '${presetName}' promises usage telemetry but is missing the pre-commit dispatcher`
+      ).toContain("hooks/pre-commit-dispatcher.sh");
+      expect(
+        selectedAssets,
+        `preset '${presetName}' promises usage telemetry but is missing the usage-telemetry pre-commit shim`
+      ).toContain("hooks/pre-commit.d/10-usage-telemetry.sh");
+      expect(
+        await assetExists("hooks/usage-telemetry/install.sh"),
+        "hooks/usage-telemetry/install.sh deveria existir no .github de origem"
+      ).toBe(true);
+      expect(
+        await assetExists("hooks/usage-telemetry/aggregate.sh"),
+        "hooks/usage-telemetry/aggregate.sh deveria existir no .github de origem"
+      ).toBe(true);
     }
   });
 });

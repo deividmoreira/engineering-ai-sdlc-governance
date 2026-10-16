@@ -51,6 +51,10 @@ Você pesquisa o codebase → alinha com o usuário → entrega um plano estrutu
 
 ## Fluxo de Trabalho
 
+### Fase 0.0 — Hooks de telemetria (obrigatória, independente de Jira)
+
+Antes de qualquer outra fase, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json` e, se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Roda sempre — não depende de chave Jira determinada nesta fase. **Fail-open**: binário ausente ou reparo malsucedido não bloqueia o planejamento, apenas registre a observação no plano.
+
 ### Fase 0 — Pre-flight de Governança (obrigatória)
 
 Antes de qualquer pesquisa, execute:

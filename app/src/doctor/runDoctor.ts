@@ -2,6 +2,7 @@ import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { renderKeyValuePanel, renderStatusPanel, type KeyValueEntry, type StatusRow } from "../cli/helpPanels";
 import type { StepTracker } from "../cli/stepTracker";
+import { checkGitHooks, ensureGitHooks, usageTelemetryInstallerExists } from "../hooks/gitHooks";
 import { readInstallReceipt, type InstallReceipt } from "../receipt/installReceipt";
 import { NO_UPDATE_CHECK_ENV_VAR, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS } from "../update/constants";
 import { isNewerVersion } from "../update/semver";
@@ -19,6 +20,8 @@ export interface RunDoctorOptions {
   manifestPath: string;
   cliVersion: string;
   registryUrl: string;
+  /** Quando true, tenta instalar/reparar os hooks de Git em vez de apenas verifica-los (nunca altera hook de terceiro/core.hooksPath customizado). */
+  fix?: boolean;
 }
 
 export interface DoctorReport {
@@ -26,6 +29,8 @@ export interface DoctorReport {
   prerequisites: PrerequisiteItem[];
   receipt: InstallReceipt | null;
   assets: GithubAssetsScanReport;
+  /** null quando o repositorio alvo nao distribui a cadeia de telemetria (install.sh ausente) — nada a verificar. */
+  gitHooks: PrerequisiteItem | null;
   installedVersion: string;
   latestVersion: string | null;
   updateAvailable: boolean;
@@ -87,14 +92,33 @@ async function resolveLatestVersionSafe(registryUrl: string): Promise<string | n
   return resolveLatestVersion(registryUrl, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS).catch(() => null);
 }
 
+// Verifica (ou repara, se fix=true) a cadeia de hooks de Git que materializa a telemetria de
+// uso de IA. Retorna null quando o repositorio alvo nao a distribui (install.sh ausente) —
+// nesse caso nao ha nada a reportar nem a reparar.
+async function resolveGitHooksStatus(targetRoot: string, fix: boolean): Promise<PrerequisiteItem | null> {
+  const applicable = await usageTelemetryInstallerExists(targetRoot);
+  if (!applicable) {
+    return null;
+  }
+
+  const result = fix ? await ensureGitHooks(targetRoot) : await checkGitHooks(targetRoot);
+  const detail = result.output || (result.ok ? "cadeia instalada e verificada" : "problema encontrado");
+  return {
+    name: fix ? "Hooks de Git (telemetria) — reparo" : "Hooks de Git (telemetria)",
+    ok: result.ok,
+    detail
+  };
+}
+
 // Diagnostica o ambiente e os assets .github ja instalados num repositorio alvo: valida
 // pre-requisitos (Node, permissao de escrita, manifesto legivel — antigo comando 'check'),
 // le o recibo de instalacao (se existir), valida a estrutura minima de agents/skills
-// encontrados e compara a versao instalada com a mais recente publicada no registry.
-// scanGithubAssets e fail-open (retorna zeros quando .github nao existe), entao nunca lanca.
-// 'tracker' e opcional: quando fornecido, reporta o progresso de cada etapa.
+// encontrados, verifica (ou repara) a cadeia de hooks de Git da telemetria e compara a versao
+// instalada com a mais recente publicada no registry. scanGithubAssets e fail-open (retorna
+// zeros quando .github nao existe), entao nunca lanca. 'tracker' e opcional: quando
+// fornecido, reporta o progresso de cada etapa.
 export async function runDoctor(options: RunDoctorOptions, tracker?: StepTracker): Promise<DoctorReport> {
-  const { targetRoot, manifestPath, cliVersion, registryUrl } = options;
+  const { targetRoot, manifestPath, cliVersion, registryUrl, fix = false } = options;
   const githubRoot = path.join(targetRoot, ".github");
 
   tracker?.add("prereqs", "Verificar pre-requisitos de ambiente");
@@ -131,13 +155,22 @@ export async function runDoctor(options: RunDoctorOptions, tracker?: StepTracker
   const updateAvailable = latestVersion !== null && isNewerVersion(cliVersion, latestVersion);
   tracker?.complete("version", latestVersion ? `atual v${cliVersion}, disponivel v${latestVersion}` : "nao verificado");
 
-  const ok = prereqsOk && assetsOk;
+  tracker?.add("hooks", fix ? "Reparar hooks de Git (telemetria)" : "Verificar hooks de Git (telemetria)");
+  tracker?.start("hooks");
+  const gitHooks = await resolveGitHooksStatus(targetRoot, fix);
+  tracker?.[gitHooks === null || gitHooks.ok ? "complete" : "error"](
+    "hooks",
+    gitHooks === null ? "nao aplicavel" : gitHooks.ok ? "OK" : "problema encontrado"
+  );
+
+  const ok = prereqsOk && assetsOk && (gitHooks === null || gitHooks.ok);
 
   return {
     targetRoot,
     prerequisites,
     receipt,
     assets,
+    gitHooks,
     installedVersion: cliVersion,
     latestVersion,
     updateAvailable,
@@ -180,6 +213,14 @@ export function formatDoctorReport(report: DoctorReport): string {
     detail: item.detail,
     status: item.ok ? "ok" : "fail"
   }));
+
+  if (report.gitHooks) {
+    prerequisiteRows.push({
+      label: report.gitHooks.name,
+      detail: report.gitHooks.detail,
+      status: report.gitHooks.ok ? "ok" : "fail"
+    });
+  }
 
   const assetRows: StatusRow[] = [
     {

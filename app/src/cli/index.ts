@@ -6,13 +6,15 @@ import { readFile, stat } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { collectAssetFiles } from "../copy/collectFiles";
 import { copySelectedAssets } from "../copy/copyEngine";
+import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
+import { ensureGitHooks, usageTelemetryInstallerExists, type GitHooksResult } from "../hooks/gitHooks";
 import { loadManifest } from "../manifest/loadManifest";
 import { resolveSelection } from "../presets/resolveSelection";
 import { buildSummary } from "../reporting/summary";
 import { writeInstallReceipt } from "../receipt/installReceipt";
-import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
 import { resolveRegistryUrl } from "../update/constants";
 import { checkForUpdateNotification } from "../update/notifier";
+import { runLocalUpdate } from "../update/runLocalUpdate";
 import { runSelfUpdate } from "../update/runUpdate";
 import { getJiraIssueContext } from "../jira/getIssueContext";
 import { formatJiraIssueJson, formatJiraIssueText } from "../jira/format";
@@ -204,6 +206,18 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
     });
     tracker.complete("copy", `${report.copied.length} copiados`);
 
+    let hooksResult: GitHooksResult | null = null;
+    if (!parsed.dryRun) {
+      tracker.add("hooks", "Garantir hooks de Git (telemetria)");
+      tracker.start("hooks");
+      const telemetryApplicable = await usageTelemetryInstallerExists(targetRoot);
+      hooksResult = telemetryApplicable ? await ensureGitHooks(targetRoot) : null;
+      tracker[hooksResult === null || hooksResult.ok ? "complete" : "error"](
+        "hooks",
+        hooksResult === null ? "nao aplicavel" : hooksResult.ok ? "OK" : "falhou"
+      );
+    }
+
     const summary = buildSummary({
       dryRun: parsed.dryRun,
       targetRoot,
@@ -211,6 +225,34 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
       totalFilesResolved: files.length,
       report
     });
+
+    if (!parsed.dryRun && hooksResult !== null && !hooksResult.ok) {
+      const message =
+        "Hooks de Git da telemetria nao puderam ser instalados/verificados. " +
+        "Os assets ja copiados foram preservados (nao revertidos). " +
+        `Detalhe: ${hooksResult.output || "motivo nao informado"}`;
+      if (parsed.json) {
+        process.stdout.write(
+          `${JSON.stringify(
+            {
+              dryRun: parsed.dryRun,
+              targetRoot,
+              selectedAssets: resolved.selectedAssets,
+              totalFilesResolved: files.length,
+              report,
+              hooks: hooksResult,
+              error: message
+            },
+            null,
+            2
+          )}\n`
+        );
+      } else {
+        process.stderr.write(`❌ ${message}\n`);
+      }
+      process.exitCode = 1;
+      return;
+    }
 
     if (!parsed.dryRun) {
       tracker.add("receipt", "Gravar recibo de instalacao");
@@ -234,7 +276,8 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
             targetRoot,
             selectedAssets: resolved.selectedAssets,
             totalFilesResolved: files.length,
-            report
+            report,
+            hooks: hooksResult
           },
           null,
           2
@@ -277,6 +320,22 @@ async function run(): Promise<void> {
   }
 
   if (parsed.command === "update") {
+    if (parsed.targetRootProvided) {
+      // Reconciliacao local explicita (update --target <repo>) — separada da atualizacao
+      // global do pacote npm. Nunca dispara rede nem altera o CLI global.
+      const targetRoot = path.resolve(parsed.targetRoot);
+      const result = await runLocalUpdate({ targetRoot, checkOnly: parsed.checkOnly });
+      if (parsed.json) {
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      } else {
+        process.stdout.write(`${renderTextPanel("Atualizacao local (hooks)", result.message)}\n`);
+      }
+      if (!result.ok) {
+        process.exitCode = 1;
+      }
+      return;
+    }
+
     const spinner = new Spinner(parsed.json);
     const result = await runSelfUpdate(
       {
@@ -306,7 +365,7 @@ async function run(): Promise<void> {
       : path.resolve(packageRoot, "manifest", "assets-manifest.json");
     const tracker = new StepTracker("Diagnostico", parsed.json);
     const report = await runDoctor(
-      { targetRoot, manifestPath, cliVersion, registryUrl: resolveRegistryUrl(parsed.registryUrl) },
+      { targetRoot, manifestPath, cliVersion, registryUrl: resolveRegistryUrl(parsed.registryUrl), fix: parsed.fix },
       tracker
     ).finally(() => tracker.stop());
     if (parsed.json) {

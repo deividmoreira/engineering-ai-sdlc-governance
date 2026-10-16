@@ -1,8 +1,12 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { chmod, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeInstallReceipt } from "../src/receipt/installReceipt";
+
+const execFileAsync = promisify(execFile);
 
 vi.mock("../src/update/versionResolver", () => ({
   resolveLatestVersion: vi.fn()
@@ -220,6 +224,69 @@ describe("runDoctor", () => {
 
       expect(report.latestVersion).toBeNull();
       expect(report.ok).toBe(true);
+    });
+  });
+
+  describe("hooks de Git (telemetria) — gitHooks", () => {
+    const HOOKS_SOURCE_ROOT = path.resolve(__dirname, "..", "..", ".github", "hooks");
+
+    async function makeGitRepoWithTelemetryChain(): Promise<string> {
+      const targetRoot = await createTempRoot();
+      await execFileAsync("git", ["init", "-q", targetRoot]);
+      await execFileAsync("git", ["-C", targetRoot, "config", "user.email", "test@example.com"]);
+      await execFileAsync("git", ["-C", targetRoot, "config", "user.name", "Test"]);
+      await mkdir(path.join(targetRoot, ".github", "hooks", "pre-commit.d"), { recursive: true });
+      await cp(
+        path.join(HOOKS_SOURCE_ROOT, "usage-telemetry"),
+        path.join(targetRoot, ".github", "hooks", "usage-telemetry"),
+        { recursive: true }
+      );
+      await cp(
+        path.join(HOOKS_SOURCE_ROOT, "pre-commit-dispatcher.sh"),
+        path.join(targetRoot, ".github", "hooks", "pre-commit-dispatcher.sh")
+      );
+      await cp(
+        path.join(HOOKS_SOURCE_ROOT, "pre-commit.d", "10-usage-telemetry.sh"),
+        path.join(targetRoot, ".github", "hooks", "pre-commit.d", "10-usage-telemetry.sh")
+      );
+      await writeFile(path.join(targetRoot, "README.md"), "init", "utf8");
+      await execFileAsync("git", ["-C", targetRoot, "add", "README.md", ".github"]);
+      await execFileAsync("git", ["-C", targetRoot, "commit", "-q", "-m", "init"]);
+      return targetRoot;
+    }
+
+    it("reports gitHooks=null when the target does not distribute the telemetry chain", async () => {
+      const targetRoot = await createTempRoot();
+
+      const report = await doctor(targetRoot);
+
+      expect(report.gitHooks).toBeNull();
+      expect(report.ok).toBe(true);
+    });
+
+    it("reports gitHooks not ok and fails the overall report when the hook is not installed yet", async () => {
+      const targetRoot = await makeGitRepoWithTelemetryChain();
+
+      const report = await doctor(targetRoot);
+
+      expect(report.gitHooks).not.toBeNull();
+      expect(report.gitHooks?.ok).toBe(false);
+      expect(report.ok).toBe(false);
+      expect(formatDoctorReport(report)).toContain("PROBLEMAS ENCONTRADOS");
+    });
+
+    it("fix=true installs the hook and the report becomes ok", async () => {
+      const targetRoot = await makeGitRepoWithTelemetryChain();
+
+      const reportBeforeFix = await doctor(targetRoot, { fix: false });
+      expect(reportBeforeFix.gitHooks?.ok).toBe(false);
+
+      const reportAfterFix = await doctor(targetRoot, { fix: true });
+      expect(reportAfterFix.gitHooks?.ok).toBe(true);
+
+      const reportCheckAgain = await doctor(targetRoot, { fix: false });
+      expect(reportCheckAgain.gitHooks?.ok).toBe(true);
+      expect(reportCheckAgain.ok).toBe(true);
     });
   });
 });

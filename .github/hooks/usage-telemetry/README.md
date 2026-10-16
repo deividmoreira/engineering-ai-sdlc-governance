@@ -142,7 +142,26 @@ cd <repo-destino> && bash .github/hooks/usage-telemetry/install.sh
 
 Nada mais é necessário. Não há dependência de Node/npm, de nomes de repositório específicos, nem de caminho absoluto — os únicos requisitos são `git`, `jq` e `python3` (este último com degradação graciosa se ausente). As únicas convenções assumidas pelo coletor (não bloqueantes, fail-open se ausentes): a lista de branches base para estatísticas de diff (`ONEFLOW_BASE_BRANCHES`, default `develop main master`) e, opcionalmente, `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md` para resolver `scope.featureKey` (convenção do 1Flow SDLC — sem esse diretório, o campo permanece `null`).
 
-## Como testar e validar
+## Instalação verificável e reparo (install.sh --check)
+
+A partir da [ADR-0009](../../../docs/adr/0009-instalacao-verificavel-de-hooks.md), `install.sh` também suporta um modo somente leitura que verifica (sem jamais escrever) se a cadeia inteira está instalada, resolvendo o caminho real que o Git executa — honra `core.hooksPath` customizado (recusa alterar, nunca finge sucesso) e worktrees (hooks compartilhados, não por worktree):
+
+```bash
+# Somente verifica — nunca escreve. Exit 0 = cadeia instalada e executável; exit 1 = problema encontrado.
+bash .github/hooks/usage-telemetry/install.sh --check
+
+# Instala/repara de forma idempotente (preserva hooks de terceiros e core.hooksPath customizado).
+bash .github/hooks/usage-telemetry/install.sh
+```
+
+O CLI `1flow-sdlc` consome este mesmo script (sem reimplementar a lógica): `1flow-sdlc doctor` reporta o status real do hook (não apenas a contagem de arquivos de `.github/hooks`), `1flow-sdlc doctor --fix` repara, `1flow-sdlc init` falha explicitamente se a telemetria for aplicável e o hook não puder ser instalado, e `1flow-sdlc update --target <repo>` reconcilia hooks localmente (separado da atualização global do pacote npm). Ver `docs/hooks-telemetry-assurance/README.md` na raiz do framework para a visão completa da garantia de instalação.
+
+**Suíte de testes do instalador** (cenários de conflito, migração, `core.hooksPath`, worktree):
+```bash
+bash .github/hooks/usage-telemetry/test-install.sh
+```
+
+
 
 **Suíte automatizada** (fixtures sintéticos, isolada em `mktemp -d`, nunca toca a máquina real):
 ```bash

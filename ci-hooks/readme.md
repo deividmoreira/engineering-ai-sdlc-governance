@@ -19,6 +19,7 @@ Hooks são pontos de automação reutilizáveis a nível de projeto que podem se
 | `accessibility-check.sh` | Valida acessibilidade via axe-core (web) ou Semantics (Flutter) | Merge-gate | Sim |
 | `storybook-check.sh` | Verifica existência de stories, autodocs e mínimo 3 stories por componente | Merge-gate | Sim |
 | `frontend-performance-check.sh` | Valida bundle size, Lighthouse CI e dependências não-utilizadas | Merge-gate | Sim |
+| `telemetry-evidence-check.sh` | Sinaliza (sem bloquear) evidência de telemetria de uso de IA (`.1flow/metrics/*.json`, schema 1.0) no diff do MR | Merge-gate | Não (informativo, `allow_failure`) |
 
 ## Quando executar cada hook
 
@@ -77,7 +78,20 @@ coverage-gate:
     - bash ci-hooks/coverage-gate.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+telemetry-evidence-check:
+  stage: quality
+  script:
+    - bash ci-hooks/telemetry-evidence-check.sh
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 ```
+
+`telemetry-evidence-check.sh` é deliberadamente informativo (`allow_failure: true`, e o próprio script sempre retorna exit 0) — ver
+[docs/adr/0009-instalacao-verificavel-de-hooks.md](../docs/adr/0009-instalacao-verificavel-de-hooks.md). Ele nunca bloqueia merge,
+nunca lê transcript de chat, e não prova completude/autenticidade da coleta local — apenas sinaliza se há (ou não) evidência
+versionada de telemetria no diff do MR.
 
 ### 3. Configurar como pre-commit (local)
 ```bash

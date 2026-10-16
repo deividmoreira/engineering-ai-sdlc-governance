@@ -7,6 +7,8 @@ export interface CliArgs {
   includes: string[];
   excludes: string[];
   targetRoot: string;
+  /** true quando --target foi informado explicitamente (distingue update global de update --target <repo>). */
+  targetRootProvided: boolean;
   dryRun: boolean;
   yes: boolean;
   listPresets: boolean;
@@ -14,6 +16,8 @@ export interface CliArgs {
   conflictPolicy: ConflictPolicy;
   help: boolean;
   checkOnly: boolean;
+  /** doctor: tenta instalar/reparar os hooks de Git em vez de apenas verifica-los. */
+  fix: boolean;
   registryUrl?: string;
   json: boolean;
   jiraSubcommand?: "issue";
@@ -61,12 +65,14 @@ export function parseCliArgs(argv: string[]): CliArgs {
     includes: [],
     excludes: [],
     targetRoot: process.cwd(),
+    targetRootProvided: false,
     dryRun: false,
     yes: false,
     listPresets: false,
     conflictPolicy: "ask",
     help: false,
     checkOnly: false,
+    fix: false,
     json: false,
     jiraRefresh: false
   };
@@ -162,7 +168,13 @@ export function parseCliArgs(argv: string[]): CliArgs {
 
     if (token === "--target") {
       args.targetRoot = readOptionValue(argv, i, token);
+      args.targetRootProvided = true;
       i += 1;
+      continue;
+    }
+
+    if (token === "--fix") {
+      args.fix = true;
       continue;
     }
 
@@ -209,6 +221,10 @@ export function parseCliArgs(argv: string[]): CliArgs {
     throw new Error("--refresh e --max-age sao validos apenas para jira issue.");
   }
 
+  if (command !== "doctor" && args.fix) {
+    throw new Error("--fix e valido apenas para doctor.");
+  }
+
   return args;
 }
 
@@ -226,13 +242,14 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--cucumber", description: "Atalho para --preset cucumber" },
   { label: "--include <path[,path]>", description: "Inclui assets adicionais" },
   { label: "--exclude <path[,path]>", description: "Exclui assets da selecao final" },
-  { label: "--target <pasta>", description: "Pasta do repositorio alvo (default: cwd)" },
+  { label: "--target <pasta>", description: "Pasta do repositorio alvo (default: cwd); em 'update', ativa reconciliacao local dos hooks" },
   { label: "--manifest <arquivo>", description: "Usa manifesto customizado" },
   { label: "--on-conflict <policy>", description: "ask | overwrite | skip | abort (default: ask)" },
   { label: "--dry-run", description: "Simula sem copiar" },
   { label: "--yes", description: "Responde sim para confirmacoes de conflito ou confirma o update" },
   { label: "--list-presets", description: "Lista presets disponiveis" },
-  { label: "--check", description: "Apenas verifica se ha versao nova (usado com update)" },
+  { label: "--check", description: "Apenas verifica (usado com update, inclusive update --target)" },
+  { label: "--fix", description: "doctor: instala/repara os hooks de Git de telemetria em vez de so verificar" },
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
   { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue)" },
   { label: "--refresh", description: "jira issue: ignora cache fresco e forca consulta ao fiserv-core-jira" },

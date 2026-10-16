@@ -103,6 +103,12 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 - Se houver ambiguidade, use `#tool:vscode/askQuestions` para clarificar
 - **Detecte a stack** do projeto lendo arquivos de build/config na raiz
 
+#### Hooks de telemetria (sempre, independente de Jira)
+
+- Execute o protocolo `.github/skills/hooks-preflight/SKILL.md` antes de implementar: `npx --no-install 1flow-sdlc update --target . --check --json`
+- Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`) — nunca sobrescreve hook de terceiro
+- **Fail-open**: binário ausente, repositório fora da cadeia de telemetria, ou reparo malsucedido não bloqueia a implementação — apenas registre no checkpoint, se existir
+
 #### Contexto da task (se existir)
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto

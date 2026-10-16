@@ -40,6 +40,32 @@ describe("cli args", () => {
     expect(parsed.manifestPath).toBe("custom-manifest.json");
   });
 
+  it("marks targetRootProvided only when --target is explicitly passed", () => {
+    const withoutTarget = parseCliArgs(["update"]);
+    const withTarget = parseCliArgs(["update", "--target", "../meu-repo"]);
+
+    expect(withoutTarget.targetRootProvided).toBe(false);
+    expect(withTarget.targetRootProvided).toBe(true);
+    expect(withTarget.targetRoot).toBe("../meu-repo");
+  });
+
+  it("parses doctor --fix", () => {
+    const parsed = parseCliArgs(["doctor", "--fix"]);
+
+    expect(parsed.command).toBe("doctor");
+    expect(parsed.fix).toBe(true);
+  });
+
+  it("defaults fix to false", () => {
+    const parsed = parseCliArgs(["doctor"]);
+
+    expect(parsed.fix).toBe(false);
+  });
+
+  it("rejects --fix outside of doctor", () => {
+    expect(() => parseCliArgs(["init", "--fix"])).toThrow("--fix e valido apenas para doctor.");
+  });
+
   it("rejects an unknown command", () => {
     expect(() => parseCliArgs(["bogus"])).toThrow("Comando invalido: bogus");
   });

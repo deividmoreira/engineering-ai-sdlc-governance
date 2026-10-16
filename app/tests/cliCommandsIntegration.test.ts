@@ -117,18 +117,22 @@ describe("cli commands integration (doctor/--json)", () => {
     expect(parsed.latestVersion).toBeNull();
   });
 
-  it("init --json writes an install receipt and emits parseable json", async () => {
+  it("init --json writes an install receipt, installs the telemetry hooks and emits parseable json", async () => {
     if (!(await distExists())) {
       return;
     }
 
     const targetRoot = await createTempRoot("init-json-");
+    execFileSync("git", ["init", "-q", targetRoot]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.email", "test@example.com"]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.name", "Test"]);
 
     const result = runCli(["init", "--preset", "cucumber", "--target", targetRoot, "--json", "--yes"]);
 
     expect(result.status).toBe(0);
-    const parsed = JSON.parse(result.stdout) as { totalFilesResolved: number };
+    const parsed = JSON.parse(result.stdout) as { totalFilesResolved: number; hooks: { applicable: boolean; ok: boolean } };
     expect(parsed.totalFilesResolved).toBeGreaterThan(0);
+    expect(parsed.hooks).toEqual({ applicable: true, ok: true, output: expect.any(String) });
 
     const receiptPath = path.join(targetRoot, ".github", ".onefiserv-ai-flow-install.json");
     expect(
@@ -136,7 +140,95 @@ describe("cli commands integration (doctor/--json)", () => {
         .then(() => true)
         .catch(() => false)
     ).toBe(true);
-  });
+
+    const hookPath = path.join(targetRoot, ".git", "hooks", "pre-commit");
+    expect(
+      await stat(hookPath)
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(true);
+  }, 15000);
+
+  it("init fails (exit != 0) when the telemetry preset is selected but the target is not a Git repository — assets copied are preserved, no receipt is written", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("init-no-git-");
+
+    const result = runCli(["init", "--preset", "cucumber", "--target", targetRoot, "--json", "--yes"]);
+
+    expect(result.status).not.toBe(0);
+    const receiptPath = path.join(targetRoot, ".github", ".onefiserv-ai-flow-install.json");
+    expect(
+      await stat(receiptPath)
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(false);
+    // Os arquivos ja copiados nao sao revertidos — apenas o recibo de sucesso nao e gravado.
+    expect(
+      await stat(path.join(targetRoot, ".github", "hooks", "usage-telemetry", "install.sh"))
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(true);
+  }, 15000);
+
+  it("doctor --fix installs the hooks end-to-end and a subsequent doctor reports ok", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("doctor-fix-");
+    execFileSync("git", ["init", "-q", targetRoot]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.email", "test@example.com"]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.name", "Test"]);
+    runCli(["init", "--preset", "cucumber", "--target", targetRoot, "--yes"]);
+    // Remove o hook instalado pelo init para simular drift (ex.: clone novo, hook apagado).
+    await rm(path.join(targetRoot, ".git", "hooks", "pre-commit"), { force: true });
+
+    const before = runCli(["doctor", "--target", targetRoot, "--json"]);
+    expect(JSON.parse(before.stdout).gitHooks.ok).toBe(false);
+
+    const fixed = runCli(["doctor", "--target", targetRoot, "--fix", "--json"]);
+    expect(JSON.parse(fixed.stdout).gitHooks.ok).toBe(true);
+
+    const after = runCli(["doctor", "--target", targetRoot, "--json"]);
+    expect(after.status).toBe(0);
+    expect(JSON.parse(after.stdout).gitHooks.ok).toBe(true);
+  }, 15000);
+
+  it("update --target performs local hook reconciliation separately from the global npm update", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const targetRoot = await createTempRoot("update-target-");
+    execFileSync("git", ["init", "-q", targetRoot]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.email", "test@example.com"]);
+    execFileSync("git", ["-C", targetRoot, "config", "user.name", "Test"]);
+    runCli(["init", "--preset", "cucumber", "--target", targetRoot, "--yes"]);
+    await rm(path.join(targetRoot, ".git", "hooks", "pre-commit"), { force: true });
+
+    const checkResult = runCli(["update", "--target", targetRoot, "--check", "--json"]);
+    const checkParsed = JSON.parse(checkResult.stdout) as { applicable: boolean; ok: boolean };
+    expect(checkParsed.applicable).toBe(true);
+    expect(checkParsed.ok).toBe(false);
+    expect(
+      await stat(path.join(targetRoot, ".git", "hooks", "pre-commit"))
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(false);
+
+    const reconcileResult = runCli(["update", "--target", targetRoot, "--json"]);
+    const reconcileParsed = JSON.parse(reconcileResult.stdout) as { ok: boolean };
+    expect(reconcileResult.status).toBe(0);
+    expect(reconcileParsed.ok).toBe(true);
+    expect(
+      await stat(path.join(targetRoot, ".git", "hooks", "pre-commit"))
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(true);
+  }, 15000);
 
   it("update --check --json emits parseable json with the expected shape", async () => {
     if (!(await distExists())) {
