@@ -936,6 +936,8 @@ Só criar ADR se o plano detectou decisão arquitetural explícita (nova lib, mu
 | **Novo package PL/SQL criado** | Adicionar tag `plsql`, atualizar `description` do Component com contagem de packages |
 | **Novo DB Link utilizado** | Adicionar bloco `Resource` type `database` com descrição do DB Link |
 | **Nova tabela/objeto criado** | Atualizar `description` do Resource database com inventário atualizado |
+| **Novo consumo de API de outro Component do mesmo System** (Feign/HTTP/gRPC client) | Adicionar `spec.consumesApis` no Component consumidor referenciando a API provedora |
+| **Endpoint novo, alterado ou removido que é consumido por outro Component do domínio** | Atualizar `docs/endpoints/README.md` do Component provedor (matriz endpoint × consumidores × dependências) — ver seção "Mapeamento de endpoints para análise de impacto" |
 
 ### Estrutura canônica do `catalog-info.yml`
 
@@ -994,6 +996,7 @@ metadata:
     # Schema: {SCHEMA_NAME}. Packages principais: PKG_X, PKG_Y, PKG_Z.
   annotations:
     # --- TechDocs ---
+    # Sempre aponta para a branch default (main/master); nunca qualificar com a branch de feature atual (ver seção de consistência de branch acima)
     backstage.io/techdocs-ref: url:{gitlab-url-raiz-sem-tree}
     # --- Código-fonte ---
     backstage.io/source-location: url:{gitlab-url}/-/blob/main/catalog-info.yml
@@ -1054,6 +1057,8 @@ spec:
   system: {system-name}
   providesApis:
     - {api-name}        # remover se não houver API pública
+  consumesApis:
+    - {api-name-de-outro-component}   # toda API de outro Component do mesmo System chamada via Feign/HTTP/gRPC — remover se não houver consumo interno; habilita a aba "Consumers" da API provedora no Backstage
   dependsOn:
     - Resource:{recurso-1}
     - Resource:{recurso-2}
@@ -1149,6 +1154,84 @@ spec:
 
 ---
 
+## Mapeamento de endpoints para análise de impacto
+
+Quando o Component documentado pertence a um **System com múltiplos Components** (domínio/APM multi-repositório) e expõe ou consome endpoints REST/gRPC de outro Component do mesmo System, documente a relação também em nível de **endpoint**, não apenas de serviço. É isso que permite responder, antes de uma mudança de contrato ou durante um incidente, "quem é afetado se este endpoint mudar ou cair".
+
+### Quando aplicar
+
+- O Component expõe endpoints REST/gRPC e **outro Component do mesmo System os consome** (via `@FeignClient`, `RestTemplate`, `WebClient`, `HttpClient`, `axios`/`fetch`, `requests`/`httpx`, stub gRPC, etc.)
+- Você está documentando uma feature que adiciona, altera ou remove um endpoint usado por outro Component do domínio
+
+### Passo 1 — Detectar quem consome o quê
+
+Para cada cliente HTTP/RPC encontrado no código, identifique:
+1. A URL base (`endpoints.*.base-url`, variável de ambiente, arquivo de config) — ela aponta para outro Component do mesmo System?
+2. Os paths e métodos efetivamente chamados por esse cliente
+
+Se o projeto-alvo não estiver disponível no workspace atual (multi-root), registre a relação apenas do lado com evidência direta e sinalize no relatório final que o lado oposto precisa ser confirmado manualmente ou documentado quando aquele outro repositório for processado.
+
+### Passo 2 — Atualizar `consumesApis` no catalog-info.yml do consumidor
+
+```yaml
+spec:
+  providesApis:
+    - {api-name}
+  consumesApis:
+    - {api-name-do-provedor}   # uma entrada por API de outro Component efetivamente chamada
+```
+
+Sem isso, a relação entre Components só aparece como `dependsOn` genérico, sem granularidade de API/endpoint, e a aba "Consumers" da API provedora fica vazia no Backstage.
+
+### Passo 3 — Criar ou atualizar a matriz de impacto (`docs/endpoints/README.md`)
+
+Criado **no projeto que expõe a API** (o provedor), sempre que houver ao menos um consumidor interno conhecido ou um endpoint crítico que mereça rastreio de impacto.
+
+```markdown
+# Endpoints — Matriz de impacto
+
+> Esta matriz suporta análise de impacto antes de mudanças de contrato e triagem de incidentes: para cada endpoint, quem consome e o que ele toca.
+
+| Método | Path | Consumidores (Component) | Dependências downstream | Criticidade |
+|--------|------|---------------------------|--------------------------|-------------|
+| POST | /api/v1/{recurso} | {component-consumidor-1}, {component-consumidor-2} | {Resource/Component tocados} | {Alta/Média/Baixa — confirmar com o time} |
+| GET | /health | — (uso interno/monitoramento) | — | Baixa |
+
+## Como manter atualizada
+
+- Ao adicionar, alterar ou remover um endpoint, atualize a linha correspondente e o `consumesApis` de cada consumidor afetado.
+- "Dependências downstream" lista apenas o que aquele endpoint específico aciona — não repita todo o `dependsOn` do Component em cada linha.
+- "Criticidade" é decisão do time dono (negócio/SLO); nunca infira como "Alta" sem confirmação — pergunte ao usuário se não houver fonte (ex.: doc de SLO).
+```
+
+### Passo 4 (opcional — apenas em System com múltiplos Components) — Mapa de impacto consolidado
+
+No Component que **define o `kind: System`** do domínio (dono do System), mantenha `docs/impact-map/README.md` com o índice reverso **dependência → endpoints afetados → consumidores**, consolidando a matriz de cada Component do System. Só crie/atualize este arquivo se você tiver efetivamente lido os demais repositórios do System no workspace atual — nunca infira dependências de repositório que não foi analisado.
+
+```markdown
+# Mapa de impacto — {Nome do System}
+
+## Dependências externas → quem é afetado
+
+| Dependência | Components que a usam | Endpoints afetados |
+|---|---|---|
+| {Resource X} | {Component A}, {Component B} | {lista de paths} |
+
+## Perguntas que este mapa responde
+
+- "{Dependência} caiu — quais endpoints e quais Components/telas são afetados?"
+- "Vou mudar o contrato de {endpoint} — quem precisa ser avisado e testado?"
+```
+
+### Limitações a declarar sempre no relatório final (quando este mapeamento for aplicado)
+
+- Chamadas fora dos clientes HTTP/RPC padrão da stack (scripts, jobs batch com lógica customizada) podem não ser detectadas automaticamente.
+- Consumidores fora do workspace atual (outros times/domínios) não aparecem no código — dependem de informação do usuário.
+- Criticidade/SLO por endpoint é decisão de negócio, nunca inferida sem confirmação.
+- A matriz é estática e desatualiza se não for revisada a cada mudança de contrato. Para uma fonte sempre atual, recomende complementar (fora do escopo deste agente, é mudança de pipeline/CI) com OpenAPI gerado pelo framework (ex.: springdoc `/v3/api-docs`, FastAPI `/openapi.json`) referenciado via `spec.definition.$text` na API, e checagem de breaking change (ex.: `oasdiff breaking`) no pipeline de MR.
+
+---
+
 ## mkdocs.yml — geração quando ausente (obrigatório para o Backstage exibir o TechDocs)
 
 O plugin `techdocs-core` do Backstage só constrói e exibe o TechDocs de um componente se existir um `mkdocs.yml` válido na raiz do repositório (par do `backstage.io/techdocs-ref` já declarado no `catalog-info.yml`). Sem ele, o componente aparece no catálogo mas a aba "Docs" fica vazia/erro, mesmo com `docs/` completo.
@@ -1158,12 +1241,24 @@ O plugin `techdocs-core` do Backstage só constrói e exibe o TechDocs de um com
 1. **`mkdocs.yml` existe** → apenas adicione/ajuste as entradas de `nav` necessárias (feature nova, `architecture/`, `packages/` PL/SQL, ADR). Nunca reescreva o arquivo inteiro nem remova entradas de nav existentes.
 2. **`mkdocs.yml` não existe** → **gere o arquivo do zero** com o template abaixo, antes de prosseguir. Esta etapa nunca é opcional/condicional — "não encontrei mkdocs.yml" não é motivo para pular a navegação do TechDocs.
 
-### Como obter `{repo-nome}` / `{gitlab-url}`
+### Como obter `{repo-nome}` / `{gitlab-url}` / `{branch-ref}`
 
 Nesta ordem de preferência (sem depender de terminal, que este agente não tem disponível):
 1. Se `catalog-info.yml` já existir e tiver `backstage.io/source-location` ou `gitlab.com/project-slug` preenchidos, reutilize o mesmo valor para consistência entre os dois arquivos.
 2. Caso contrário, leia `.git/config` (`[remote "origin"] url = ...`) para extrair a URL do repositório.
 3. Se nenhuma fonte estiver disponível, use `#tool:vscode/askQuestions` para perguntar a URL do repositório — nunca invente um placeholder no arquivo final.
+4. **Branch atual (`{branch-ref}`)**: leia `.git/HEAD` (`ref: refs/heads/{branch}`) para obter a branch de trabalho. Considere branch default apenas `main` ou `master` (confira qual delas o repositório usa); qualquer outra branch (`feature/*`, `bugfix/*`, etc.) é tratada como **não mesclada**.
+
+### ⚠️ Consistência obrigatória entre `techdocs-ref` e a branch de trabalho
+
+O Backstage busca `docs/`/`mkdocs.yml` exatamente na referência declarada em `backstage.io/techdocs-ref`. Se este agente criar/atualizar esses arquivos numa branch de feature ainda não mesclada, mas `techdocs-ref` apontar para a URL "nua" do repositório (que resolve para a branch default, normalmente `main`), o build do TechDocs falha com `ENOENT: no such file or directory, scandir '.../docs'` — a branch default ainda não tem os arquivos recém-criados.
+
+A correção **não** é qualificar `techdocs-ref` com `/-/tree/{branch-ref}`: o leitor de GitLab do Backstage resolve esse ref via archive da API, que é **ambíguo quando o nome da branch contém `/`** (ex.: `feature/backstage-integration`) — ele interpreta o primeiro segmento como o ref e o restante como path, e a chamada falha com `404 Not Found: Failed to read tree (archive) from .../-/tree/feature/backstage-integration`. Como praticamente toda branch de feature/bugfix/hotfix neste padrão usa `/`, **nunca** qualifique `techdocs-ref`/`source-location`/`edit-url`/`edit_uri` com a branch atual.
+
+**Regra**:
+- `techdocs-ref`, `source-location` e `edit-url` sempre apontam para a branch default (`main`/`master`) — nunca para `{branch-ref}`, mesmo durante o desenvolvimento em uma branch de feature.
+- Isso significa que o TechDocs só renderiza corretamente no Backstage **depois** que `mkdocs.yml`/`docs/`/`catalog-info.yml` forem mesclados em `main`. Deixe isso explícito no relatório final do agente.
+- Para validar o conteúdo **antes** do merge, recomende rodar localmente `npx @techdocs/cli generate --no-docker && npx @techdocs/cli serve` (ou equivalente) em vez de depender do Backstage apontando para a branch de feature.
 
 ### Template de `mkdocs.yml`
 
@@ -1194,7 +1289,7 @@ nav:
 
 - `nav` inicial deve conter, no mínimo: `Overview` (`index.md`), `Arquitetura` (`docs/architecture/README.md`, se esta etapa também o criou) e a entrada da feature atual sendo documentada — nunca gerar o arquivo com `nav` vazio.
 - Se o projeto já tiver outras pastas em `docs/` (ex.: `onboarding/`, `adr/`, `api-reference/`), inclua-as no `nav` inicial em vez de deixá-las órfãs de navegação.
-- Após gerar, confirme que `catalog-info.yml` tem `backstage.io/techdocs-ref: url:{gitlab-url-raiz-sem-tree}` no Component correspondente — se estiver ausente, adicione (ver template de Component acima).
+- Após gerar, confirme que `catalog-info.yml` tem `backstage.io/techdocs-ref: url:{gitlab-url-raiz-sem-tree}` no Component correspondente, **sempre apontando para a branch default** (ver "⚠️ Consistência obrigatória entre techdocs-ref e a branch de trabalho" acima — nunca qualificar com a branch de feature atual) — se estiver ausente, adicione (ver template de Component acima). Informe no relatório final que o TechDocs só renderiza no Backstage após o merge para a branch default.
 
 ---
 
@@ -1220,7 +1315,8 @@ Siga **todos** os passos abaixo, na ordem:
     - Aplicar atualizações conforme tabela de regras acima
     - Validar estrutura
     - Salvar
-13. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
+13. **Se o Component pertencer a um System com múltiplos Components**: aplicar a seção "Mapeamento de endpoints para análise de impacto" — atualizar `consumesApis`, `docs/endpoints/README.md` do provedor e, se aplicável, `docs/impact-map/README.md` do dono do System
+14. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
 
 ---
 
@@ -1247,6 +1343,9 @@ Siga **todos** os passos abaixo, na ordem:
 - [ ] `catalog-info.yml` atualizado com versão, dependências e lifecycle corretos
 - [ ] Todas as entidades Backstage têm `apiVersion`, `kind`, `metadata.name` (kebab-case), `spec.owner`
 - [ ] `spec.dependsOn` reflete todas as dependências externas reais do projeto
+- [ ] `consumesApis` preenchido em todo Component que chama API de outro Component do mesmo System
+- [ ] `docs/endpoints/README.md` criado/atualizado no Component provedor quando há consumidor interno conhecido
+- [ ] Limitações do mapeamento de endpoints declaradas no relatório quando essa seção foi aplicada
 - [ ] Nenhuma entidade Backstage foi removida sem confirmação
 
 ---
@@ -1272,6 +1371,8 @@ Após concluir, emita:
 | docs/packages/{pkg-name}.md | Criado / Atualizado | ✅ / N/A |
 | docs/index.md | Atualizado | ✅ |
 | docs/adr/NNNN-titulo.md | Criado | ✅ / N/A |
+| docs/endpoints/README.md | Criado / Atualizado | ✅ / N/A |
+| docs/impact-map/README.md | Criado / Atualizado | ✅ / N/A (apenas dono do System) |
 | mkdocs.yml | Criado / Nav atualizado | ✅ |
 | catalog-info.yml | Atualizado | ✅ |
 
@@ -1281,6 +1382,11 @@ Após concluir, emita:
 - [ex: API description atualizada com contagem de endpoints]
 - [ex: tags: plsql, oracle adicionadas ao Component]
 - [ex: oracle/package-count atualizado para "12"]
+- [ex: consumesApis: brand-integration-api-rest adicionado ao Component chargeback-api-backoffice]
+
+**Endpoints mapeados (análise de impacto)**:
+- [ex: /api/v1/accept-dispute — consumido por brand-integration-api, chargeback-batch]
+- [Limitações declaradas: ex. consumidores fora do workspace não confirmados]
 
 **PL/SQL — Packages documentados**:
 - [ex: PKG_PAYMENTS — 5 procedures, 3 functions]
