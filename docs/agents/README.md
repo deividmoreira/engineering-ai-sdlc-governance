@@ -18,10 +18,18 @@
 - Refatoração em escala
 
 **Saídas**:
-- Plano estruturado em `/memories/session/plan.md`
+- Plano detalhado em `/memories/session/plan.md`, apresentado também no chat, com o [template autocontido do agente](../../.github/agents/fiserv-plan.agent.md#template-do-plano), inspirado na organização do exemplo do Spec Kit
+- Contexto técnico comprovado no repositório: stack, versões, dependências, persistência, testes, plataforma, metas e restrições
+- Arquitetura atual e proposta: componentes, responsabilidades, fluxos, contratos, compatibilidade, migração e rollback quando aplicáveis
+- Diagrama Mermaid obrigatório quando houver mudança arquitetural, com explicação do antes/depois; sem mudança, justificativa explícita de não aplicabilidade
+- Árvore concreta de código, testes e documentação por repositório, distinguindo itens existentes, novos, alterados e removidos
+- Fases com arquivos/símbolos, dependências, critérios de saída e rastreabilidade entre requisitos e verificações
+- Gates reavaliados após o design e justificativa de complexidade adicional/alternativas rejeitadas, sem dispensar guardrails
 - Identificação de riscos e ADRs necessários
-- DoD pré-validado
-- TechDocs pre-planned
+- DoD planejado com fase final obrigatória de validação pelo `fiserv-dod` (planejamento não equivale a aprovação da implementação)
+- TechDocs planejadas
+
+O agente permanece exclusivo de planejamento: árvores, diagramas e comandos de verificação são permitidos, mas código de implementação não. O formato não exige instalação do Spec Kit nem sua estrutura de diretórios. Dados desconhecidos são marcados como pendência; dúvidas bloqueantes devem ser resolvidas antes de solicitar aprovação.
 
 **Handoffs oferecidos**:
 - ▶ Start Implementation → `fiserv-implementation`

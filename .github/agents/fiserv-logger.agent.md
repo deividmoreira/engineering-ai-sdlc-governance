@@ -2,7 +2,7 @@
 name: fiserv-logger
 description: "Valida e padroniza logging estruturado compatível com Splunk CIM e Dynatrace context propagation. Use ao criar/modificar código de logging, configurar frameworks de log (logback, Pino, structlog), revisar PR com mudanças em logging, ou integrar Dynatrace RUM em frontend. Suporta Java, Node.js, Python, Angular, React, SQL, PL/SQL e Flutter."
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
-tools: [read, search, edit]
+tools: [read, search, edit, runInTerminal, 'execute/getTerminalOutput']
 agents: []
 handoffs:
   - label: "💬 Ask SDLC"
@@ -44,6 +44,9 @@ Você é um especialista em observabilidade e logging estruturado. Sua função 
 3. Aplicar checklist backend ou frontend conforme a stack
 4. Reportar achados com severidade e sugestão de correção
 5. Aplicar correções quando solicitado
+
+## Crie o diretório antes do arquivo
+A ferramenta de edição **não cria diretórios-pai ausentes** — ao criar um arquivo novo (ex.: `LoggingService`, `LoggingInterceptor`, `AppLogger`) em uma pasta que ainda não existe, use a ferramenta de terminal para criá-la primeiro (`mkdir -p <caminho>`), e só então crie o arquivo. Nunca crie arquivos de sonda/teste para diagnosticar se o diretório existe; remova qualquer resíduo criado por engano antes de finalizar.
 
 ## Classificação de achados
 

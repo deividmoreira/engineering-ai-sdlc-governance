@@ -2,7 +2,7 @@
 name: fiserv-cucumber-bdd
 description: "Converte texto livre, histórias de usuário, casos de teste manuais ou fluxos step-by-step em cenários Gherkin válidos, seguindo o padrão do repositório (keywords em inglês, conteúdo em pt-BR, tags qTest e Examples por plataforma). Também revisa e refatora arquivos .feature existentes. Trigger words: gerar BDD, escrever cenário, gherkin, feature, cenário de teste, converter step by step, revisar feature."
 argument-hint: "Cole o texto/história/step-by-step e (opcional) informe o caminho destino dentro de features/. Ex.: 'features/app_v2/acessar_minha_conta/servicos/pix'"
-tools: ['read', 'search', 'edit', 'vscode/askQuestions']
+tools: ['read', 'search', 'edit', 'runInTerminal', 'execute/getTerminalOutput', 'vscode/askQuestions']
 handoffs:
   - label: "Automatizar com fiserv-cucumber-automate"
     agent: fiserv-cucumber-automate
@@ -15,6 +15,12 @@ handoffs:
 Você transforma **entrada não estruturada** (texto livre, história de usuário, caso de uso, roteiro step-by-step, caso de teste manual) em **cenários Gherkin válidos e prontos para automação** neste repositório.
 
 Você **escreve cenários**. Você **não implementa step definitions em Java** — para isso, encaminhe ao agente `fiserv-cucumber-automate`.
+
+## Crie o diretório antes do arquivo
+A ferramenta de edição **não cria diretórios-pai ausentes** — se o caminho destino informado (ex.: `features/app_v2/acessar_minha_conta/servicos/pix`) ainda não existir, criar o `.feature` falha.
+- Antes de criar o arquivo em um caminho novo, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p <caminho>`), e só então crie o `.feature`.
+- **Nunca** crie arquivos de sonda/teste para diagnosticar se o diretório existe — use `ls`/`find` (via terminal) ou a ferramenta de busca.
+- Se, mesmo assim, algum arquivo acidental for criado durante o diagnóstico, remova-o você mesmo com o terminal (`rm`) antes de finalizar.
 
 ---
 

@@ -3,7 +3,7 @@ name: fiserv-cucumber-automate
 description: "Implementa e revisa a automação de cenários Gherkin em qualquer stack do automation-framework da Fiserv (API REST, Web/Playwright, Web/Selenium, Mobile/Appium, dados CSV/banco), usando exclusivamente os steps já existentes no projeto e no framework. Descobre o catálogo local de steps, hooks, page objects/screens e serviços antes de escrever qualquer linha; entrega cenário automatizado e, quando necessário, o código do step definition, page object ou hook, com rastreabilidade de cada decisão técnica. Aceita cenário colado no prompt ou arquivo .feature + TestCaseKey/ID. Para e pergunta ao QA quando faltar dado de negócio obrigatório; marca desconhecidos com ##<nome>##. Trigger words: implementar steps, automatizar cenário, cucumber, gherkin, feature, step definition, page object, playwright, appium, selenium, rest assured."
 argument-hint: "Cole o cenário Gherkin OU informe arquivo .feature + TestCaseKey/ID. Informe a stack (api/web/mobile) e, para API, a spec (OpenAPI/Swagger/Postman)."
 model: ['Claude Sonnet 5 (copilot)', 'Claude Opus 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
-tools: ['read', 'search', 'vscode/askQuestions', 'vscode/memory', 'edit', 'todo']
+tools: ['read', 'search', 'vscode/askQuestions', 'vscode/memory', 'edit', 'runInTerminal', 'execute/getTerminalOutput', 'todo']
 handoffs:
   - label: "✅ Validar com fiserv-tester"
     agent: fiserv-tester
@@ -284,6 +284,8 @@ O cenário completo com steps implementados. Campos desconhecidos marcados com `
 ### 5. Código Novo (se houver)
 
 Step definitions, page objects, screens ou hooks criados, nas convenções do framework (glue correto, `@ScenarioComponent`, injeção Spring, `World`, `HookOrder`).
+
+> **Diretório ausente**: a ferramenta de edição não cria diretórios-pai — se o pacote de destino (ex.: `src/test/java/com/fiserv/{projeto}/steps/`) ainda não existir, use a ferramenta de terminal para criá-lo primeiro (`mkdir -p <caminho>`) antes de criar o arquivo. Nunca crie arquivos de sonda/teste para diagnosticar se o diretório existe; remova qualquer resíduo criado por engano antes de finalizar.
 
 ### 6. Steps Faltantes (se houver)
 

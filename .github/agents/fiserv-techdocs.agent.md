@@ -2,7 +2,7 @@
 name: fiserv-techdocs
 description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, novos packages PL/SQL, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 7 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage, plsql, package spec, package body."
 argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural, package PL/SQL)"
-tools: ['read', 'edit', 'search', 'vscode/memory', 'vscode/askQuestions']
+tools: ['read', 'edit', 'search', 'runInTerminal', 'execute/getTerminalOutput', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
@@ -57,6 +57,12 @@ Quando a stack detectada for **Oracle PL/SQL**, a análise de código-fonte deve
 - `src/package_body/` — contém os corpos dos packages (implementação)
 
 Extraia dessas pastas: nomes de packages, procedures, functions, tipos, constantes públicas, dependências entre packages e objetos de banco referenciados (tabelas, views, sequences, types).
+
+### Crie o diretório antes do arquivo
+A ferramenta de edição **não cria diretórios-pai ausentes** — se `docs/` (ou `docs/{slug}/`) ainda não existir no repositório, criar o arquivo falha.
+- Antes de criar qualquer arquivo novo em um caminho cujo diretório ainda não existe, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p docs/{slug}`), e só então crie o arquivo.
+- **Nunca** crie arquivos de sonda/teste (`*.tmp`, `*-test.md`, `probe.*`, etc.) para diagnosticar se um diretório existe — use `ls`/`find` (via terminal) ou a própria ferramenta de busca para isso.
+- Se, mesmo assim, algum arquivo acidental for criado durante o diagnóstico, remova-o você mesmo com o terminal (`rm`) antes de finalizar — não deixe resíduo para o usuário remover manualmente.
 
 ---
 
