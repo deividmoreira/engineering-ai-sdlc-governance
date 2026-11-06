@@ -79,6 +79,7 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 | Design System | `.github/agents/design-system.agent.md` | Design system, frontend, a11y, tokens | Approved |
 | Task Reviewer | `.github/agents/task-reviewer.agent.md` | Orquestrador DoD: tester→security→architect→reviewer | Approved |
 | Cucumber Automator | `.github/agents/fiserv-cucumber-automator.agent.md` | Implementação de steps Gherkin com DefaultRestAssuredExprSteps | Approved |
+| QA Specification | `.github/agents/fiserv-qa-specification.agent.md` | Especificação BDD/Gherkin a partir do requisito (jornada QA) | Approved |
 
 ## CI Hooks
 
@@ -176,6 +177,10 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 | Visual Regression Testing | `.github/skills/visual-regression-testing/` | Frontend | Approved |
 | Accessibility Testing | `.github/skills/accessibility-testing/` | Frontend | Approved |
 | Cucumber Step Implementor | `.github/skills/cucumber-step-implementor/` | Java/Cucumber | Approved |
+| BDD Specification | `.github/skills/bdd-specification/` | Multi-stack | Approved |
+| Web E2E Playwright/Cypress | `.github/skills/web-e2e-playwright-cypress/` | TypeScript/JavaScript | Approved |
+| Web E2E Selenium/Cucumber | `.github/skills/web-e2e-selenium-cucumber/` | Java/Multi-stack | Approved |
+| Mobile Automation Appium | `.github/skills/mobile-automation-appium/` | Multi-stack | Approved |
 
 ### Security
 

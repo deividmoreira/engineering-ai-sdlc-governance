@@ -94,6 +94,17 @@ DBMS_LOGGING.LOG_INFO('event.category=application event.action=X.create id=' || 
 
 Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.category` + `event.action` como campos obrigatórios.
 
+## Skills QA (repositório de automação de testes)
+
+Se o repositório alvo for de automação de testes QA (não o produto), a partir de um BDD funcional aprovado (`BDD Ready`, ver `.github/skills/bdd-specification/SKILL.md`), use a skill correspondente à stack detectada em vez dos padrões genéricos de produto acima:
+
+- Playwright/Cypress nativo → `.github/skills/web-e2e-playwright-cypress/SKILL.md`
+- Selenium + Cucumber → `.github/skills/web-e2e-selenium-cucumber/SKILL.md`
+- Appium (mobile) → `.github/skills/mobile-automation-appium/SKILL.md`
+- API com Cucumber + Rest Assured corporativo → encaminhe para `fiserv-cucumber-automator` em vez de implementar diretamente
+
+Nunca troque o runner existente do repositório QA nem imponha Cucumber a um runner nativo. O BDD funcional aprovado é a fonte do comportamento esperado; o código do produto consultado como referência técnica nunca autoriza reescrever essa expectativa.
+
 ## Fluxo de trabalho
 
 ### 1. Receber instruções
@@ -113,7 +124,7 @@ Se a stack do projeto não estiver listada, adapte o padrão mantendo `event.cat
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto
 - Siga o protocolo completo em `.github/skills/task-context-discovery/SKILL.md`
-- Se uma chave Jira for conhecida, reconsulte `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` no início desta fase (`npx` resolve o binário em instalação global ou local; força revalidação, ignorando cache fresco) para detectar mudança de escopo antes de prosseguir; chamadas subsequentes dentro da mesma fase podem omitir `--refresh` (ver seção "Precedência com contexto Jira sob demanda" na skill). Binário não encontrado é indisponibilidade de ferramenta — siga o fallback fail-open, não trate como divergência de escopo
+- Se uma chave Jira for conhecida, reconsulte `1flow-sdlc jira issue <chave> --refresh --json` (execute o binário diretamente primeiro — cobre instalação global e local com `node_modules/.bin` no PATH; força revalidação, ignorando cache fresco) no início desta fase para detectar mudança de escopo antes de prosseguir; se o shell reportar `comando não encontrado`, tente `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` como fallback — não use `npx` como primeira tentativa, pois o forwarding do subcomando `jira issue` é instável em algumas versões e pode falhar mesmo com o CLI corretamente instalado. Chamadas subsequentes dentro da mesma fase podem omitir `--refresh` (ver seção "Precedência com contexto Jira sob demanda" na skill). Binário não encontrado (em ambas as formas) é indisponibilidade de ferramenta — siga o fallback fail-open, não trate como divergência de escopo
 - `## Escopo - Lista de Funcionalidades` vira **checklist de conclusão** de implementação
 - **Não implementar além do escopo** listado sem confirmar via `askQuestions`
 - Em conflito plano × contexto da task, o **plano prevalece** e a divergência é reportada

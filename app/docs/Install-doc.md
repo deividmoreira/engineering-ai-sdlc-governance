@@ -8,7 +8,7 @@ Este documento mostra exemplos reais de como usar o instalador seletivo de asset
 
 - CLI em TypeScript com comandos `init`, `help`, `update`, `doctor` (pre-requisitos de ambiente + integridade dos assets + versao) e `jira issue <jira-id>` (contexto Jira sob demanda)
 - Manifesto versionado em `app/manifest/assets-manifest.json`
-- Presets `cucumber`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
+- Presets `cucumber`, `qa`, `backend-java`, `frontend-react`, `bankworks` e `governance-maintainer`
 - Selecao por preset, include e exclude
 - Preservacao da estrutura dentro de `.github`
 - Protecao contra sobrescrita com politicas de conflito
@@ -24,8 +24,11 @@ Atualmente o comando `--list-presets` retorna:
 - `backend-java`
 - `bankworks`
 - `cucumber`
+- `qa`
 - `frontend-react`
 - `governance-maintainer`
+
+> O preset `qa` instala a jornada de QA (especificação BDD a partir do requisito + automação API/web/mobile). Detalhes: [docs/qa-workflow/README.md](../../docs/qa-workflow/README.md).
 
 ## Requisitos
 

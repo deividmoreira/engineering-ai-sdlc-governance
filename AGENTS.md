@@ -6,7 +6,7 @@ Documentação do sistema de agentes de IA assistida para o GitHub Copilot, impl
 
 ## Visão Geral
 
-O sistema é composto por **11 agentes especializados** que cobrem o ciclo completo de desenvolvimento: planejamento, implementação, revisão de segurança, code review, testes, documentação e release. Cada agente é focado em uma responsabilidade específica e se comunica com os demais via **handoffs estruturados**.
+O sistema é composto por **12 agentes especializados** que cobrem o ciclo completo de desenvolvimento: planejamento, implementação, revisão de segurança, code review, testes, documentação, release e especificação/automação de testes QA. Cada agente é focado em uma responsabilidade específica e se comunica com os demais via **handoffs estruturados**.
 
 ### Princípios de Design
 
@@ -33,8 +33,9 @@ O sistema é composto por **11 agentes especializados** que cobrem o ciclo compl
 | `fiserv-release` | Prontidão para release (go/no-go) | Antes de promover para produção | — |
 | `fiserv-logger` | Logging estruturado (Splunk CIM/Dynatrace) | Criar/revisar código de logging | — |
 | `fiserv-cucumber-automator` | Steps Gherkin com `DefaultRestAssuredExprSteps` | Automatizar cenário Cucumber | Validar com Tester → `fiserv-tester` |
+| `fiserv-qa-specification` | Especificação BDD a partir do requisito (QA) | Escrever BDD/Gherkin funcional a partir de uma issue Jira | Automatizar API/Web/Mobile → `fiserv-cucumber-automator`/`fiserv-implementation` |
 
-Exemplos de uso, saídas detalhadas, critérios de severidade, fluxos típicos completos e guia de troubleshooting: **[docs/agents/README.md](docs/agents/README.md)**.
+Exemplos de uso, saídas detalhadas, critérios de severidade, fluxos típicos completos e guia de troubleshooting: **[docs/agents/README.md](docs/agents/README.md)**. Jornada QA completa (especificação → automação): **[docs/qa-workflow/README.md](docs/qa-workflow/README.md)**.
 
 ---
 
