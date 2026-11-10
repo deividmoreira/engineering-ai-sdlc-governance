@@ -82,6 +82,26 @@ describe("fetchJiraIssue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("includes the nested transport cause and network metadata in the error", async () => {
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND jira.example.com"), {
+      code: "ENOTFOUND",
+      syscall: "getaddrinfo",
+      hostname: "jira.example.com"
+    });
+    const fetchError = Object.assign(new TypeError("fetch failed"), { cause });
+    const fetchMock = vi.fn().mockRejectedValue(fetchError);
+
+    await expect(
+      fetchJiraIssue(config, "PROJ-123", fetchMock as unknown as typeof fetch)
+    ).rejects.toMatchObject({
+      code: "unavailable",
+      message: expect.stringContaining(
+        "TypeError: fetch failed; caused by Error: getaddrinfo ENOTFOUND jira.example.com (code=ENOTFOUND, syscall=getaddrinfo, hostname=jira.example.com)"
+      )
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("includes Authorization header when a token is configured", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { issues: [], total: 0 }));
     await fetchJiraIssue({ baseUrl: config.baseUrl, authToken: "tok" }, "PROJ-123", fetchMock as unknown as typeof fetch);
