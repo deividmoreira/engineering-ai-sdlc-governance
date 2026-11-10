@@ -45,6 +45,21 @@ flowchart TD
 
 Nenhum desses parâmetros é configurável via variável de ambiente nesta versão — são constantes internas do módulo `app/src/jira/config.ts`, documentadas aqui para referência operacional.
 
+### Confiança TLS (CA corporativa embutida)
+
+O `fiserv-core-jira` roda em OpenShift `*.fiserv.one`, com certificado emitido pela PKI interna (**First Data Root CA** → **First Data Issuing CA 01**), que não está no bundle de CAs públicas do Node.js. O Node também não lê o Keychain do macOS nem o store do Windows. Para que o desenvolvedor não precise configurar nada, este client (e qualquer outro client HTTP do CLI, ver abaixo) usa um transporte `node:https` com trust store **escopado só às próprias requisições**, nunca alterando o TLS global do processo:
+
+| Origem | Observação |
+|---|---|
+| CAs públicas do Node (`tls.rootCertificates`) | Sempre |
+| CA corporativa embutida (`FISERV_CORPORATE_ROOT_CAS` em `app/src/utils/corporateTlsTransport.ts`) | Certificado público, válido até 2038-11-05, fingerprint SHA-256 documentado no código |
+| `NODE_EXTRA_CA_CERTS` (ex.: Zscaler) | Reincluído explicitamente, porque um `ca` explícito substitui o store padrão. Arquivo ausente/ilegível é ignorado (fail-open) |
+| Store do sistema operacional (`tls.getCACertificates("system")`) | Somente em versões do Node que expõem a API; ignorado se indisponível |
+
+A validação de certificado continua **sempre ativa** — não existe opção para desabilitá-la. Se a PKI do serviço mudar novamente, o erro `[unavailable]` informa o código TLS (ex.: `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`). Como contorno, aponte `NODE_EXTRA_CA_CERTS` para um bundle PEM com a nova CA e atualize `FISERV_CORPORATE_ROOT_CAS` em uma nova versão do CLI.
+
+**Módulo compartilhado (`app/src/utils/corporateTlsTransport.ts`)**: a CA corporativa, o trust store e o transporte HTTP(S) não são exclusivos do Jira — qualquer client HTTP novo do CLI deve importar `buildCorporateTrustStore`/`createCorporateTransport` em vez de reimplementar a lógica de confiança TLS. O cliente do registry npm (`app/src/update/registryClient.ts`) já reaproveita esse módulo: usa o `fetch` global normalmente e, só se a falha for de confiança TLS (`isTlsTrustError`), tenta novamente uma vez com o transporte corporativo antes de cair no fallback `npm view`.
+
 ## Configuração (variáveis de ambiente)
 
 Nunca via argumento de linha de comando — apenas via ambiente:

@@ -1350,6 +1350,62 @@ nav:
 
 ---
 
+## Publicação do contexto do APM
+
+Quando o repositório tiver `docs/context/` (gerado por `fiserv-context-discovery`, ver `.github/skills/engineering-context/SKILL.md`), você **publica e navega** esse conteúdo — você **nunca escreve ou altera** o conteúdo de `docs/context/`, `AGENTS.md` ou os campos de contexto do `catalog-info.yaml` (`context/other-side`). Essa distinção é a mesma de qualquer outra seção deste agente: aqui você organiza `mkdocs.yml` e faz referências cruzadas, não gera o conteúdo técnico/funcional.
+
+### Quando o repositório define o `kind: System` (dono do APM)
+
+Gere ou atualize a navegação do `mkdocs.yml` incluindo, nesta ordem, **antes** da arquitetura técnica (C1/C2/mapa de impacto) e dos Components:
+
+```yaml
+nav:
+  - Overview: index.md
+  - "Contexto de Engenharia":
+      - "Visão e Fronteiras": context/overview.md
+      - "Jornadas": context/journeys.md
+      - "Domínios":
+          - "{Nome do domínio 1}": context/domains/{dominio-1}.md
+      - "Integrações": context/integrations.md
+      - "Dados": context/data-model.md
+      - "Glossário": context/glossary.md
+      - "Decisões": context/decisions.md
+      - "Dúvidas": context/doubts.md
+      - "Perguntas de referência": context/golden-questions.md
+      - "Fontes e Validação":
+          - "Fontes": context/sources.md
+          - "Relatório de validação": context/validation-report.md
+  - "Arquitetura técnica":
+      - "Contexto (C1)": system/c1-system-context.md
+      - "Containers (C2)": system/c2-containers.md
+  - Componentes: ...
+```
+
+Nunca invente uma entrada de `nav` para um arquivo que não existe em `docs/context/` — omita a entrada correspondente quando o arquivo ainda não foi gerado pelo discovery.
+
+### Quando o repositório é apenas um Component (consome o contexto do APM)
+
+No `docs/index.md` do Component, inclua um link para o contexto do APM e para as Áreas de risco do próprio `AGENTS.md`:
+
+```markdown
+## Contexto de engenharia
+
+Este componente pertence ao APM `{APM_ID}`. Contexto completo (domínios, integrações, dados, dúvidas): [{link do System no Backstage ou repo do APM}].
+Áreas de risco específicas deste componente: ver [AGENTS.md](../AGENTS.md#áreas-de-risco).
+```
+
+### Migração das visões C1/C2 para o repo do APM
+
+Quando instruído a migrar o System de um repositório de Component para o repositório dedicado do APM (ver `docs/adr/0011-apm-engineering-context.md`), mova `docs/system/*` (C1/C2/assets) no mesmo MR em que o `kind: System` é removido do repositório de origem — nunca deixe o System duplicado em dois repositórios. Valide com `mkdocs build --strict` no repositório de destino antes de remover do repositório de origem.
+
+### Critérios de qualidade adicionais (publicação de contexto)
+
+- [ ] `docs/context/` presente ⇒ `mkdocs.yml` tem a seção "Contexto de Engenharia" com apenas os arquivos que de fato existem
+- [ ] Nenhum conteúdo de `docs/context/`, `AGENTS.md` ou `catalog-info.yml` (`context/other-side`) foi alterado por este agente
+- [ ] Component (não dono do System) com `docs/context/` ausente no próprio repo tem link para o contexto do APM em `docs/index.md`
+
+---
+
 ## Processo de criação / atualização
 
 Siga **todos** os passos abaixo, na ordem:
@@ -1374,7 +1430,8 @@ Siga **todos** os passos abaixo, na ordem:
     - Salvar
 13. **Se o Component pertencer a um System com múltiplos Components**: aplicar a seção "Mapeamento de endpoints para análise de impacto" — atualizar `consumesApis`, `docs/endpoints/README.md` do provedor e, se aplicável, `docs/impact-map/README.md` do dono do System
 14. **Se o repositório definir o `kind: System`** (dono do domínio): aplicar a seção "Visões C4 de nível System (C1/C2)" — criar/atualizar `docs/system/README.md`, `docs/system/c1-system-context.md` e `docs/system/c2-containers.md` (3 camadas cada), `docs/system/assets/*.drawio(.svg)`, e adicionar `backstage.io/techdocs-ref` ao System se ausente
-15. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
+15. **Se `docs/context/` existir** (contexto de engenharia gerado por `fiserv-context-discovery`): aplicar a seção "Publicação do contexto do APM" — atualizar a navegação do `mkdocs.yml` ou o link em `docs/index.md`, sem alterar o conteúdo de `docs/context/`
+16. **Retornar relatório** com todos os arquivos criados/atualizados, discriminados por projeto
 
 ---
 
@@ -1405,6 +1462,7 @@ Siga **todos** os passos abaixo, na ordem:
 - [ ] `docs/endpoints/README.md` criado/atualizado no Component provedor quando há consumidor interno conhecido
 - [ ] Limitações do mapeamento de endpoints declaradas no relatório quando essa seção foi aplicada
 - [ ] Nenhuma entidade Backstage foi removida sem confirmação
+- [ ] `docs/context/` presente ⇒ navegação/link de "Publicação do contexto do APM" atualizada, sem alterar conteúdo de `docs/context/`
 
 ---
 

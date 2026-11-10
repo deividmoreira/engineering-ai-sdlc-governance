@@ -127,6 +127,7 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 | NFR Checker | `.github/skills/nfr-checker/` | Multi-stack | Approved |
 | Technical Debt Mapper | `.github/skills/technical-debt-mapper/` | Multi-stack | Approved |
 | Spike Documentation | `.github/skills/spike-documentation/` | Multi-stack | Approved |
+| Engineering Context | `.github/skills/engineering-context/` | Multi-stack | Approved |
 
 ### Design
 

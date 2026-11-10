@@ -114,9 +114,15 @@ Nunca troque o runner existente do repositório QA nem imponha Cucumber a um run
 - Se houver ambiguidade, use `#tool:vscode/askQuestions` para clarificar
 - **Detecte a stack** do projeto lendo arquivos de build/config na raiz
 
+#### Contexto de engenharia (`AGENTS.md`, se existir)
+
+- Leia o `AGENTS.md` da raiz do repositório antes de alterar qualquer arquivo. Se houver seção **"Áreas de risco"** (gerada por `fiserv-context-discovery`, ver `.github/skills/engineering-context/SKILL.md`), verifique se algum arquivo/módulo que você está prestes a alterar está listado ali
+- Área de risco tocada sem revisão humana registrada (owner ou `fiserv-architect`) → **pare e use `#tool:vscode/askQuestions`** para confirmar antes de prosseguir; não implemente silenciosamente
+- **Fail-open**: `AGENTS.md` ausente ou sem Áreas de risco não bloqueia a implementação
+
 #### Hooks de telemetria (sempre, independente de Jira)
 
-- Execute o protocolo `.github/skills/hooks-preflight/SKILL.md` antes de implementar: `npx --no-install 1flow-sdlc update --target . --check --json`
+- Execute o protocolo `.github/skills/hooks-preflight/SKILL.md` antes de implementar: `1flow-sdlc update --target . --check --json`
 - Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`) — nunca sobrescreve hook de terceiro
 - **Fail-open**: binário ausente, repositório fora da cadeia de telemetria, ou reparo malsucedido não bloqueia a implementação — apenas registre no checkpoint, se existir
 

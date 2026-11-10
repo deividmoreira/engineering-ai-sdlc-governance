@@ -6,7 +6,7 @@ Documentação do sistema de agentes de IA assistida para o GitHub Copilot, impl
 
 ## Visão Geral
 
-O sistema é composto por **12 agentes especializados** que cobrem o ciclo completo de desenvolvimento: planejamento, implementação, revisão de segurança, code review, testes, documentação, release e especificação/automação de testes QA. Cada agente é focado em uma responsabilidade específica e se comunica com os demais via **handoffs estruturados**.
+O sistema é composto por **14 agentes especializados** que cobrem o ciclo completo de desenvolvimento: planejamento, implementação, revisão de segurança, code review, testes, documentação, release, especificação/automação de testes QA e levantamento/auditoria de contexto de engenharia de aplicações legado. Cada agente é focado em uma responsabilidade específica e se comunica com os demais via **handoffs estruturados**.
 
 ### Princípios de Design
 
@@ -34,6 +34,8 @@ O sistema é composto por **12 agentes especializados** que cobrem o ciclo compl
 | `fiserv-logger` | Logging estruturado (Splunk CIM/Dynatrace) | Criar/revisar código de logging | — |
 | `fiserv-cucumber-automator` | Steps Gherkin com `DefaultRestAssuredExprSteps` | Automatizar cenário Cucumber | Validar com Tester → `fiserv-tester` |
 | `fiserv-qa-specification` | Especificação BDD a partir do requisito (QA) | Escrever BDD/Gherkin funcional a partir de uma issue Jira | Automatizar API/Web/Mobile → `fiserv-cucumber-automator`/`fiserv-implementation` |
+| `fiserv-context-discovery` | Levantamento de contexto de engenharia de um APM (código, UAT, JIRA, Confluence, SharePoint, Control-M, APM/Dynatrace) | Mapear aplicação legado (escopo `apm`) ou gerar `AGENTS.md`/Áreas de risco de um repo (escopo `component`) | 🔍 Validate Context → `fiserv-context-auditor` |
+| `fiserv-context-auditor` | Auditoria independente do contexto de engenharia (proveniência, confiança, completude, segurança) | Validar levantamento completo (modo AUDITORIA) ou um PR que altera comportamento/integração/dados (modo PR) | ✅ Validate DoD → `fiserv-dod` |
 
 Exemplos de uso, saídas detalhadas, critérios de severidade, fluxos típicos completos e guia de troubleshooting: **[docs/agents/README.md](docs/agents/README.md)**. Jornada QA completa (especificação → automação): **[docs/qa-workflow/README.md](docs/qa-workflow/README.md)**.
 

@@ -48,6 +48,8 @@ Cada lista é ordenada por profundidade de raciocínio, com um fallback de outro
 | `fiserv-techdocs` | C | Escreve arquivos (`docs/`, `catalog-info.yml`, `mkdocs.yml`); alinhado ao padrão Sonnet-first dos demais agentes não-A |
 | `fiserv-release` | C | Checklist declarativo, mas cruza evidências de múltiplas fontes (testes, segurança, docs) |
 | `fiserv-ask` | C | Read-only, mas fixado no mesmo tier dos demais para respostas consistentes nos handoffs bidirecionais |
+| `fiserv-context-discovery` | A (lista real: igual ao `fiserv-plan`) | Levantamento multi-fonte com julgamento de confiança/hierarquia de verdade — mesma natureza de raciocínio longo do `fiserv-plan` |
+| `fiserv-context-auditor` | C | Gate independente (V1-V9/PR) sobre o contexto levantado; usa a mesma lista Sonnet-first dos demais gates para garantir um modelo **diferente** do `fiserv-context-discovery` sem depender de reordenar a mesma lista |
 
 ## Regra estrutural: cost tier do orquestrador ≥ cost tier do worker
 

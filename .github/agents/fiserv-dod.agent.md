@@ -2,7 +2,7 @@
 name: fiserv-dod
 description: 'Orquestra o fluxo de Definition of Done (DoD) para tarefas de desenvolvimento. Invoque ao concluir uma tarefa ou abrir PR. Coordena tester, security, architect, reviewer, logger e techdocs-writer em sequência, bloqueando o fluxo se cobertura < 90% ou finding crítico/alto de segurança for detectado com evidência conclusiva. Falhas técnicas de scanner (ex.: 401 no Nexus) viram ponto de atenção com aprovação manual obrigatória. Etapas: 1-cobertura, 2-segurança, 3-resiliência, 4-OpenAPI, 5-code review, 6-logging estruturado, 7-TechDocs.'
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
-agents: ['fiserv-tester', 'fiserv-security', 'fiserv-architect', 'fiserv-reviewer', 'fiserv-logger', 'fiserv-techdocs']
+agents: ['fiserv-tester', 'fiserv-security', 'fiserv-architect', 'fiserv-reviewer', 'fiserv-logger', 'fiserv-techdocs', 'fiserv-context-auditor']
 handoffs:
   - label: "💬 Ask SDLC"
     agent: fiserv-ask
@@ -67,6 +67,9 @@ Etapa 7 — TechDocs (sempre)
   └─▶ verifica se `docs/{feature-slug}/README.md` foi criado ou atualizado
   └─▶ verifica se `docs/index.md` foi atualizado
   └─▶ verifica se ADR foi criado (quando decisão arquitetural detectada no plano)
+  └─▶ SE o repositório tiver `docs/context/` (contexto de engenharia, ver `.github/skills/engineering-context/SKILL.md`):
+      └─▶ delega para agent `fiserv-context-auditor` em **modo PR** contra o diff da tarefa
+      └─▶ achado Bloqueante (integração/tabela compartilhada sem doc atualizada, ou Área de risco tocada sem revisão humana) soma-se ao `[BLOCKING]` do critério `docs-techdocs` — não é um critério novo
   └─▶ [BLOCKING] acumulado se TechDoc ausente para feature nova ou integração nova
 
 → Emitir Relatório DoD com TODOS os [BLOCKING] acumulados das etapas 3-4-5-6-7
@@ -106,7 +109,7 @@ Etapa 7 — TechDocs (sempre)
 | 4 | OpenAPI atualizado | Você (condicional) | Não — acumula | spec OpenAPI 3.0+ via GR-OPS-01 |
 | 5 | Code review aprovado | `fiserv-reviewer` | Não — acumula | Zero `[BLOCKING]` via `pr-review-corporate` |
 | 6 | Logging estruturado | `fiserv-logger` (condicional) | Não — acumula | `event.category` + `event.action`, sem PII/PCI (GR-OPS-07, GR-SEC-03) |
-| 7 | TechDocs atualizado | `fiserv-techdocs` | Não — acumula | `docs/{slug}/README.md` criado/atualizado |
+| 7 | TechDocs atualizado | `fiserv-techdocs` (+ `fiserv-context-auditor` modo PR, se `docs/context/` existir) | Não — acumula | `docs/{slug}/README.md` criado/atualizado; sem achado Bloqueante de contexto de engenharia |
 
 ## Exceção operacional de segurança (scanner)
 
@@ -120,7 +123,7 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 
 ## Hooks de telemetria (sempre, independente de Jira)
 
-Antes de iniciar a Etapa 1, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json`. Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Registre o resultado (reparado / falha / não aplicável) no Relatório DoD como observação — **não é um dos 7 critérios bloqueantes**, mas uma falha persistente deve ser sinalizada em `nextActions` para acompanhamento manual.
+Antes de iniciar a Etapa 1, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `1flow-sdlc update --target . --check --json`. Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Registre o resultado (reparado / falha / não aplicável) no Relatório DoD como observação — **não é um dos 7 critérios bloqueantes**, mas uma falha persistente deve ser sinalizada em `nextActions` para acompanhamento manual.
 
 ## Contexto da task (se existir)
 - Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
@@ -157,9 +160,11 @@ Ao ser invocado, colete as seguintes informações (pergunte se não fornecidas)
 - `.github/skills/pr-review-corporate` — checklist completo de revisão de código (Etapa 5)
 - `.github/skills/resilience-pattern-checker` — verificar padrões de resiliência em integrações (Etapa 3)
 - `.github/skills/structured-logging-standards` — validar logging estruturado (Etapa 6)
+- `.github/skills/engineering-context` — convenções de confiança/proveniência verificadas pelo `fiserv-context-auditor` em modo PR (sub-verificação da Etapa 7, quando `docs/context/` existir)
 - `.github/instructions/task-definition-of-done.instructions.md` — critérios completos do DoD
 - `.github/agents/fiserv-logger.agent.md` — validar/padronizar logging estruturado (Etapa 6)
 - `.github/agents/fiserv-techdocs.agent.md` — criar/atualizar TechDocs (Etapa 7)
+- `.github/agents/fiserv-context-auditor.agent.md` — auditoria de contexto de engenharia em modo PR (sub-verificação da Etapa 7)
 
 ## Referências de standards
 

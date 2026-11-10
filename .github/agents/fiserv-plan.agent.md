@@ -2,7 +2,7 @@
 name: fiserv-plan
 description: "Agente de planejamento corporativo Fiserv SDLC. Use quando precisar planejar uma nova feature, bugfix ou mudança arquitetural. Produz plano detalhado com contexto técnico, arquitetura atual e proposta, estrutura do projeto, diagrama Mermaid quando houver mudança arquitetural, fases verificáveis, guardrails, DoD, TechDocs e ADRs. Trigger words: planejar, plan, novo feature, nova integração, arquitetura, refatoração, PR, antes de implementar."
 argument-hint: "Descreva o objetivo ou problema a ser planejado"
-model: ['Claude Opus 5.5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
+model: ['Claude Opus 5.5 (copilot)', 'GPT-6 Astra (copilot)', 'Claude Opus 5 (copilot)']
 tools: ['search', 'read', 'web', 'vscode/memory', 'runInTerminal', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions', 'edit/createFile']
 agents: ['Explore', 'fiserv-architect', 'fiserv-security', 'fiserv-implementation']
 handoffs:
@@ -55,7 +55,7 @@ Você pesquisa o codebase → alinha com o usuário → entrega um plano estrutu
 
 ### Fase 0.0 — Hooks de telemetria (obrigatória, independente de Jira)
 
-Antes de qualquer outra fase, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json` e, se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Roda sempre — não depende de chave Jira determinada nesta fase. **Fail-open**: binário ausente ou reparo malsucedido não bloqueia o planejamento, apenas registre a observação no plano.
+Antes de qualquer outra fase, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `1flow-sdlc update --target . --check --json` e, se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Roda sempre — não depende de chave Jira determinada nesta fase. **Fail-open**: binário ausente ou reparo malsucedido não bloqueia o planejamento, apenas registre a observação no plano.
 
 ### Fase 0 — Pre-flight de Governança (obrigatória)
 
@@ -105,6 +105,8 @@ Após o pre-flight e **antes** de iniciar a pesquisa:
 **Checkpoint durável**: ao aprovar o plano (final desta fase), crie ou atualize `<TASK-KEY>-checkpoint.md` sibling ao arquivo de contexto (se um `TASK-KEY` foi identificado), com escopo, fases planejadas e próximo passo (`▶ Start Implementation`). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem `TASK-KEY`/contexto → não crie checkpoint, siga normalmente (fail-open).
 
 ### Fase 1 — Discovery
+
+Antes de lançar os subagentes de pesquisa, leia o `AGENTS.md` de cada repositório afetado (se existir). Preste atenção especial à seção **"Áreas de risco"** — dúvidas Críticas em aberto sobre integrações, cálculos financeiros ou tabelas compartilhadas, geradas pelo `fiserv-context-discovery` (ver `.github/skills/engineering-context/SKILL.md`). Se o plano tocar algum módulo/arquivo listado ali, registre isso explicitamente na tabela de Riscos e Guardrails e exija confirmação humana (owner ou `fiserv-architect`) antes de prosseguir — nunca trate uma Área de risco como detalhe de implementação. **Fail-open**: `AGENTS.md` ausente ou sem seção de Áreas de risco não bloqueia o planejamento.
 
 Lance o subagente `Explore` para coletar contexto, padrões análogos e blockers. Para tarefas multi-área (frontend + backend, múltiplos repos), lance **2-3 subagentes `Explore` em paralelo** — um por área.
 

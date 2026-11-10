@@ -504,6 +504,66 @@ Escreva o BDD funcional para este requisito, conduzindo a descoberta colaborativ
 
 ---
 
+### 13. `fiserv-context-discovery` — Agente de Levantamento de Contexto de Engenharia
+
+**Responsabilidade**: Mapear uma aplicação legado (APM) a partir de múltiplas fontes (código, banco UAT, JIRA, Confluence, SharePoint, Control-M, APM/Dynatrace) produzindo `AGENTS.md`, `catalog-info.yaml` e `docs/context/*`, com fonte e nível de confiança `[C][I][X][O]` em toda afirmação. Nunca inventa comportamento — na dúvida, rebaixa a confiança e registra em `doubts.md`.
+
+**Quando invocar**:
+- Mapear um APM inteiro pela primeira vez (escopo `apm`, repositório dedicado do APM)
+- Gerar/atualizar o `AGENTS.md` e as Áreas de risco de um Component específico (escopo `component`)
+- Retomar um levantamento incompleto de uma sessão anterior (`docs/context/_progress.md`)
+
+**Garantias**:
+- ✅ Somente leitura fora de `docs/context/`, `AGENTS.md` e `catalog-info.yaml`
+- ✅ Regras de UAT restritas a metadados/agregações, nunca `SELECT *` ou dado pessoal
+- ✅ Hierarquia de verdade (código/execução > JIRA > Confluence/SharePoint) nunca resolvida silenciosamente — vira `[X]` + dúvida
+- ✅ Dúvida Crítica em aberto sempre aparece em "Áreas de risco" do `AGENTS.md`
+
+**Skill de referência**: `.github/skills/engineering-context/SKILL.md`
+
+**Handoffs oferecidos**:
+- 🔍 Validate Context → `fiserv-context-auditor`
+- 📄 Publish TechDocs → `fiserv-techdocs`
+
+**Exemplo de uso**:
+```
+@fiserv-context-discovery
+Escopo: apm. APM ID: APM0002806. Repositórios: gitlab/chargeback/*.
+Fontes disponíveis: JIRA (projeto CBK), Confluence (espaço Chargeback), UAT (schema CHARGEBACK_PRD, somente leitura).
+Control-M e APM (Dynatrace): não disponíveis nesta sessão.
+```
+
+---
+
+### 14. `fiserv-context-auditor` — Agente de Auditoria de Contexto de Engenharia
+
+**Responsabilidade**: Auditar, como revisor independente, o contexto gerado pelo `fiserv-context-discovery` — proveniência, coerência de confiança, completude de integrações/tabelas, utilidade real (perguntas de referência) e segurança. Modo `AUDITORIA` (levantamento completo) ou `PR` (verifica se um PR manteve `docs/context/`/`catalog-info.yaml` atualizados).
+
+**Quando invocar**:
+- Após um levantamento completo, antes de considerá-lo utilizável por outros agentes
+- Como parte do `fiserv-dod` (Etapa 7, modo PR), quando o repositório tem `docs/context/`
+- Reauditoria periódica de um contexto já aprovado
+
+**Garantias**:
+- ✅ Nunca confia no texto validado — toda verificação volta à fonte original
+- ✅ Fonte inexistente citada é sempre achado Bloqueante (alucinação)
+- ✅ Achado Bloqueante em modo PR (dentro do DoD) soma-se ao critério `docs-techdocs` existente, sem criar um 8º critério no contrato JSON do DoD
+- ✅ Usa modelo diferente do `fiserv-context-discovery`, por política de modelos
+
+**Skill de referência**: `.github/skills/engineering-context/SKILL.md`
+
+**Handoffs oferecidos**:
+- 🔁 Revisar Levantamento → `fiserv-context-discovery`
+- ✅ Validate DoD → `fiserv-dod`
+
+**Exemplo de uso**:
+```
+@fiserv-context-auditor
+Modo: AUDITORIA. APM ID: APM0002806.
+```
+
+---
+
 ## Fluxos Típicos
 
 ### Fluxo 0: Jornada QA (Especificação → Automação)
