@@ -189,7 +189,7 @@ Sem `git` disponível ou fora de um repositório → **fail-open**, seguir sem c
 Diferente do cache de sessão (efêmero, limpo ao fim da conversa), o **checkpoint é um arquivo versionado no repositório de produto** que sobrevive entre sessões — é ele que permite retomar uma task sem reler o transcript.
 
 - **Caminho**: `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md` — sibling do `<TASK-KEY>-task.context.md`.
-- **Template e regras completas**: `.github/templates/checkpoint/task-checkpoint.template.md`.
+- **Template e regras completas**: `.github/templates/checkpoint/task-checkpoint.template.md` (caminho relativo à raiz do workspace atual — resolva para absoluto com o separador nativo do SO e leia com a ferramenta de leitura de arquivo, nunca via comando de shell/terminal com o caminho relativo cru; se não localizar, busque por nome — `task-checkpoint.template.md` — antes de concluir ausência).
 - **Quem escreve**: `fiserv-plan` cria ao aprovar o plano; `fiserv-implementation` atualiza ao final de cada fase; `fiserv-dod` atualiza com a decisão final. O hook `session-start.sh` **não escreve** o checkpoint (é shell puro, sem acesso à tool de memória) — apenas sinaliza, na mensagem ao agente, se um checkpoint sibling já existe.
 - **O cache de sessão aponta para o checkpoint via o campo `checkpoint:`, nunca o substitui.** A fonte de verdade para retomada é sempre o arquivo versionado.
 - **Conteúdo permitido**: identidade da task, repo/branch/SHA, escopo, itens concluídos/pendentes, arquivos afetados, evidências objetivas (comando + resultado resumido), decisões, bloqueios, próximo passo.

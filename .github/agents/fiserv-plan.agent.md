@@ -102,7 +102,7 @@ Após o pre-flight e **antes** de iniciar a pesquisa:
 
 > Contexto da task é **insumo de requisitos** — não substitui a análise do codebase nem autoriza violar guardrails.
 
-**Checkpoint durável**: ao aprovar o plano (final desta fase), crie ou atualize `<TASK-KEY>-checkpoint.md` sibling ao arquivo de contexto (se um `TASK-KEY` foi identificado), com escopo, fases planejadas e próximo passo (`▶ Start Implementation`). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem `TASK-KEY`/contexto → não crie checkpoint, siga normalmente (fail-open).
+**Checkpoint durável**: ao aprovar o plano (final desta fase), crie ou atualize `<TASK-KEY>-checkpoint.md` sibling ao arquivo de contexto (se um `TASK-KEY` foi identificado), com escopo, fases planejadas e próximo passo (`▶ Start Implementation`). Template: `.github/templates/checkpoint/task-checkpoint.template.md` (caminho relativo à raiz do workspace atual — resolva para absoluto com o separador nativo do SO e leia com a ferramenta de leitura de arquivo, nunca via comando de shell/terminal com o caminho relativo cru; se não localizar, busque por nome — `task-checkpoint.template.md` — antes de concluir ausência). Sem `TASK-KEY`/contexto → não crie checkpoint, siga normalmente (fail-open).
 
 ### Fase 1 — Discovery
 

@@ -16,7 +16,8 @@
     ".github/hooks",
     ".github/instructions",
     ".github/prompts",
-    ".github/skills"
+    ".github/skills",
+    ".github/templates"
   ],
   "engines": {
     "node": ">=20"
