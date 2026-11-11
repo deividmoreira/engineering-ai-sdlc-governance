@@ -520,7 +520,7 @@
       "turnState": "completed"
     }
   ],
-  "generatedAt": "2026-11-11T15:07:06Z",
+  "generatedAt": "2026-11-11T15:28:15Z",
   "generator": "1flow-usage-telemetry",
   "identity": {
     "hostType": "vscode",
@@ -534,7 +534,7 @@
     "degradedReasons": [
       "scope.featureKey vazio (motivo: no-contexts-dir) — ver scope.featureKeySource",
       "quality.branchMarkerMismatches=1 — marcador(es) sem requestId resolvido declararam branch/repo diferente do atual (fallback por sessao, nao vetavel por requestId — ver ADR-0009)",
-      "quality.vetoedTurns=1 quality.vetoedMarkers=2 — turno(s)/marcador(es) excluidos nesta rodada por declararem branch/repo diferente do atual (ver ADR-0009)"
+      "quality.vetoedTurns=2 quality.vetoedMarkers=3 — turno(s)/marcador(es) excluidos nesta rodada por declararem branch/repo diferente do atual (ver ADR-0009)"
     ],
     "limitationCodes": [
       "no-agent-hooks",
@@ -546,18 +546,18 @@
       "marker-veto-only",
       "turn-state-includes-failed"
     ],
-    "vetoedMarkers": 2,
-    "vetoedTurns": 1
+    "vetoedMarkers": 3,
+    "vetoedTurns": 2
   },
   "schemaVersion": "1.0",
   "scope": {
-    "baseCommit": "3e00dfc",
+    "baseCommit": "e1e9811",
     "branch": "feature/LBCO-1398",
     "branchStartMs": 1794400427000,
     "branchStartSource": "reflog",
     "featureKey": null,
     "featureKeySource": "no-contexts-dir",
-    "headCommit": "3e00dfc",
+    "headCommit": "e1e9811",
     "jiraKey": "LBCO-1398",
     "remoteHash": "57b092aff83ffe9cc762c71df2f487a7c3296fffabc3e3361167b7c8d1fcea13",
     "repository": "onefiserv-flow-framework"
@@ -584,9 +584,9 @@
     ],
     "completionTokens": 40610,
     "copilotCredits": 383.58518999999995,
-    "filesTouched": 12,
-    "linesAdded": 1083,
-    "linesRemoved": 7,
+    "filesTouched": 13,
+    "linesAdded": 1086,
+    "linesRemoved": 10,
     "promptTokens": 352552,
     "sessions": 1,
     "totalTokens": 393162,
@@ -598,6 +598,6 @@
   "window": {
     "activeDays": 1,
     "firstEventAt": 1794400576161,
-    "lastEventAt": "2026-11-11T15:07:06Z"
+    "lastEventAt": "2026-11-11T15:28:15Z"
   }
 }
