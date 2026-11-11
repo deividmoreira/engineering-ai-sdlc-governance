@@ -134,7 +134,7 @@ Nunca troque o runner existente do repositório QA nem imponha Cucumber a um run
 
 - Se o cache indicar `checkpoint: existente`, leia `<TASK-KEY>-checkpoint.md` antes de começar — ele resume decisões, arquivos e pendências de uma sessão anterior
 - Ao final de **cada fase significativa**, atualize o checkpoint (crie se ainda não existir): concluído/pendente, arquivos afetados, evidências (comando + resultado resumido), decisões, bloqueios, próximo passo
-- Template e regras: `.github/templates/checkpoint/task-checkpoint.template.md`
+- Template e regras: `.github/templates/checkpoint/task-checkpoint.template.md` (caminho relativo à raiz do workspace atual — resolva para absoluto com o separador nativo do SO e leia com a ferramenta de leitura de arquivo, nunca via comando de shell/terminal com o caminho relativo cru; se não localizar, busque por nome — `task-checkpoint.template.md` — antes de concluir ausência)
 - Nunca escreva secret, PII/PCI ou trecho de transcript no checkpoint — apenas fatos objetivos do repositório
 - **Fail-open**: sem checkpoint ou impossibilidade de escrita não bloqueia a implementação
 

@@ -135,7 +135,7 @@ Ao iniciar, verifique `/memories/session/task-context.md`:
 - Inclua a linha `Task Context: <path|Nenhum>` no cabeçalho do Relatório DoD
 - **Fail-open**: sem arquivo ou divergência → fluxo normal, nenhum gate depende do contexto
 
-Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint durável (`<TASK-KEY>-checkpoint.md`, se existir) com o status final, evidências desta validação e próximo passo (`🚀 Release Check` se aprovado, ou a lista de bloqueios). Template: `.github/templates/checkpoint/task-checkpoint.template.md`. Sem checkpoint → não bloqueia a decisão (fail-open).
+Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint durável (`<TASK-KEY>-checkpoint.md`, se existir) com o status final, evidências desta validação e próximo passo (`🚀 Release Check` se aprovado, ou a lista de bloqueios). Template: `.github/templates/checkpoint/task-checkpoint.template.md` (caminho relativo à raiz do workspace atual — resolva para absoluto com o separador nativo do SO e leia com a ferramenta de leitura de arquivo, nunca via comando de shell/terminal com o caminho relativo cru; se não localizar, busque por nome — `task-checkpoint.template.md` — antes de concluir ausência). Sem checkpoint → não bloqueia a decisão (fail-open).
 
 ## Inputs esperados
 
@@ -210,6 +210,8 @@ Observação: `APROVADO ✅` pode conter **ponto de atenção** quando houver fa
 Além do relatório visual em Markdown, gere obrigatoriamente um JSON compatível com o template:
 
 - `.github/templates/dod/fiserv-dod-report.template.json`
+
+Este caminho é relativo à raiz do workspace atual. Antes de usá-lo como referência de schema, **leia o arquivo** (resolva para caminho absoluto com o separador nativo do SO — ex.: Windows `C:\...\.github\templates\dod\fiserv-dod-report.template.json`; Linux/macOS `/.../.github/templates/dod/fiserv-dod-report.template.json` — e use a ferramenta de leitura de arquivo, nunca um comando de shell/terminal com o caminho relativo cru). Se não localizar, busque por nome (`fiserv-dod-report.template.json`) antes de concluir que o template está ausente; se continuar ausente, informe que o template não foi instalado e oriente reexecutar `1flow-sdlc init`.
 
 Campos obrigatórios:
 

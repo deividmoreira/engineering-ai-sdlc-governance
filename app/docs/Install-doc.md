@@ -465,3 +465,9 @@ Duas situacoes sao sempre reportadas como erro explicito (nunca resolvidas silen
 
 Manifestos existentes sem o campo `dependencies` continuam funcionando sem nenhuma mudanca de comportamento (campo aditivo e opcional).
 
+### Grupo `templates` (`.github/templates`)
+
+O manifesto declara o grupo `templates` (`.github/templates/dod` e `.github/templates/checkpoint`), incluido no preset `all` e amarrado via `dependencies` aos assets que o exigem: `agents/fiserv-dod.agent.md` (template do relatorio JSON do DoD e do checkpoint), `agents/fiserv-plan.agent.md`, `agents/fiserv-implementation.agent.md` e `skills/task-context-discovery` (template de checkpoint). Qualquer preset que selecione esses agentes/skill recebe os templates automaticamente pelo fechamento transitivo de `dependencies` — nao e necessario listar `templates` em cada preset individualmente.
+
+**Migracao para instalacoes existentes**: repositorios que ja rodaram `1flow-sdlc init` antes desta versao nao recebem os templates retroativamente — `update` continua reparando apenas a cadeia de hooks de Git, sem copiar assets novos. Para obter os templates, reexecute `1flow-sdlc init` com o mesmo preset usado originalmente.
+
