@@ -162,6 +162,22 @@ sequenceDiagram
 |--------|------|-----------|------|----------|
 | POST | /api/... | ... | Bearer | 201 / 400 |
 
+## Regras de negócio
+
+> Se este Component pertence a um APM com `docs/context/` (link no `AGENTS.md` do repositório), **não crie um novo ID aqui**: liste as RN afetadas por esta feature e aponte para a jornada correspondente — a definição completa fica no contexto do APM (atualizado via `fiserv-context-discovery`, `Foco: regras`). Sem APM associado, use o cartão abaixo com IDs locais da feature. Formato completo: `.github/skills/business-rules-extraction/SKILL.md`.
+
+| RN | Nome | Tipo | Criticidade | Confiança | Rastreabilidade técnica |
+|---|---|---|---|---|---|
+| RN-{NNN} | {nome} | {tipo} | {criticidade} | `[C\|I\|X\|O]` | `{Classe}#{método} — {arquivo}:{linha}` |
+
+### Em linguagem de negócio
+{1 a 3 frases por regra nova/alterada, sem jargão técnico}
+
+### Condições e resultado
+| Condição | Resultado | Código/mensagem |
+|---|---|---|
+| {condição} | {resultado} | {código/mensagem, se houver} |
+
 ## Variáveis de ambiente
 | Variável | Descrição | Obrigatória | Default |
 |----------|-----------|-------------|---------|
@@ -253,6 +269,43 @@ graph TD
 |---------|------|------|-------|
 | [Nome da Feature](./slug/README.md) | `slug` | YYYY-MM-DD | AI SDLC |
 ```
+
+### Bloco "Como ler as regras de negócio" — apenas quando o repositório tem `docs/context/journeys/`
+
+Incluir em `docs/index.md`, acima ou abaixo da tabela de features, **sem alterar o conteúdo de `docs/context/`** — apenas linkar:
+
+```markdown
+## Como ler as regras de negócio
+
+Este TechDocs documenta o comportamento de negócio em duas camadas:
+- **Resumo executivo** no início de cada [jornada](context/journeys.md) — leitura sem jargão técnico.
+- **Rastreabilidade técnica** (`arquivo:linha`) dentro de cada regra, para quem vai alterar o código.
+
+Legenda de confiança: `[C]` confirmada (≥2 fontes) · `[I]` inferida (apenas código) · `[X]` conflitante (fontes divergem) · `[O]` órfã (sem requisito correspondente).
+
+- [Jornadas](context/journeys.md) — índice de fluxos ponta a ponta
+- [Catálogo de regras de negócio](context/business-rules.md) — índice por tipo, criticidade e bandeira
+- [Regras críticas (financeiras/regulatórias)](context/business-rules.md#regras-criticas-financeirasregulatorias)
+```
+
+### Navegação de jornadas/regras no `mkdocs.yml` — apenas quando o repositório tem `docs/context/journeys/`
+
+Adicionar (ou atualizar) a seção `nav` do `mkdocs.yml` do repositório do APM:
+
+```yaml
+nav:
+  - "Contexto":
+      - "Visão e Fronteiras": context/overview.md
+      - "Jornadas":
+          - "Índice de jornadas": context/journeys.md
+          - "JRN-001 — {título do H1}": context/journeys/JRN-001-{slug}.md
+          - "JRN-002 — {título do H1}": context/journeys/JRN-002-{slug}.md
+          # ...uma subentrada por arquivo em docs/context/journeys/, em ordem crescente de JRN
+      - "Regras de negócio (catálogo)": context/business-rules.md
+      # ...demais entradas existentes de Domínios/Integrações/Dados/Glossário/Decisões/Dúvidas
+```
+
+Cada jornada aparece como item próprio abaixo de "Jornadas" — nunca apenas o índice. Jornada nova = nova subentrada acrescentada ao grupo, sem reordenar as existentes.
 
 ---
 

@@ -137,6 +137,8 @@ flowchart TB
 
 ## Arquivo: `docs/context/domains/{dominio}.md`
 
+> A partir da adoção de `docs/context/journeys/` (ver `.github/skills/business-rules-extraction/SKILL.md`), este arquivo **não define** regras — é um índice que aponta para a jornada onde cada `RN-NNN` do domínio foi definida. Formato anterior (regra definida aqui) continua válido em APMs que ainda não adotaram `journeys/`.
+
 ```markdown
 ---
 apm_id: {APM_ID}
@@ -150,19 +152,20 @@ validation_status: pendente
 
 # Domínio: {Nome do domínio}
 
-## RN-{NNN}: {Nome da regra}
-**Confiança**: `[C|I|X|O]` — **Fonte**: {fonte}
+{1-2 frases: propósito do domínio e quais Components o compõem}
 
-{Descrição da regra/validação/cálculo}
+## Regras do domínio
 
-**Fluxo**: entrada → {processamento} → saída
-**Estados e transições**: {se aplicável}
-**Erro/reprocessamento**: {comportamento em falha}
+| RN | Nome | Tipo | Criticidade | Confiança | Jornada primária |
+|---|---|---|---|---|---|
+| [RN-{NNN}](journeys/JRN-{NNN}-{slug}.md#rn-{nnn}-{slug}) | {nome} | {tipo} | {criticidade} | `[C\|I\|X\|O]` | JRN-{NNN} |
 ```
 
 ---
 
 ## Arquivo: `docs/context/journeys.md`
+
+> A partir da adoção de `docs/context/journeys/`, este arquivo é um **índice**; a definição de cada jornada (passo a passo, cartões `RN-NNN`) fica em `docs/context/journeys/JRN-{NNN}-{slug}.md`.
 
 ```markdown
 ---
@@ -175,12 +178,170 @@ last_reviewed: {YYYY-MM-DD}
 validation_status: pendente
 ---
 
-# Jornadas ponta a ponta
+# Jornadas ponta a ponta — índice
 
-## JRN-{NNN}: {Nome da jornada}
-**Confiança**: `[C|I|X|O]` — **Fonte**: {fonte}
+| JRN | Nome | Atores | Gatilho | Components | Nº RN | Confiança predominante | Link |
+|---|---|---|---|---|---|---|---|
+| JRN-{NNN} | {nome da jornada} | {atores} | {endpoint/tela/job/listener} | {component-1, component-2} | {N} | `[C\|I\|X\|O]` | [journeys/JRN-{NNN}-{slug}.md](journeys/JRN-{NNN}-{slug}.md) |
+```
 
-{Passo a passo atravessando componentes/domínios, referenciando `RN-NNN` por ID}
+---
+
+## Arquivo: `docs/context/journeys/JRN-{NNN}-{slug}.md`
+
+Uma página por jornada, gerada seguindo `.github/skills/business-rules-extraction/SKILL.md`. Cada regra (`RN-NNN`) aqui é a sua **definição única** — nenhum outro arquivo a redefine, apenas referencia.
+
+```markdown
+---
+apm_id: {APM_ID}
+type: journey
+journey_id: JRN-{NNN}
+domain: {dominio principal, ou "transversal"}
+rule_ids: [RN-{NNN}, RN-{NNN}]
+brands: [visa, mastercard, elo, amex]   # omitir se não aplicável
+components: [{component-1}, {component-2}]
+owner: {squad}
+last_reviewed: {YYYY-MM-DD}
+validation_status: pendente
+---
+
+# JRN-{NNN}: {Nome da jornada}
+
+## Resumo executivo
+{2-3 frases, público de liderança — o que esta jornada entrega e por quê}
+
+## Atores, gatilho e resultado
+**Atores**: {quem inicia / quem é afetado}
+**Gatilho**: {endpoint, tela, job agendado, listener de fila}
+**Resultado**: {o que é observável ao final — sucesso, erro, estado final}
+
+## Fluxo ponta a ponta
+
+```mermaid
+sequenceDiagram
+    actor Ator
+    participant CompA as {Component A}
+    participant CompB as {Component B}
+    Ator->>CompA: {gatilho}
+    CompA->>CompA: RN-{NNN} ({nome curto})
+    CompA->>CompB: {integração}
+    CompB-->>CompA: {resposta}
+    CompA-->>Ator: {resultado}
+```
+
+## Etapas
+
+| Etapa | Component | RN aplicadas |
+|---|---|---|
+| {nome da etapa} | {component} | RN-{NNN} |
+
+## Estados
+
+> Omitir esta seção se a jornada não tem máquina de estado.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Estado_A
+    Estado_A --> Estado_B: RN-{NNN}
+    Estado_B --> [*]
+```
+
+## Variações por bandeira
+
+> Omitir esta seção se não aplicável.
+
+| Bandeira | Etapa | RN |
+|---|---|---|
+| Visa | {etapa} | RN-{NNN} |
+
+## Caminhos alternativos e erros
+{o que acontece quando a condição de uma RN não é satisfeita}
+
+## RN-{NNN}: {nome da regra}
+**Confiança**: `[C|I|X|O]` — **Fonte**: {arquivo:linha, JIRA-123, ou owner, data}
+**Tipo**: {taxonomia da skill business-rules-extraction} — **Criticidade**: {financeira|regulatória|operacional|informativa}
+**Bandeiras**: {lista ou "todas"/"N/A"}
+**Jornada primária**: JRN-{NNN} — **Jornadas secundárias**: {lista ou "nenhuma"}
+**Components**: {component-1, component-2}
+
+### Em linguagem de negócio
+{1 a 3 frases, sem jargão técnico}
+
+### Quando se aplica
+{gatilho/contexto}
+
+### Condições e resultado
+| Condição | Resultado | Código/mensagem |
+|---|---|---|
+| {condição} | {resultado} | {código/mensagem, se houver} |
+
+### Parâmetros configuráveis
+| Chave | Descrição | Default (não sensível) |
+|---|---|---|
+| {chave ou "nenhum"} | {descrição} | {default} |
+
+### Exceções e reprocessamento
+{comportamento em falha}
+
+### Rastreabilidade técnica
+`{Classe}#{método} — {arquivo}:{linha}`
+
+### Evidência de teste
+{arquivo de teste, se existir — não eleva confiança}
+
+### Dúvidas relacionadas
+{DBT-NNN ou "nenhuma"}
+
+## Regras de outras jornadas aplicadas aqui
+- [RN-{NNN}](JRN-{NNN}-{slug}.md#rn-{nnn}-{slug}) — {contexto de uso nesta jornada}
+
+## Cobertura e lacunas
+{% de casos de uso mapeados nesta jornada nos Components envolvidos; o que ficou pendente}
+```
+
+---
+
+## Arquivo: `docs/context/business-rules.md`
+
+Catálogo único, transversal a todas as jornadas — **nunca** define uma regra, apenas indexa (link para a jornada primária).
+
+```markdown
+---
+apm_id: {APM_ID}
+type: business-rules
+domain: transversal
+components: [{component-1}, {component-2}]
+owner: {squad}
+last_reviewed: {YYYY-MM-DD}
+validation_status: pendente
+---
+
+# Catálogo de regras de negócio
+
+## Índice por jornada
+
+| JRN | RN | Nome | Tipo | Criticidade | Confiança |
+|---|---|---|---|---|---|
+| JRN-{NNN} | [RN-{NNN}](journeys/JRN-{NNN}-{slug}.md#rn-{nnn}-{slug}) | {nome} | {tipo} | {criticidade} | `[C\|I\|X\|O]` |
+
+## Regras críticas (financeiras/regulatórias)
+
+| RN | Nome | Criticidade | Confiança | Jornada |
+|---|---|---|---|---|
+| [RN-{NNN}](journeys/JRN-{NNN}-{slug}.md#rn-{nnn}-{slug}) | {nome} | financeira/regulatória | `[C\|I\|X\|O]` | JRN-{NNN} |
+
+## Índice por tipo
+
+| Tipo | RN |
+|---|---|
+| Validação de entrada | RN-{NNN}, RN-{NNN} |
+| Cálculo (financeiro) | RN-{NNN} |
+
+## Índice por bandeira
+
+| Bandeira | Etapa | RN |
+|---|---|---|
+| Visa | {etapa} | RN-{NNN} |
 ```
 
 ---
@@ -329,9 +490,12 @@ validation_status: pendente
 
 # Perguntas de referência
 
+> Pelo menos 40% das perguntas devem ser no nível de regra (ex.: "o que acontece se X?", "qual o prazo para Y?", "o que bloqueia Z?"), referenciando o `RN-NNN` correspondente.
+
 | # | Pergunta | Resposta esperada | Fonte | Status |
 |---|---|---|---|---|
 | 1 | {pergunta sobre integração/regra/dado/fluxo/impacto} | {resposta} | {fonte} | pendente de validação do owner |
+| 2 | {pergunta no nível de regra, ex.: "o que acontece se a condição de RN-{NNN} não for satisfeita?"} | {resposta} | RN-{NNN} | pendente de validação do owner |
 ```
 
 ---
@@ -378,13 +542,21 @@ validation_status: pendente
 
 **Última atualização**: {YYYY-MM-DD HH:MM}
 **Escopo desta sessão**: apm | component ({component})
+**Foco**: completo | regras
 
 ## Fases concluídas
 - [x] Fase 1 — Inventário de fontes
 - [ ] Fase 2 — Extração estrutural
+- [ ] Fase 4 — Jornadas e regras de negócio
 
 ## Módulos/componentes já analisados
 - {componente/módulo}
+
+## Matriz jornada × Component (Fase 4 — jornadas e regras)
+
+| Jornada | Components envolvidos | Lote | Status | Cobertura de casos de uso |
+|---|---|---|---|---|
+| JRN-{NNN} | {component-1, component-2} | {N} | pendente/em andamento/concluída/auditada | {%} |
 
 ## Próximos passos
 {uma frase objetiva}

@@ -294,13 +294,13 @@ Valide a cobertura de testes:
 
 ### 8. `fiserv-techdocs` — Agente de Documentação Técnica
 
-**Responsabilidade**: Criar e atualizar TechDocs estruturados para features, integrações e decisões arquiteturais.
+**Responsabilidade**: Criar e atualizar TechDocs estruturados para features, integrações e decisões arquiteturais, incluindo o detalhamento de regras de negócio por jornada (seção "Regras de negócio" nas docs de feature e publicação de `journeys/`/`business-rules.md` quando o repositório tem contexto de um APM).
 
 **Artefatos gerenciados**:
 - ✅ `README.md` (raiz da pasta .github)
-- ✅ `docs/{feature-slug}/README.md` (por feature)
+- ✅ `docs/{feature-slug}/README.md` (por feature, com seção "Regras de negócio" quando aplicável)
 - ✅ `catalog-info.yml` (Backstage System, Component, API, Resource)
-- ✅ `mkdocs.yml` (navegação e site)
+- ✅ `mkdocs.yml` (navegação e site, incluindo "Jornadas e regras" quando `docs/context/journeys/` existir)
 - ✅ ADR (Architecture Decision Records)
 - ✅ Runbooks (operação e troubleshooting)
 - ✅ OpenAPI spec (se houver APIs)
@@ -308,10 +308,10 @@ Valide a cobertura de testes:
 
 **Multi-stack**: Suporta Java, TypeScript, Python, Dart, Go, .NET
 
-**Regra crítica**: Um projeto = Uma documentação. Nunca misturar informações de projetos diferentes.
+**Regra crítica**: Um projeto = Uma documentação. Nunca misturar informações de projetos diferentes. Quando o repositório tem `docs/context/`, este agente **publica e navega** — nunca escreve ou altera o conteúdo de `docs/context/`.
 
 **Invoca**:
-- Diversos skills de documentação conforme contexto
+- Diversos skills de documentação conforme contexto, incluindo `.github/skills/business-rules-extraction/SKILL.md` ao documentar regras de negócio
 
 **Handoffs oferecidos**:
 - Validate DoD (Full) → `fiserv-dod` (após TechDocs criado)
@@ -323,6 +323,7 @@ Valide a cobertura de testes:
 - Novas integrações externas
 - Decisões arquiteturais
 - Atualizar catalog-info.yml
+- Publicar jornadas/regras de negócio de um contexto de APM já levantado
 
 **Exemplo de uso**:
 ```
@@ -506,11 +507,12 @@ Escreva o BDD funcional para este requisito, conduzindo a descoberta colaborativ
 
 ### 13. `fiserv-context-discovery` — Agente de Levantamento de Contexto de Engenharia
 
-**Responsabilidade**: Mapear uma aplicação legado (APM) a partir de múltiplas fontes (código, banco UAT, JIRA, Confluence, SharePoint, Control-M, APM/Dynatrace) produzindo `AGENTS.md`, `catalog-info.yaml` e `docs/context/*`, com fonte e nível de confiança `[C][I][X][O]` em toda afirmação. Nunca inventa comportamento — na dúvida, rebaixa a confiança e registra em `doubts.md`.
+**Responsabilidade**: Mapear uma aplicação legado (APM) a partir de múltiplas fontes (código, banco UAT, JIRA, Confluence, SharePoint, Control-M, APM/Dynatrace) produzindo `AGENTS.md`, `catalog-info.yaml` e `docs/context/*`, com fonte e nível de confiança `[C][I][X][O]` em toda afirmação, incluindo o detalhamento de regras de negócio por jornada (uma página por jornada em `docs/context/journeys/` + catálogo único `business-rules.md`, com rastreabilidade `arquivo:linha`). Nunca inventa comportamento — na dúvida, rebaixa a confiança e registra em `doubts.md`.
 
 **Quando invocar**:
 - Mapear um APM inteiro pela primeira vez (escopo `apm`, repositório dedicado do APM)
 - Gerar/atualizar o `AGENTS.md` e as Áreas de risco de um Component específico (escopo `component`)
+- Detalhar ou atualizar regras de negócio por jornada sobre um contexto já existente (`Foco: regras`)
 - Retomar um levantamento incompleto de uma sessão anterior (`docs/context/_progress.md`)
 
 **Garantias**:
@@ -518,8 +520,9 @@ Escreva o BDD funcional para este requisito, conduzindo a descoberta colaborativ
 - ✅ Regras de UAT restritas a metadados/agregações, nunca `SELECT *` ou dado pessoal
 - ✅ Hierarquia de verdade (código/execução > JIRA > Confluence/SharePoint) nunca resolvida silenciosamente — vira `[X]` + dúvida
 - ✅ Dúvida Crítica em aberto sempre aparece em "Áreas de risco" do `AGENTS.md`
+- ✅ Cada regra de negócio (`RN-NNN`) tem uma única definição, na jornada primária — catálogo e domínios apenas referenciam
 
-**Skill de referência**: `.github/skills/engineering-context/SKILL.md`
+**Skills de referência**: `.github/skills/engineering-context/SKILL.md` e `.github/skills/business-rules-extraction/SKILL.md`
 
 **Handoffs oferecidos**:
 - 🔍 Validate Context → `fiserv-context-auditor`
@@ -533,11 +536,17 @@ Fontes disponíveis: JIRA (projeto CBK), Confluence (espaço Chargeback), UAT (s
 Control-M e APM (Dynatrace): não disponíveis nesta sessão.
 ```
 
+Exemplo de reexecução focada em regras de negócio:
+```
+@fiserv-context-discovery
+Escopo: apm. APM ID: APM0002806. Foco: regras. Jornadas: JRN-001, JRN-002.
+```
+
 ---
 
 ### 14. `fiserv-context-auditor` — Agente de Auditoria de Contexto de Engenharia
 
-**Responsabilidade**: Auditar, como revisor independente, o contexto gerado pelo `fiserv-context-discovery` — proveniência, coerência de confiança, completude de integrações/tabelas, utilidade real (perguntas de referência) e segurança. Modo `AUDITORIA` (levantamento completo) ou `PR` (verifica se um PR manteve `docs/context/`/`catalog-info.yaml` atualizados).
+**Responsabilidade**: Auditar, como revisor independente, o contexto gerado pelo `fiserv-context-discovery` — proveniência, coerência de confiança, completude de integrações/tabelas/regras de negócio por jornada, fidelidade das regras ao código (`arquivo:linha`), utilidade real (perguntas de referência) e segurança. Modo `AUDITORIA` (levantamento completo) ou `PR` (verifica se um PR manteve `docs/context/`/`catalog-info.yaml` atualizados).
 
 **Quando invocar**:
 - Após um levantamento completo, antes de considerá-lo utilizável por outros agentes
@@ -549,8 +558,9 @@ Control-M e APM (Dynatrace): não disponíveis nesta sessão.
 - ✅ Fonte inexistente citada é sempre achado Bloqueante (alucinação)
 - ✅ Achado Bloqueante em modo PR (dentro do DoD) soma-se ao critério `docs-techdocs` existente, sem criar um 8º critério no contrato JSON do DoD
 - ✅ Usa modelo diferente do `fiserv-context-discovery`, por política de modelos
+- ✅ Verificação V10 (regras de negócio) só se aplica quando `docs/context/journeys/` existir — repositórios no formato anterior não são afetados
 
-**Skill de referência**: `.github/skills/engineering-context/SKILL.md`
+**Skills de referência**: `.github/skills/engineering-context/SKILL.md` e `.github/skills/business-rules-extraction/SKILL.md`
 
 **Handoffs oferecidos**:
 - 🔁 Revisar Levantamento → `fiserv-context-discovery`

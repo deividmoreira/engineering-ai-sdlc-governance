@@ -1,6 +1,6 @@
 ---
 name: fiserv-techdocs
-description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, novos packages PL/SQL, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 7 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage, plsql, package spec, package body."
+description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais, incluindo o detalhamento de regras de negócio por jornada (seção 'Regras de negócio' nas docs de feature, publicação de journeys/ e business-rules.md do contexto de um APM). Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, novos packages PL/SQL, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 7 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage, plsql, package spec, package body, regras de negócio, jornada."
 argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural, package PL/SQL)"
 tools: ['read', 'edit', 'search', 'runInTerminal', 'execute/getTerminalOutput', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
@@ -177,6 +177,12 @@ Leia o manifesto para extrair: **nome do projeto**, **versão atual**, **depend�
 - **Criar ou atualizar `catalog-info.yml`** com todas as entidades Backstage do projeto
 - **Criar `mkdocs.yml` se ausente, ou atualizar sua navegação se já existir** — sempre obrigatório (ver seção "mkdocs.yml — geração quando ausente" abaixo); sem este arquivo, o Backstage nunca exibe o TechDocs do componente
 - **NÃO** implementar código — apenas documentar
+
+---
+
+## Publicação de contexto de APM (quando o repositório tem `docs/context/journeys/`)
+
+Seção detalhada: "Publicação do contexto do APM" (abaixo). Em resumo: você **nunca altera** o conteúdo de `docs/context/` — apenas publica a navegação (`mkdocs.yml`) e o índice (`docs/index.md`). Lacuna de conteúdo (RN sem rastreabilidade, jornada incompleta) é reportada ao usuário com o handoff para `fiserv-context-discovery` (`Foco: regras`), nunca corrigida diretamente por este agente. Na seção "Regras de negócio" de uma TechDoc de feature, se o Component pertence a um APM com `docs/context/`, não crie IDs novos — referencie as RN existentes e aponte para a jornada correspondente.
 
 ---
 
@@ -385,6 +391,22 @@ sequenceDiagram
 | Método | Path | Descrição | Auth | Response |
 |--------|------|-----------|------|----------|
 | POST | /api/... | ... | Bearer | 201 / 400 |
+
+## Regras de negócio
+
+> Se este Component pertence a um APM com `docs/context/` (link no `AGENTS.md` do repositório), **não crie um novo ID aqui**: liste as RN afetadas por esta feature e aponte para a jornada correspondente — a definição completa fica no contexto do APM, atualizado via handoff para `fiserv-context-discovery` (`Foco: regras`). Sem APM associado, use o cartão abaixo com IDs locais da feature. Formato completo: `.github/skills/business-rules-extraction/SKILL.md`.
+
+| RN | Nome | Tipo | Criticidade | Confiança | Rastreabilidade técnica |
+|---|---|---|---|---|---|
+| RN-{NNN} | {nome} | {tipo} | {criticidade} | `[C\|I\|X\|O]` | `{Classe}#{método} — {arquivo}:{linha}` |
+
+### Em linguagem de negócio
+{1 a 3 frases por regra nova/alterada, sem jargão técnico}
+
+### Condições e resultado
+| Condição | Resultado | Código/mensagem |
+|---|---|---|
+| {condição} | {resultado} | {código/mensagem, se houver} |
 
 ## Categoria (Obrigatório Para SQL e PL/SQL)
 |---------------------------------------------------------------------------------|
@@ -1352,7 +1374,7 @@ nav:
 
 ## Publicação do contexto do APM
 
-Quando o repositório tiver `docs/context/` (gerado por `fiserv-context-discovery`, ver `.github/skills/engineering-context/SKILL.md`), você **publica e navega** esse conteúdo — você **nunca escreve ou altera** o conteúdo de `docs/context/`, `AGENTS.md` ou os campos de contexto do `catalog-info.yaml` (`context/other-side`). Essa distinção é a mesma de qualquer outra seção deste agente: aqui você organiza `mkdocs.yml` e faz referências cruzadas, não gera o conteúdo técnico/funcional.
+Quando o repositório tiver `docs/context/` (gerado por `fiserv-context-discovery`, ver `.github/skills/engineering-context/SKILL.md` e, para jornadas/regras de negócio, `.github/skills/business-rules-extraction/SKILL.md`), você **publica e navega** esse conteúdo — você **nunca escreve ou altera** o conteúdo de `docs/context/`, `AGENTS.md` ou os campos de contexto do `catalog-info.yaml` (`context/other-side`). Essa distinção é a mesma de qualquer outra seção deste agente: aqui você organiza `mkdocs.yml` e faz referências cruzadas, não gera o conteúdo técnico/funcional.
 
 ### Quando o repositório define o `kind: System` (dono do APM)
 
@@ -1363,7 +1385,12 @@ nav:
   - Overview: index.md
   - "Contexto de Engenharia":
       - "Visão e Fronteiras": context/overview.md
-      - "Jornadas": context/journeys.md
+      - "Jornadas":                     # com subentradas apenas se docs/context/journeys/ existir
+          - "Índice de jornadas": context/journeys.md
+          - "JRN-001 — {Nome da jornada}": context/journeys/JRN-001-{slug}.md
+          - "JRN-002 — {Nome da jornada}": context/journeys/JRN-002-{slug}.md
+          # ...uma entrada por arquivo em docs/context/journeys/, em ordem crescente de JRN
+      - "Regras de negócio (catálogo)": context/business-rules.md   # apenas se existir
       - "Domínios":
           - "{Nome do domínio 1}": context/domains/{dominio-1}.md
       - "Integrações": context/integrations.md
@@ -1383,6 +1410,14 @@ nav:
 
 Nunca invente uma entrada de `nav` para um arquivo que não existe em `docs/context/` — omita a entrada correspondente quando o arquivo ainda não foi gerado pelo discovery.
 
+**Regras da seção "Jornadas"** (obrigatórias sempre que `docs/context/journeys/` existir):
+- "Jornadas" é um **grupo** no `nav`, nunca uma entrada simples: a primeira subentrada é o índice (`context/journeys.md`) e, abaixo dele, **cada** arquivo `docs/context/journeys/JRN-*.md` vira uma subentrada própria — nenhuma jornada fica fora da navegação.
+- Rótulo de cada subentrada: `"JRN-NNN — {título}"`, com o título copiado do H1 da página (`# JRN-NNN: {título}`); ordene por número de JRN crescente.
+- Ao publicar uma jornada nova, **acrescente** a subentrada ao grupo existente — não reordene nem renomeie as demais.
+- O catálogo `context/business-rules.md` fica como entrada irmã de "Jornadas" ("Regras de negócio (catálogo)"), não dentro do grupo.
+- Repositório sem `docs/context/journeys/` (formato anterior à ADR-0012): use `- "Jornadas": context/journeys.md` sem subentradas.
+- Após ajustar o `nav`, rode `scripts/validate-engineering-context.sh` (a checagem C4 acusa jornada fora da navegação) e `mkdocs build --strict`. Quando `docs/context/journeys/` existir, inclua também, em `docs/index.md`, o bloco "Como ler as regras de negócio" (template em `templates/techdocs/README.md`), com a legenda `[C][I][X][O]` e links para o índice de jornadas e para as regras críticas do catálogo.
+
 ### Quando o repositório é apenas um Component (consome o contexto do APM)
 
 No `docs/index.md` do Component, inclua um link para o contexto do APM e para as Áreas de risco do próprio `AGENTS.md`:
@@ -1401,6 +1436,7 @@ Quando instruído a migrar o System de um repositório de Component para o repos
 ### Critérios de qualidade adicionais (publicação de contexto)
 
 - [ ] `docs/context/` presente ⇒ `mkdocs.yml` tem a seção "Contexto de Engenharia" com apenas os arquivos que de fato existem
+- [ ] `docs/context/journeys/` presente ⇒ `mkdocs.yml` lista "Jornadas e regras" (índice + cada página + catálogo) e `docs/index.md` tem o bloco "Como ler as regras de negócio"
 - [ ] Nenhum conteúdo de `docs/context/`, `AGENTS.md` ou `catalog-info.yml` (`context/other-side`) foi alterado por este agente
 - [ ] Component (não dono do System) com `docs/context/` ausente no próprio repo tem link para o contexto do APM em `docs/index.md`
 

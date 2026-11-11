@@ -128,6 +128,7 @@ Inventário completo de assets de governança SDLC. Última atualização: v0.6.
 | Technical Debt Mapper | `.github/skills/technical-debt-mapper/` | Multi-stack | Approved |
 | Spike Documentation | `.github/skills/spike-documentation/` | Multi-stack | Approved |
 | Engineering Context | `.github/skills/engineering-context/` | Multi-stack | Approved |
+| Business Rules Extraction | `.github/skills/business-rules-extraction/` | Multi-stack | Approved |
 
 ### Design
 

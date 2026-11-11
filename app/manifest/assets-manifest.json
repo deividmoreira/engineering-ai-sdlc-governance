@@ -35,7 +35,8 @@
     "hooks/usage-telemetry": [
       "hooks/pre-commit-dispatcher.sh",
       "hooks/pre-commit.d/10-usage-telemetry.sh"
-    ]
+    ],
+    "agents/fiserv-techdocs.agent.md": ["skills/business-rules-extraction"]
   },
   "presets": {
     "all": [

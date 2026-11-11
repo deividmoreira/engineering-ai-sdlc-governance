@@ -83,8 +83,10 @@ Todo arquivo de `docs/context/` leva este frontmatter YAML:
 ```yaml
 ---
 apm_id: APM0002806
-type: overview | domain | journey | integrations | data-model | glossary | decisions | doubts | golden-questions | sources
+type: overview | domain | journey | business-rules | integrations | data-model | glossary | decisions | doubts | golden-questions | sources
 domain: <nome do domínio, ou "transversal">
+journey_id: JRN-NNN        # apenas em docs/context/journeys/*.md
+rule_ids: [RN-001, RN-002] # apenas em docs/context/journeys/*.md — RN definidas nesta página
 brands: [visa, mastercard, elo]   # omitir se não aplicável
 components: [chargeback-api, chargeback-batch]  # repos/Components relacionados
 owner: <squad ou application owner>
@@ -97,6 +99,7 @@ Regras:
 - **Chunk por seção H2.** Cada regra de negócio, termo, integração ou tabela é uma seção H2 autocontida, com ID estável (`RN-014`, `INT-003`, `TERM-007`) e a fonte + confiança **dentro da própria seção** — nunca apenas no topo do arquivo.
 - Diagramas em **Mermaid**; se a fonte for SVG (ex.: C4 do draw.io), inclua também descrição em prosa logo abaixo.
 - IDs são únicos **dentro do APM ID** — nunca reaproveitar um ID já usado por outra seção, mesmo em arquivo diferente.
+- **Uma RN tem uma única definicão**: o cartão `## RN-NNN` só existe em `docs/context/journeys/JRN-{NNN}-{slug}.md`, na jornada primária. `business-rules.md` e `domains/*.md` apenas referenciam por link — nunca copiam o cartão. Ver `.github/skills/business-rules-extraction/SKILL.md` para taxonomia, heurísticas e formato completo do cartão.
 - `_progress.md` e `validation-report.md` **não levam** o frontmatter RAG acima (não são conteúdo de consulta, são controle de processo).
 
 # Checklist de segurança (aplicar em todo arquivo de docs/context/ antes de salvar)
@@ -117,8 +120,10 @@ Templates completos de cada arquivo: **[.github/templates/engineering-context/RE
 | `AGENTS.md` | Discovery (ambos os escopos) | Curto (~150 linhas): propósito, build/test, Áreas de risco, regra de atualização, convenção de confiança |
 | `catalog-info.yaml` | Discovery | `System` no repo do APM; `Component`+`API`+`Resource` em cada repo |
 | `docs/context/overview.md` | Discovery (escopo `apm`) | Propósito, usuários, stack, C4 em Mermaid, fronteiras, capacidades de negócio |
-| `docs/context/domains/<dominio>.md` | Discovery (escopo `apm`) | Fluxos, regras (`RN-NNN`), validações, estados, erro/reprocessamento |
-| `docs/context/journeys.md` | Discovery (escopo `apm`) | Jornadas ponta a ponta entre componentes/domínios |
+| `docs/context/domains/<dominio>.md` | Discovery (escopo `apm`) | Índice de regras do domínio (links para `journeys/`) — não define `RN-NNN` |
+| `docs/context/journeys.md` | Discovery (escopo `apm`) | Índice de jornadas (links para `journeys/`) — não define `JRN-NNN` |
+| `docs/context/journeys/JRN-{NNN}-{slug}.md` | Discovery (escopo `apm`) | Definição única da jornada e dos cartões `RN-NNN` nela descobertos (ver skill `business-rules-extraction`) |
+| `docs/context/business-rules.md` | Discovery (escopo `apm`) | Catálogo único e transversal de regras (por jornada, tipo, criticidade, bandeira) — não define `RN-NNN` |
 | `docs/context/integrations.md` | Discovery (escopo `apm`) | Direção, tipo, endereço, outro lado, Control-M, APM (Dynatrace), confiança, fonte |
 | `docs/context/data-model.md` | Discovery (escopo `apm`) | Tabelas próprias/compartilhadas, leitura/escrita por módulo |
 | `docs/context/glossary.md` | Discovery (escopo `apm`) | Termos, siglas, nomenclatura por bandeira |
@@ -131,7 +136,7 @@ Templates completos de cada arquivo: **[.github/templates/engineering-context/RE
 
 # Validação automática (Fase 6 — preparação para RAG)
 
-`scripts/validate-engineering-context.sh [caminho-do-repo]` (neste framework) verifica, de forma determinística: estrutura mínima (V1), presença e chaves obrigatórias do frontmatter em todo arquivo de `docs/context/` (exceto `_progress.md`/`validation-report.md`), unicidade de IDs estáveis (`RN-`, `INT-`, `TERM-`, `DEC-`, `JRN-`, `DBT-`) e um subconjunto determinístico da checklist de segurança (V8: credenciais, chaves privadas, `SELECT *`, strings de conexão com senha). Saída `exit 0` com `docs/context/` ausente (não aplicável). Este script não substitui a auditoria humana/LLM do `fiserv-context-auditor` — é um gate sintático, rápido e sem custo de modelo, pensado para rodar em todo MR do repositório do APM:
+`scripts/validate-engineering-context.sh [caminho-do-repo]` (neste framework) verifica, de forma determinística: estrutura mínima (V1), presença e chaves obrigatórias do frontmatter em todo arquivo de `docs/context/` (exceto `_progress.md`/`validation-report.md`), unicidade de IDs estáveis (`RN-`, `INT-`, `TERM-`, `DEC-`, `JRN-`, `DBT-`) e um subconjunto determinístico da checklist de segurança (V8: credenciais, chaves privadas, `SELECT *`, strings de conexão com senha). Quando `docs/context/journeys/` existe, o script também aplica as checagens **C1–C5** (cartão de regra completo, referência `RN-NNN` sem pendência, `journey_id` do frontmatter coerente com o H1, página listada no índice, aviso de confiança `[C]` com uma só fonte) definidas em `.github/skills/business-rules-extraction/SKILL.md`. Saída `exit 0` com `docs/context/` ausente (não aplicável), e também quando `journeys/` não existe (formato anterior à ADR-0012 continua válido, sem C1–C5). Este script não substitui a auditoria humana/LLM do `fiserv-context-auditor` — é um gate sintático, rápido e sem custo de modelo, pensado para rodar em todo MR do repositório do APM:
 
 ```yaml
 # Exemplo de job GitLab CI no repositório dedicado do APM (pós-piloto, Fase 4)
@@ -157,6 +162,8 @@ validate-engineering-context:
 - `requirements/engineering-context/levantamento-aplicacao.prompt.md` — origem do fluxo de levantamento (fases 1-9)
 - `requirements/engineering-context/validacao-contexto.prompt.md` — origem do fluxo de auditoria (V1-V9, modo PR)
 - `docs/adr/0011-apm-engineering-context.md` — decisão arquitetural desta base de conhecimento
+- `docs/adr/0012-regras-de-negocio-por-jornada.md` — evolução: regras de negócio por jornada, em duas camadas
+- `.github/skills/business-rules-extraction/SKILL.md` — taxonomia, heurísticas por stack, cartão de regra, V10
 - `docs/plans/apm-knowledge-base-techdocs.md` — plano completo
 - `.github/agents/fiserv-context-discovery.agent.md`
 - `.github/agents/fiserv-context-auditor.agent.md`
