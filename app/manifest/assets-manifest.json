@@ -15,9 +15,19 @@
     ],
     "prompts": [
       "prompts"
+    ],
+    "templates": [
+      "templates"
     ]
   },
   "dependencies": {
+    "agents/fiserv-dod.agent.md": [
+      "templates/dod/fiserv-dod-report.template.json",
+      "templates/checkpoint/task-checkpoint.template.md"
+    ],
+    "agents/fiserv-plan.agent.md": ["templates/checkpoint/task-checkpoint.template.md"],
+    "agents/fiserv-implementation.agent.md": ["templates/checkpoint/task-checkpoint.template.md"],
+    "skills/task-context-discovery": ["templates/checkpoint/task-checkpoint.template.md"],
     "hooks/coverage-guard": ["hooks/coverage-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
     "hooks/code-review-guard": ["hooks/code-review-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
     "hooks/governance-guard": ["hooks/governance-guard.json", "hooks/pre-tool-use-guard-dispatcher.json", "hooks/pre-tool-use-guard-dispatcher.sh"],
@@ -43,7 +53,8 @@
       "hooks",
       "instructions",
       "prompts",
-      "skills"
+      "skills",
+      "templates"
     ],
     "cucumber": [
       "agents/fiserv-cucumber-automate.agent.md",
