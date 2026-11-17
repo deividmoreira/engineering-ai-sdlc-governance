@@ -4619,7 +4619,7 @@
       "turnState": "completed"
     }
   ],
-  "generatedAt": "2026-11-13T15:25:31Z",
+  "generatedAt": "2026-11-17T16:46:03Z",
   "generator": "1flow-usage-telemetry",
   "identity": {
     "hostType": "vscode",
@@ -4632,8 +4632,7 @@
     "completeness": "partial",
     "degradedReasons": [
       "scope.featureKey vazio (motivo: no-jira-key) — ver scope.featureKeySource",
-      "quality.branchMarkerMismatches=9 — marcador(es) sem requestId resolvido declararam branch/repo diferente do atual (fallback por sessao, nao vetavel por requestId — ver ADR-0009)",
-      "quality.vetoedTurns=5 quality.vetoedMarkers=25 — turno(s)/marcador(es) excluidos nesta rodada por declararem branch/repo diferente do atual (ver ADR-0009)"
+      "quality.branchMarkerMismatches=9 — marcador(es) sem requestId resolvido declararam branch/repo diferente do atual (fallback por sessao, nao vetavel por requestId — ver ADR-0009)"
     ],
     "limitationCodes": [
       "no-agent-hooks",
@@ -4646,18 +4645,18 @@
       "turn-state-includes-failed",
       "subagent-unreconciled"
     ],
-    "vetoedMarkers": 25,
-    "vetoedTurns": 5
+    "vetoedMarkers": 0,
+    "vetoedTurns": 0
   },
   "schemaVersion": "1.0",
   "scope": {
-    "baseCommit": "07f1bd0",
+    "baseCommit": "06aaa2f",
     "branch": "feature/techdocs-apm-context",
-    "branchStartMs": 1794410705000,
+    "branchStartMs": 1794761162000,
     "branchStartSource": "lookback-cap",
     "featureKey": null,
     "featureKeySource": "no-jira-key",
-    "headCommit": "07f1bd0",
+    "headCommit": "06aaa2f",
     "jiraKey": null,
     "remoteHash": "57b092aff83ffe9cc762c71df2f487a7c3296fffabc3e3361167b7c8d1fcea13",
     "repository": "onefiserv-flow-framework"
@@ -4699,9 +4698,9 @@
     ],
     "completionTokens": 382514,
     "copilotCredits": 5087.73847,
-    "filesTouched": 131,
-    "linesAdded": 18699,
-    "linesRemoved": 371,
+    "filesTouched": 134,
+    "linesAdded": 19096,
+    "linesRemoved": 1010,
     "promptTokens": 9009369,
     "sessions": 5,
     "totalTokens": 9391883,
@@ -4713,6 +4712,6 @@
   "window": {
     "activeDays": 6,
     "firstEventAt": 1793982193539,
-    "lastEventAt": "2026-11-13T15:25:31Z"
+    "lastEventAt": "2026-11-17T16:46:03Z"
   }
 }
