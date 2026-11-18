@@ -123,6 +123,11 @@ Nunca troque o runner existente do repositório QA nem imponha Cucumber a um run
 - Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`) — nunca sobrescreve hook de terceiro
 - **Fail-open**: binário ausente, repositório fora da cadeia de telemetria, ou reparo malsucedido não bloqueia a implementação — apenas registre no checkpoint, se existir
 
+#### Atualização do framework (top-level)
+
+- Se invocado diretamente pelo usuário (não como subagente), execute `.github/skills/framework-update-preflight/SKILL.md` — verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora
+- **Fail-open**: nunca bloqueia a implementação
+
 #### Contexto da task (se existir)
 
 - Verifique `/memories/session/task-context.md` — se aprovado, leia o arquivo de contexto

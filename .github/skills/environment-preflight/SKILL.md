@@ -127,6 +127,7 @@ Quando o agente afetado é um **subagente**, o aviso vai no texto de retorno ao 
 | Identificar a branch atual | `git rev-parse --abbrev-ref HEAD` | `git rev-parse --abbrev-ref HEAD` | `git rev-parse --abbrev-ref HEAD` |
 | Criar diretório antes de um arquivo novo | `mkdir -p <caminho>` | `New-Item -ItemType Directory -Force <caminho> \| Out-Null` | `mkdir -p <caminho>` |
 | Verificar/reparar hooks e telemetria | `npx --no-install 1flow-sdlc update --target . --check --json` | `npx --no-install 1flow-sdlc update --target . --check --json` | `npx --no-install 1flow-sdlc update --target . --check --json` |
+| Verificar atualização do CLI global | `npx --no-install 1flow-sdlc update --check --json --max-age 86400` | `npx --no-install 1flow-sdlc update --check --json --max-age 86400` | `npx --no-install 1flow-sdlc update --check --json --max-age 86400` |
 | Diagnóstico completo do ambiente | `npx --no-install 1flow-sdlc doctor` | `npx --no-install 1flow-sdlc doctor` | `npx --no-install 1flow-sdlc doctor` |
 
 > No PowerShell 5.1, execute os comandos um por linha — o operador `&&` só é suportado a partir do PowerShell 7. Em `New-Item`, o `-Force` torna o comando idempotente (não falha se o arquivo/diretório já existir).

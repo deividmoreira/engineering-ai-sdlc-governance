@@ -61,6 +61,10 @@ Se invocado diretamente pelo usuário (não como subagente), execute antes de qu
 
 Antes de qualquer outra fase, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json` e, se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Roda sempre — não depende de chave Jira determinada nesta fase. **Fail-open**: binário ausente ou reparo malsucedido não bloqueia o planejamento, apenas registre a observação no plano.
 
+### Fase 0.1 — Atualização do framework (top-level)
+
+Se invocado diretamente pelo usuário (não como subagente), execute `.github/skills/framework-update-preflight/SKILL.md` — verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta ao usuário se deseja atualizar agora. **Fail-open**: nunca bloqueia o planejamento.
+
 ### Fase 0 — Pre-flight de Governança (obrigatória)
 
 Antes de qualquer pesquisa, execute:

@@ -26,6 +26,8 @@ Sua função é produzir scripts consistentes, legíveis, manuteniveis e prontos
 
 **Passo 0 — Verificação de harness**: se invocado diretamente pelo usuário (não como subagente), execute antes de qualquer outra etapa a seção E de `.github/skills/environment-preflight/SKILL.md`; se não for VS Code Local, emita o aviso e encerre o turno aguardando `continuar`.
 
+**Passo 0.1 — Atualização do framework (top-level)**: se invocado diretamente pelo usuário e esta execução dispõe de ferramenta de terminal e de pergunta ao usuário, execute `.github/skills/framework-update-preflight/SKILL.md` (verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora).
+
 ## Crie o diretório antes do arquivo
 A ferramenta de edição **não cria diretórios-pai ausentes** — se a pasta de destino (ex.: `scripts/BAN-XXXX/`) ainda não existir no repositório, criar o arquivo falha.
 - Antes de criar qualquer artefato novo em um caminho cujo diretório ainda não existe, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p scripts/BAN-XXXX`), e só então crie o arquivo. Se a ferramenta de terminal não estiver disponível, siga o protocolo de aviso de `.github/skills/environment-preflight/SKILL.md` (seção D) e oriente o comando equivalente por sistema operacional.

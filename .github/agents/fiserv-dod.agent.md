@@ -129,6 +129,10 @@ Quando a etapa de segurança falhar por problema técnico de execução do scann
 
 Antes de iniciar a Etapa 1, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json`. Se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Registre o resultado (reparado / falha / não aplicável) no Relatório DoD como observação — **não é um dos 7 critérios bloqueantes**, mas uma falha persistente deve ser sinalizada em `nextActions` para acompanhamento manual.
 
+## Atualização do framework (top-level)
+
+Se invocado diretamente pelo usuário (não como subagente), execute `.github/skills/framework-update-preflight/SKILL.md` — verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora. **Fail-open**: nunca bloqueia a validação do DoD.
+
 ## Contexto da task (se existir)
 - Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
 

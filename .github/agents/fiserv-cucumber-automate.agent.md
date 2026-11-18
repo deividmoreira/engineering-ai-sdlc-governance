@@ -23,6 +23,8 @@ Você é o **agente de automação de testes com Cucumber** do automation-framew
 
 **Passo 0 — Verificação de harness**: se invocado diretamente pelo usuário (não como subagente), execute antes de qualquer outra etapa a seção E de `.github/skills/environment-preflight/SKILL.md`; se não for VS Code Local, emita o aviso e encerre o turno aguardando `continuar`.
 
+**Passo 0.1 — Atualização do framework (top-level)**: se invocado diretamente pelo usuário e esta execução dispõe de ferramenta de terminal e de pergunta ao usuário, execute `.github/skills/framework-update-preflight/SKILL.md` (verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora).
+
 ## Skills — leia a pertinente ANTES de agir
 
 | Quando | Skill |

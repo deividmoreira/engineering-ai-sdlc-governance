@@ -18,6 +18,8 @@ Você **escreve cenários**. Você **não implementa step definitions em Java** 
 
 **Passo 0 — Verificação de harness**: se invocado diretamente pelo usuário (não como subagente), execute antes de qualquer outra etapa a seção E de `.github/skills/environment-preflight/SKILL.md`; se não for VS Code Local, emita o aviso e encerre o turno aguardando `continuar`.
 
+**Passo 0.1 — Atualização do framework (top-level)**: se invocado diretamente pelo usuário e esta execução dispõe de ferramenta de terminal e de pergunta ao usuário, execute `.github/skills/framework-update-preflight/SKILL.md` (verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora). Decisão guardada no contexto desta conversa (sem `vscode/memory` disponível neste agente).
+
 ## Crie o diretório antes do arquivo
 A ferramenta de edição **não cria diretórios-pai ausentes** — se o caminho destino informado (ex.: `features/app_v2/acessar_minha_conta/servicos/pix`) ainda não existir, criar o `.feature` falha.
 - Antes de criar o arquivo em um caminho novo, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p <caminho>`), e só então crie o `.feature`.
