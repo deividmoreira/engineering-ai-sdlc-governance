@@ -3,7 +3,7 @@ name: fiserv-plan
 description: "Agente de planejamento corporativo Fiserv SDLC. Use quando precisar planejar uma nova feature, bugfix ou mudança arquitetural. Produz plano detalhado com contexto técnico, arquitetura atual e proposta, estrutura do projeto, diagrama Mermaid quando houver mudança arquitetural, fases verificáveis, guardrails, DoD, TechDocs e ADRs. Trigger words: planejar, plan, novo feature, nova integração, arquitetura, refatoração, PR, antes de implementar."
 argument-hint: "Descreva o objetivo ou problema a ser planejado"
 model: ['Claude Opus 5.5 (copilot)', 'GPT-5.6 Sol (copilot)', 'Claude Opus 4.8 (copilot)']
-tools: ['search', 'read', 'web', 'vscode/memory', 'runInTerminal', 'execute/getTerminalOutput', 'execute/testFailure', 'agent', 'vscode/askQuestions', 'edit/createFile']
+tools: ['read', 'search', 'web', 'execute', 'agent', 'vscode/memory', 'vscode/askQuestions', 'edit/createFile']
 agents: ['Explore', 'fiserv-architect', 'fiserv-security', 'fiserv-implementation']
 handoffs:
   - label: "💬 Ask SDLC"
@@ -53,6 +53,10 @@ Você pesquisa o codebase → alinha com o usuário → entrega um plano estrutu
 
 ## Fluxo de Trabalho
 
+### Passo 0 — Verificação de harness
+
+Se invocado diretamente pelo usuário (não como subagente), execute antes de qualquer outra fase a seção E de `.github/skills/environment-preflight/SKILL.md`; se não for VS Code Local, emita o aviso e encerre o turno aguardando `continuar`.
+
 ### Fase 0.0 — Hooks de telemetria (obrigatória, independente de Jira)
 
 Antes de qualquer outra fase, execute o protocolo `.github/skills/hooks-preflight/SKILL.md`: `npx --no-install 1flow-sdlc update --target . --check --json` e, se `ok=false` e `applicable=true`, tente o reparo automático (mesma chamada sem `--check`). Roda sempre — não depende de chave Jira determinada nesta fase. **Fail-open**: binário ausente ou reparo malsucedido não bloqueia o planejamento, apenas registre a observação no plano.
@@ -88,8 +92,8 @@ Antes de qualquer pesquisa, execute:
 Após o pre-flight e **antes** de iniciar a pesquisa:
 
 1. Verifique `/memories/session/task-context.md` — se já existir (hook rodou) e a revalidação de identidade (repo/worktree/branch) bater, use o resultado diretamente.
-2. Determine a chave Jira, nesta ordem: (a) informada explicitamente pelo usuário ou já conhecida da task nesta conversa; (b) extraída do **nome da branch atual** (`git rev-parse --abbrev-ref HEAD` via `#tool:runInTerminal`) por convenção `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]` — ex.: `feature/LBCO-1231`, `release/LBCO-1231`, `bugfix/LBCO-1231-fix-login` (o prefixo antes da `/` é irrelevante); use a regex `[A-Z][A-Z0-9]+-[0-9]+` (última ocorrência).
-3. **Consulta Jira ao vivo é a primeira tentativa**: se uma chave foi determinada no passo 2 (por qualquer uma das duas vias), use `#tool:runInTerminal` para rodar `1flow-sdlc jira issue <chave> --refresh --json` (execute o binário diretamente primeiro — cobre instalação global e local com PATH configurado; início de etapa: sempre revalida, ignorando cache). Se o shell reportar `comando não encontrado`, tente `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` como fallback (`--no-install` evita baixar o pacote do registry sem aprovação) — **não use `npx` como primeira tentativa**: o forwarding do subcomando `jira issue` é instável em algumas versões de npx, retornando erro mesmo com o CLI corretamente instalado — ver seção "Precedência com contexto Jira sob demanda" em `.github/skills/task-context-discovery/SKILL.md`. Sucesso (em qualquer uma das duas formas) → use este resultado como contexto e pule o passo 4. Falha por binário não encontrado em ambas as formas é indisponibilidade de ferramenta, não falha de consulta — trate como o passo 4 (fallback) e nunca como divergência de contexto.
+2. Determine a chave Jira, nesta ordem: (a) informada explicitamente pelo usuário ou já conhecida da task nesta conversa; (b) extraída do **nome da branch atual** — resolva a branch pelo protocolo de `.github/skills/environment-preflight/SKILL.md` (leitura de `.git/HEAD`, sem depender de terminal; fallback para ferramenta de terminal (`execute`) e, por último, pergunta ao usuário) — por convenção `<qualquer-prefixo>/<CHAVE-JIRA>[-slug]` — ex.: `feature/LBCO-1231`, `release/LBCO-1231`, `bugfix/LBCO-1231-fix-login` (o prefixo antes da `/` é irrelevante); use a regex `[A-Z][A-Z0-9]+-[0-9]+` (última ocorrência).
+3. **Consulta Jira ao vivo é a primeira tentativa**: se uma chave foi determinada no passo 2 (por qualquer uma das duas vias), use a ferramenta de terminal (`execute`) para rodar `1flow-sdlc jira issue <chave> --refresh --json` (execute o binário diretamente primeiro — cobre instalação global e local com PATH configurado; início de etapa: sempre revalida, ignorando cache). Se o shell reportar `comando não encontrado`, tente `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` como fallback (`--no-install` evita baixar o pacote do registry sem aprovação) — **não use `npx` como primeira tentativa**: o forwarding do subcomando `jira issue` é instável em algumas versões de npx, retornando erro mesmo com o CLI corretamente instalado — ver seção "Precedência com contexto Jira sob demanda" em `.github/skills/task-context-discovery/SKILL.md`. Sucesso (em qualquer uma das duas formas) → use este resultado como contexto e pule o passo 4. Falha por binário não encontrado em ambas as formas, ou ferramenta de terminal indisponível (ver `.github/skills/environment-preflight/SKILL.md`), é indisponibilidade de ferramenta, não falha de consulta — trate como o passo 4 (fallback) e nunca como divergência de contexto.
 4. **Arquivo de contexto local é o fallback final** — execute-o **somente se** o passo 3 não produziu resultado (sem chave determinada, CLI/terminal indisponível, ou falha de consulta sem cache aproveitável): rode o algoritmo documentado em `.github/skills/task-context-discovery/SKILL.md` (Níveis 1–3) para localizar o arquivo de contexto da task pela branch atual.
 5. Se aprovado (via passo 3 ou 4), **leia o resultado** e mapeie as seções para o plano:
    - `## Escopo - Lista de Funcionalidades` → fases de implementação do plano
@@ -108,7 +112,7 @@ Após o pre-flight e **antes** de iniciar a pesquisa:
 
 Lance o subagente `Explore` para coletar contexto, padrões análogos e blockers. Para tarefas multi-área (frontend + backend, múltiplos repos), lance **2-3 subagentes `Explore` em paralelo** — um por área.
 
-Se 🔴 Crítico ou 🟠 Alto, consulte `fiserv-architect` para validar abordagem arquitetural antes de avançar.
+Se 🔴 Crítico ou 🟠 Alto, consulte `fiserv-architect` (e `fiserv-security`, quando aplicável) para validar abordagem arquitetural antes de avançar — inclua no prompt de delegação a linha `Branch: <branch resolvida na Fase 0.5>` (e `Repo: <nome>` em multi-root), conforme o contrato de `.github/skills/environment-preflight/SKILL.md` (seção B); o subagente usa essa branch no próprio marcador `[1flow-usage]`.
 
 Colete evidências para preencher o plano: stack e versões nos manifests, módulos e responsabilidades, dependências, persistência, contratos, integrações, estrutura real de código/testes/docs e comandos de validação existentes. Referencie os caminhos consultados. Diferencie fatos observados de propostas; não invente arquivos existentes, versões, metas de performance ou resultados de testes.
 
@@ -138,7 +142,7 @@ O template incorpora a organização do exemplo `plan-template.md` do Spec Kit (
 Sempre que um plano for apresentado ao usuário (inclusive cada refinamento da Fase 4), grave-o também em arquivo versionado, nesta ordem: (1) calcular o(s) caminho(s) de destino; (2) persistir em `/memories/session/plan.md` via `#tool:vscode/memory`; (3) gravar o arquivo versionado via `#tool:edit/createFile`; (4) exibir o plano ao usuário.
 
 - **Repositório(s) de destino**: um arquivo por repositório efetivamente afetado pelo plano (multi-root gera um arquivo em cada repo), salvo em `docs/plans/` na raiz daquele repositório.
-- **`branchSlug`**: execute `git -C <repo> rev-parse --abbrev-ref HEAD` via `#tool:runInTerminal` no repositório de destino; substitua `/` por `__`; demais caracteres fora de `[A-Za-z0-9._-]` viram `-`. Se o HEAD estiver destacado (sem branch), use `detached-<sha curto>`.
+- **`branchSlug`**: resolva a branch pelo protocolo de `.github/skills/environment-preflight/SKILL.md` (leitura de `.git/HEAD`, sem depender de terminal; fallback para ferramenta de terminal (`execute`) e, por último, pergunta ao usuário) no repositório de destino; substitua `/` por `__`; demais caracteres fora de `[A-Za-z0-9._-]` viram `-`. Se o HEAD estiver destacado (sem branch), use `detached-<sha curto>`.
 - **`nome`**: kebab-case do título do plano, minúsculo, ASCII sem acentos, apenas `[a-z0-9-]`, até 60 caracteres, sem duplicar o sufixo `-plan`. Fixado na primeira gravação da conversa — refinamentos posteriores reutilizam o mesmo `nome` mesmo que o título mostrado mude.
 - **`N` (versão)**: liste os arquivos existentes `<branchSlug>_<nome>-plan_v*.md` em `docs/plans/` daquele repo e use 1 + a maior versão numérica encontrada (comparação numérica — `v10` é maior que `v9`); sem arquivo existente, use `v1`. Se `createFile` falhar por já existir, incremente `N` e tente novamente uma única vez.
 - **Caminho final**: `docs/plans/<branchSlug>_<nome>-plan_v<N>.md`.

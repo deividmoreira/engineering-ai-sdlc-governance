@@ -77,4 +77,58 @@ describe("runLocalUpdate", () => {
     const checkAfter = await runLocalUpdate({ targetRoot, checkOnly: true });
     expect(checkAfter.ok).toBe(true);
   });
+
+  it("gitattributes e null quando o repositorio alvo nao tem recibo de instalacao", async () => {
+    const targetRoot = await createTempRoot();
+
+    const result = await runLocalUpdate({ targetRoot, checkOnly: false });
+
+    expect(result.gitattributes).toBeNull();
+  });
+
+  it("checkOnly=true diagnostica o bloco .gitattributes como 'missing' quando ha recibo mas o arquivo nao existe", async () => {
+    const targetRoot = await createTempRoot();
+    await mkdir(path.join(targetRoot, ".github"), { recursive: true });
+    await writeFile(
+      path.join(targetRoot, ".github", ".onefiserv-ai-flow-install.json"),
+      JSON.stringify({
+        cliVersion: "1.0.0",
+        installedAt: new Date().toISOString(),
+        presets: ["all"],
+        includes: [],
+        excludes: [],
+        fileCount: 1
+      }),
+      "utf8"
+    );
+
+    const result = await runLocalUpdate({ targetRoot, checkOnly: true });
+
+    expect(result.gitattributes).not.toBeNull();
+    expect(result.gitattributes?.status).toBe("missing");
+  });
+
+  it("checkOnly=false cria o bloco .gitattributes quando ha recibo de instalacao", async () => {
+    const targetRoot = await createTempRoot();
+    await mkdir(path.join(targetRoot, ".github"), { recursive: true });
+    await writeFile(
+      path.join(targetRoot, ".github", ".onefiserv-ai-flow-install.json"),
+      JSON.stringify({
+        cliVersion: "1.0.0",
+        installedAt: new Date().toISOString(),
+        presets: ["all"],
+        includes: [],
+        excludes: [],
+        fileCount: 1
+      }),
+      "utf8"
+    );
+
+    const result = await runLocalUpdate({ targetRoot, checkOnly: false });
+
+    expect(result.gitattributes?.status).toBe("created");
+
+    const checkAfter = await runLocalUpdate({ targetRoot, checkOnly: true });
+    expect(checkAfter.gitattributes?.status).toBe("unchanged");
+  });
 });

@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { resolveBash } from "./resolveBash";
 
 const execFileAsync = promisify(execFile);
 
@@ -35,8 +36,23 @@ async function runInstallScript(targetRoot: string, extraArgs: string[]): Promis
     return { applicable: false, ok: true, output: "" };
   }
 
+  // resolveBash: em macOS/Linux, sempre "bash" (identidade). No Windows,
+  // localiza o bash.exe do Git for Windows — nunca o bash do WSL resolvido
+  // implicitamente pelo PATH (ver docs/adr/0012-suporte-windows-hooks.md).
+  const { bashPath } = await resolveBash();
+  if (!bashPath) {
+    return {
+      applicable: true,
+      ok: false,
+      output:
+        "Nao foi possivel localizar o bash do Git for Windows. Instale o Git for Windows " +
+        "(winget install --id Git.Git -e) ou defina a variavel de ambiente HOOK_BASH " +
+        "apontando para o bash.exe desejado."
+    };
+  }
+
   try {
-    const { stdout, stderr } = await execFileAsync("bash", [scriptPath, ...extraArgs], {
+    const { stdout, stderr } = await execFileAsync(bashPath, [scriptPath, ...extraArgs], {
       cwd: targetRoot,
       env: process.env
     });

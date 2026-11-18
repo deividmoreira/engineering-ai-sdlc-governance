@@ -115,6 +115,66 @@ else
   fail "esperava INVALIDO com exit 0 — exit=$EXIT5 output=$OUTPUT5"
 fi
 
+echo "== Cenário 6: métrica com BOM -> REPROVADO reportado, mas ainda exit 0 (ADR-0009/0011) =="
+REPO5="$WORKDIR/repo5"
+make_repo_with_base "$REPO5"
+mkdir -p "$REPO5/.1flow/metrics"
+printf '\xef\xbb\xbf{"schemaVersion": "1.0", "blocks": [{"blockId": "b1", "sequence": 1}]}' > "$REPO5/.1flow/metrics/feature-test.json"
+git -C "$REPO5" add .1flow/metrics/feature-test.json
+git -C "$REPO5" commit -q -m "adiciona metrica com BOM"
+OUTPUT6=$(run_check_in "$REPO5" 2>&1)
+EXIT6=$?
+if [[ "$EXIT6" -eq 0 ]] && [[ "$OUTPUT6" == *"REPROVADO"* ]]; then
+  pass "metrica com BOM: REPROVADO reportado (sinal mais forte), mas exit 0 (nunca bloqueia por si só)"
+else
+  fail "esperava REPROVADO com exit 0 — exit=$EXIT6 output=$OUTPUT6"
+fi
+
+echo "== Cenário 7: métrica com CRLF (sem BOM) -> apenas AVISO, nunca REPROVADO =="
+REPO6="$WORKDIR/repo6"
+make_repo_with_base "$REPO6"
+mkdir -p "$REPO6/.1flow/metrics"
+printf '{"schemaVersion": "1.0", "blocks": [{"blockId": "b1", "sequence": 1}]}\r\n' > "$REPO6/.1flow/metrics/feature-test.json"
+git -C "$REPO6" add .1flow/metrics/feature-test.json
+git -C "$REPO6" commit -q -m "adiciona metrica com CRLF"
+OUTPUT7=$(run_check_in "$REPO6" 2>&1)
+EXIT7=$?
+if [[ "$EXIT7" -eq 0 ]] && [[ "$OUTPUT7" == *"AVISO"* ]] && [[ "$OUTPUT7" != *"REPROVADO:"* ]]; then
+  pass "metrica com CRLF (sem BOM): apenas AVISO, nunca REPROVADO"
+else
+  fail "esperava AVISO (sem REPROVADO:) com exit 0 — exit=$EXIT7 output=$OUTPUT7"
+fi
+
+echo "== Cenário 8: docs/reports/dod/*.json com BOM -> REPROVADO; limpo -> OK; sempre exit 0 =="
+REPO7="$WORKDIR/repo7"
+make_repo_with_base "$REPO7"
+mkdir -p "$REPO7/docs/reports/dod"
+printf '\xef\xbb\xbf{"finalDecision":"APPROVED"}' > "$REPO7/docs/reports/dod/feature-test.json"
+git -C "$REPO7" add docs/reports/dod/feature-test.json
+git -C "$REPO7" commit -q -m "adiciona relatorio DoD com BOM"
+OUTPUT8=$(run_check_in "$REPO7" 2>&1)
+EXIT8=$?
+if [[ "$EXIT8" -eq 0 ]] && [[ "$OUTPUT8" == *"REPROVADO"* ]] && [[ "$OUTPUT8" == *"docs/reports/dod"* ]]; then
+  pass "relatório do DoD com BOM: REPROVADO reportado, exit 0"
+else
+  fail "esperava REPROVADO para docs/reports/dod com exit 0 — exit=$EXIT8 output=$OUTPUT8"
+fi
+
+echo "== Cenário 9: docs/reports/dod/*.json limpo -> OK, sem REPROVADO/AVISO =="
+REPO8="$WORKDIR/repo8"
+make_repo_with_base "$REPO8"
+mkdir -p "$REPO8/docs/reports/dod"
+printf '{"finalDecision":"APPROVED"}' > "$REPO8/docs/reports/dod/feature-test.json"
+git -C "$REPO8" add docs/reports/dod/feature-test.json
+git -C "$REPO8" commit -q -m "adiciona relatorio DoD limpo"
+OUTPUT9=$(run_check_in "$REPO8" 2>&1)
+EXIT9=$?
+if [[ "$EXIT9" -eq 0 ]] && [[ "$OUTPUT9" == *"OK:"* ]] && [[ "$OUTPUT9" != *"REPROVADO:"* ]] && [[ "$OUTPUT9" != *"AVISO:"* ]]; then
+  pass "relatório do DoD limpo (sem BOM/CRLF): OK, exit 0"
+else
+  fail "esperava OK sem REPROVADO:/AVISO: com exit 0 — exit=$EXIT9 output=$OUTPUT9"
+fi
+
 echo ""
 if [[ "$FAILURES" -eq 0 ]]; then
   echo "✅ Todos os cenários de test-telemetry-evidence-check.sh passaram."

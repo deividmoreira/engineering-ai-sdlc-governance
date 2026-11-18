@@ -7,6 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { collectAssetFiles } from "../copy/collectFiles";
 import { copySelectedAssets } from "../copy/copyEngine";
 import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
+import { ensureGitattributesBlock, type EnsureGitattributesBlockResult } from "../gitattributes/managedBlock";
 import { ensureGitHooks, usageTelemetryInstallerExists, type GitHooksResult } from "../hooks/gitHooks";
 import { loadManifest } from "../manifest/loadManifest";
 import { resolveSelection } from "../presets/resolveSelection";
@@ -218,6 +219,23 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
       );
     }
 
+    // Bloco gerenciado no .gitattributes da raiz (ver docs/adr/0011-...): forca
+    // eol=lf para os artefatos do framework em qualquer SO. Falha aqui NUNCA
+    // bloqueia o init (e apenas preventivo) — so gera aviso.
+    let gitattributesResult: EnsureGitattributesBlockResult | null = null;
+    if (!parsed.dryRun) {
+      tracker.add("gitattributes", "Aplicar bloco .gitattributes (encoding/EOL)");
+      tracker.start("gitattributes");
+      gitattributesResult = await ensureGitattributesBlock(targetRoot).catch(
+        (error): EnsureGitattributesBlockResult => ({
+          status: "error",
+          path: targetRoot,
+          detail: error instanceof Error ? error.message : String(error)
+        })
+      );
+      tracker[gitattributesResult.status === "error" ? "error" : "complete"]("gitattributes", gitattributesResult.status);
+    }
+
     const summary = buildSummary({
       dryRun: parsed.dryRun,
       targetRoot,
@@ -277,7 +295,8 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
             selectedAssets: resolved.selectedAssets,
             totalFilesResolved: files.length,
             report,
-            hooks: hooksResult
+            hooks: hooksResult,
+            gitattributes: gitattributesResult
           },
           null,
           2
@@ -337,12 +356,14 @@ async function run(): Promise<void> {
     }
 
     const spinner = new Spinner(parsed.json);
+    const maxAgeMs = parsed.updateMaxAgeSeconds !== undefined ? parsed.updateMaxAgeSeconds * 1000 : undefined;
     const result = await runSelfUpdate(
       {
         currentVersion: cliVersion,
         registryUrl: resolveRegistryUrl(parsed.registryUrl),
         checkOnly: parsed.checkOnly,
-        assumeYes: parsed.yes
+        assumeYes: parsed.yes,
+        maxAgeMs
       },
       {
         onCheckingRegistry: () => spinner.start("Consultando registry"),
@@ -354,6 +375,11 @@ async function run(): Promise<void> {
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     } else {
       process.stdout.write(`${renderTextPanel("Atualizacao", result.message)}\n`);
+    }
+    // --check nunca falha (fail-open, inclusive registry indisponivel); --yes falha
+    // (exit 1) apenas quando a instalacao de fato foi tentada e nao teve sucesso.
+    if (!parsed.checkOnly && result.installed === false) {
+      process.exitCode = 1;
     }
     return;
   }

@@ -30,7 +30,7 @@
 #
 # Uso:
 #   jq -n \
-#     --argjson prevLedger "$PREV_LEDGER" \
+#     --slurpfile prevLedger "$LEDGER_FILE" \
 #     --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
 #     --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
 #     --arg repo "$REPO_NAME" \
@@ -40,6 +40,11 @@
 #     --arg now "$NOW_ISO" \
 #     --argjson newBranchStartMs "$NEW_BRANCH_START_MS_OR_NULL" \
 #     -f repair-claims.jq
+#
+# $prevLedger chega via --slurpfile (nunca --argjson) pelo mesmo motivo de
+# claims.jq: nao depender do limite de tamanho de linha de comando do SO,
+# que e sensivelmente menor no Windows (CreateProcess) do que em
+# Linux/macOS — ver claims.jq e ADR-0012.
 
 def toEpochMs:
   if . == null then null
@@ -57,7 +62,7 @@ def claimedByUs($entry):
     or (($entry.remoteHash // "") == "" and ($entry.repo // "") == $repo)
   );
 
-($prevLedger // { watermark: null, turns: {}, markers: {} }) as $base
+($prevLedger[0] // { watermark: null, turns: {}, markers: {} }) as $base
 | ($turnsSessions[0] // []) as $sessions
 | ($markerLines // []) as $freshMarkers
 | ($newBranchStartMs // null) as $newBranchStartMs
