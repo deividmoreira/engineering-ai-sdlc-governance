@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { resolveNpmInvocation } from "./npmCommand";
 
 function parseNpmViewOutput(stdout: string): string | null {
   const trimmed = stdout.trim();
@@ -29,9 +30,18 @@ export function fetchLatestVersionViaNpmView(
 ): string | null {
   const args = ["view", packageName, "version", "--json", `--registry=${registryUrl}`];
 
+  const invocation = resolveNpmInvocation(args);
+  if ("error" in invocation) {
+    return null;
+  }
+
   let result;
   try {
-    result = spawnSync("npm", args, { encoding: "utf-8", timeout: timeoutMs });
+    result = spawnSync(invocation.file, invocation.args, {
+      encoding: "utf-8",
+      timeout: timeoutMs,
+      shell: invocation.shell
+    });
   } catch {
     return null;
   }

@@ -16,13 +16,39 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIB_DIR="$(cd "${SCRIPT_DIR}/../lib" && pwd)"
 
 if ! command -v jq &>/dev/null; then
   echo "SKIP: jq ausente — testes requerem jq"
   exit 0
 fi
-if ! command -v python3 &>/dev/null; then
-  echo "SKIP: python3 ausente — testes requerem python3 (resolucao de workspace)"
+
+# onef_python (lib/platform.sh): resolve python3/python/py -3 com probe
+# funcional, rejeitando o stub quebrado da Microsoft Store no Windows — a
+# mesma resolucao usada pelo proprio aggregate.sh/common.sh em producao.
+# Sem isto, esta suite chamava "python3" diretamente (L24/L123/...), o que
+# trava no Windows quando "python3" e o alias da Microsoft Store (existe no
+# PATH, falha ao executar) — o interprete real costuma estar em "python".
+[[ -f "${LIB_DIR}/platform.sh" ]] && source "${LIB_DIR}/platform.sh" 2>/dev/null || true
+TEST_PY=""
+if declare -f onef_python &>/dev/null; then
+  TEST_PY=$(onef_python 2>/dev/null || printf '')
+fi
+[[ -z "$TEST_PY" ]] && TEST_PY=$(command -v python3 || command -v python || printf '')
+# Resolve para caminho absoluto quando possível: onef_python devolve apenas o
+# NOME do candidato ("python3"/"python"), nao o caminho resolvido — sem isto,
+# o Cenário 48 (windows-sim) quebra, porque REAL_PYTHON_BIN precisa continuar
+# apontando para o interprete real mesmo depois do PATH ser trocado para o
+# stub-dir simulado do cenário (onde um "python3" quebrado é colocado na
+# frente do PATH). Limitação conhecida: nao cobre o launcher "py -3" do
+# Windows (dois tokens, sem barra) — fora do escopo desta suite, que roda em
+# macOS/Linux.
+if [[ -n "$TEST_PY" && "$TEST_PY" != */* ]]; then
+  TEST_PY_RESOLVED=$(command -v "$TEST_PY" 2>/dev/null || printf '')
+  [[ -n "$TEST_PY_RESOLVED" ]] && TEST_PY="$TEST_PY_RESOLVED"
+fi
+if [[ -z "$TEST_PY" ]]; then
+  echo "SKIP: nenhum interpretador Python funcional — testes requerem Python (resolucao de workspace)"
   exit 0
 fi
 
@@ -120,7 +146,7 @@ make_request_ext() {
 # hardcoded expiram assim que o relógio real ultrapassa o valor escolhido —
 # foi exatamente isso que quebrou este arquivo quando 2026-08-21/22 deixaram
 # de estar no futuro. Offsets em horas eliminam essa fragilidade.
-NOW_MS=$(python3 -c 'import time; print(int(time.time() * 1000))')
+NOW_MS=$($TEST_PY -c 'import time; print(int(time.time() * 1000))')
 HOUR_MS=$((3600 * 1000))
 T_PRE=$((NOW_MS - 24 * HOUR_MS))     # antes do bootstrap — nunca reivindicável (Cenário 1)
 T_NEW1=$((NOW_MS + 1 * HOUR_MS))     # após o watermark do bootstrap (Cenário 2)
@@ -454,7 +480,7 @@ if [[ "$STRUCT_IDS" == "call-struct-1,call-struct-2" ]] \
   pass "transcript estrutural detectou 2 subagentes únicos, preservou 4.5 créditos do pai e não persistiu prompt livre"
 else
   STRUCT_TURNS_DEBUG=$(jq -c '{structuralSubagentCalls,turns:(.turns|length)}' "$STRUCT_TURNS_FILE" 2>/dev/null || printf 'turns-file-absent')
-  STRUCT_LOG_DEBUG=$(tail -5 "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | tr '\n' ' ')
+  STRUCT_LOG_DEBUG=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | tr '\n' ' ')
   STRUCT_DISCOVERY_DEBUG=$(HOME="$FAKE_HOME" USAGE_TELEMETRY_HOME="$USAGE_TELEMETRY_HOME" bash -c 'source "$1/.github/hooks/usage-telemetry/lib/common.sh"; tel_find_workspace_file "GitHub.copilot-chat/transcripts/sessStruct.jsonl"' _ "$SCRIPT_DIR" 2>/dev/null)
   fail "extração estrutural incorreta — turns=$STRUCT_TURNS_DEBUG summary=$STRUCT_SUMMARY ids=$STRUCT_IDS credits=$STRUCT_TOTAL_CRED leak=${STRUCT_PROMPT_LEAK:-none} discovery=$STRUCT_DISCOVERY_DEBUG log=$STRUCT_LOG_DEBUG"
 fi
@@ -1148,7 +1174,7 @@ git -C "$REPO_TBS1" checkout -q -b feature/tbs-reflog
 RESULT_TBS1=$(cd "$REPO_TBS1" && source "${SCRIPT_DIR}/lib/common.sh" && tel_branch_start_ms "feature/tbs-reflog" 2>/dev/null)
 SOURCE_TBS1="${RESULT_TBS1##*|}"
 MS_TBS1="${RESULT_TBS1%%|*}"
-NOW_S_TBS1=$(python3 -c 'import time; print(int(time.time()))')
+NOW_S_TBS1=$($TEST_PY -c 'import time; print(int(time.time()))')
 if [[ "$SOURCE_TBS1" == "reflog" ]] && [[ "$MS_TBS1" =~ ^[0-9]+$ ]] && (( MS_TBS1 / 1000 > NOW_S_TBS1 - 60 )); then
   pass "reflog presente (checkout -b recente) -> source=reflog, timestamp próximo de agora"
 else
@@ -1177,7 +1203,7 @@ mkdir -p "$REPO_TBS3"
 git init -q "$REPO_TBS3"
 git -C "$REPO_TBS3" config user.email "test@example.com"
 git -C "$REPO_TBS3" config user.name "Test"
-OLD_EPOCH_S=$(( $(python3 -c 'import time; print(int(time.time()))') - 20 * 24 * 3600 ))
+OLD_EPOCH_S=$(( $($TEST_PY -c 'import time; print(int(time.time()))') - 20 * 24 * 3600 ))
 GIT_COMMITTER_DATE="@${OLD_EPOCH_S} +0000" GIT_AUTHOR_DATE="@${OLD_EPOCH_S} +0000" git -C "$REPO_TBS3" commit -q --allow-empty -m "base antiga (simula merge-base sem commit recente)"
 git -C "$REPO_TBS3" remote add origin "https://example.invalid/repo-tbs-lookbackcap.git"
 register_folder_workspace "hashTbsCap" "$REPO_TBS3"
@@ -1186,7 +1212,7 @@ git -C "$REPO_TBS3" checkout -q -b feature/tbs-lookback-cap
 RESULT_TBS3=$(cd "$REPO_TBS3" && source "${SCRIPT_DIR}/lib/common.sh" && tel_branch_start_ms "feature/tbs-lookback-cap" 2>/dev/null)
 SOURCE_TBS3="${RESULT_TBS3##*|}"
 MS_TBS3="${RESULT_TBS3%%|*}"
-NOW_MS_TBS3=$(python3 -c 'import time; print(int(time.time() * 1000))')
+NOW_MS_TBS3=$($TEST_PY -c 'import time; print(int(time.time() * 1000))')
 CAP_FLOOR_MS_TBS3=$((NOW_MS_TBS3 - 48 * 3600 * 1000))
 if [[ "$SOURCE_TBS3" == "lookback-cap" ]] && [[ "$MS_TBS3" =~ ^[0-9]+$ ]] && (( MS_TBS3 >= CAP_FLOOR_MS_TBS3 - 5000 )); then
   pass "merge-base de 20 dias atrás, sem reflog/commit próprio -> teto de lookback aplicado (source=lookback-cap), grampeado a ~48h atrás"
@@ -1236,7 +1262,7 @@ fi
 echo "== Cenário 43: repair-claims.sh — ledger contaminado é reparado via tombstone, nunca mais reivindicado, e o reparo é idempotente =="
 CONTAM_SESSION_ID="sessContam"
 mkdir -p "$USAGE_TELEMETRY_HOME/turns"
-CONTAM_OLD_MS=$(( $(python3 -c 'import time; print(int(time.time() * 1000))') - 30 * 24 * 3600 * 1000 ))
+CONTAM_OLD_MS=$(( $($TEST_PY -c 'import time; print(int(time.time() * 1000))') - 30 * 24 * 3600 * 1000 ))
 jq -n --arg sid "$CONTAM_SESSION_ID" --argjson cam "$CONTAM_OLD_MS" '
   { sessionId: $sid, startedAt: "2020-01-01T00:00:00Z", hostType: "vscode",
     turns: [ { requestId: "rContam", completedAt: $cam, startedAt: "2020-01-01T00:00:00Z", modelId: "m1",
@@ -1351,7 +1377,7 @@ fi
 # bloco 1 permanece intocado.
 git -C "$REPO_AIP" commit -q -m "normalize com marcador AIP"
 
-T_AIP1=$(python3 -c 'import time; print(int(time.time()*1000))')
+T_AIP1=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
 REQ_AIP1=$(make_request "rAip1" "$T_AIP1" 50 5 1 500 "claude-sonnet-5" "fiserv-implementation")
 write_transcript "$STORAGE_BASE/hashAIP/chatSessions/sessAip.jsonl" "sessAip" "2020-01-01T00:00:00Z" "claude-sonnet-5" "[$REQ_AIP1]" \
   "[1flow-usage] agent=fiserv-implementation outcome=completed [/1flow-usage]"
@@ -1376,6 +1402,460 @@ if [[ "$AIP_BLOCK2_SEQ" == "2" ]] && [[ "$AIP_BLOCK2_EVIDENCE" == "agent-declare
   pass "após commit real, novo bloco (seq=2) com turno real cujo modelId bate com o texto declarado -> evidenceStatus='agent-declared-corroborated'; bloco 1 permanece intocado com seus 2 codeContributions; agregado no topo soma 3"
 else
   fail "corroboração via execução real incorreta — seq2=$AIP_BLOCK2_SEQ evidencia2=$AIP_BLOCK2_EVIDENCE bloco1CC=$AIP_BLOCK1_STILL_HAS_CC topoCC=$AIP_TOP_CC_COUNT"
+fi
+
+echo ""
+echo "== Cenário 45: métrica anterior com BOM (ADR-0011) não perde histórico de blocks[] =="
+REPO_BOM="$FAKE_HOME/repo-bom"
+make_repo "$REPO_BOM"
+register_folder_workspace "hashBOM" "$REPO_BOM"
+BRANCH_BOM=$(git -C "$REPO_BOM" branch --show-current)
+git -C "$REPO_BOM" checkout -q -b feature/bom-regressao
+T_BOM1=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_BOM1=$(make_request "rBom1" "$T_BOM1" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashBOM/chatSessions/sessBom.jsonl" "sessBom" "2020-01-01T00:00:00Z" "m1" "[$REQ_BOM1]"
+run_aggregate "$REPO_BOM"
+FILE_BOM=$(metrics_file_for "$REPO_BOM" "feature/bom-regressao")
+BLOCKS_BEFORE_BOM=$(jq -r '.blocks | length' "$FILE_BOM" 2>/dev/null)
+
+# Simula um arquivo gravado por uma instalação sem a correção desta ADR (ex.:
+# PowerShell no Windows) — prefixa BOM UTF-8 ao conteúdo existente.
+BOM_TMP=$(mktemp)
+printf '\xef\xbb\xbf' > "$BOM_TMP"
+cat "$FILE_BOM" >> "$BOM_TMP"
+mv "$BOM_TMP" "$FILE_BOM"
+
+T_BOM2=$((T_BOM1 + HOUR_MS))
+REQ_BOM2=$(make_request "rBom2" "$T_BOM2" 20 2 1 200 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashBOM/chatSessions/sessBom.jsonl" "sessBom" "2020-01-01T00:00:00Z" "m1" "[$REQ_BOM1, $REQ_BOM2]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessBom.state.json"
+run_aggregate "$REPO_BOM"
+
+BLOCKS_AFTER_BOM=$(jq -r '.blocks | length' "$FILE_BOM" 2>/dev/null)
+HAS_BOM_AFTER=$(head -c 3 "$FILE_BOM" | od -An -tx1 | tr -d ' \n')
+if [[ "$BLOCKS_BEFORE_BOM" == "1" ]] && [[ "$BLOCKS_AFTER_BOM" == "2" ]] && [[ "$HAS_BOM_AFTER" != "efbbbf" ]]; then
+  pass "BOM em métrica existente foi tolerado na leitura (histórico preservado: 1 -> 2 blocks) e o arquivo regravado não tem BOM"
+else
+  fail "regressão do bug de perda de histórico por BOM — blocksAntes=$BLOCKS_BEFORE_BOM blocksDepois=$BLOCKS_AFTER_BOM bomDepois=$HAS_BOM_AFTER"
+fi
+
+echo "== Cenário 46: métrica anterior com CRLF (ADR-0011) é tolerada e a regravação sai sem CR =="
+REPO_CRLF="$FAKE_HOME/repo-crlf"
+make_repo "$REPO_CRLF"
+register_folder_workspace "hashCRLF" "$REPO_CRLF"
+git -C "$REPO_CRLF" checkout -q -b feature/crlf-regressao
+T_CRLF1=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_CRLF1=$(make_request "rCrlf1" "$T_CRLF1" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCRLF/chatSessions/sessCrlf.jsonl" "sessCrlf" "2020-01-01T00:00:00Z" "m1" "[$REQ_CRLF1]"
+run_aggregate "$REPO_CRLF"
+FILE_CRLF=$(metrics_file_for "$REPO_CRLF" "feature/crlf-regressao")
+BLOCKS_BEFORE_CRLF=$(jq -r '.blocks | length' "$FILE_CRLF" 2>/dev/null)
+
+# Simula a saída de jq.exe no Windows sem o wrapper de platform.sh (emite
+# CRLF) — injeta \r antes de cada \n do arquivo existente.
+CRLF_TMP=$(mktemp)
+awk '{printf "%s\r\n", $0}' "$FILE_CRLF" > "$CRLF_TMP"
+mv "$CRLF_TMP" "$FILE_CRLF"
+
+T_CRLF2=$((T_CRLF1 + HOUR_MS))
+REQ_CRLF2=$(make_request "rCrlf2" "$T_CRLF2" 20 2 1 200 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCRLF/chatSessions/sessCrlf.jsonl" "sessCrlf" "2020-01-01T00:00:00Z" "m1" "[$REQ_CRLF1, $REQ_CRLF2]"
+rm -f "$USAGE_TELEMETRY_HOME/cursors/sessCrlf.state.json"
+run_aggregate "$REPO_CRLF"
+
+BLOCKS_AFTER_CRLF=$(jq -r '.blocks | length' "$FILE_CRLF" 2>/dev/null)
+# grep -c sempre imprime uma contagem (mesmo "0" em caso de zero matches,
+# ainda que com exit code 1) — nao usar "|| printf '0'" aqui, pois isso
+# executaria AMBOS os comandos e duplicaria a saida (bug corrigido nesta
+# mesma mudanca).
+CR_COUNT_AFTER=$(LC_ALL=C grep -c $'\r' "$FILE_CRLF" 2>/dev/null)
+if [[ "$BLOCKS_BEFORE_CRLF" == "1" ]] && [[ "$BLOCKS_AFTER_CRLF" == "2" ]] && [[ "$CR_COUNT_AFTER" == "0" ]]; then
+  pass "CRLF em métrica existente foi tolerado na leitura (histórico preservado: 1 -> 2 blocks) e a regravação não contém CR"
+else
+  fail "regressão de tolerância a CRLF — blocosAntes=$BLOCKS_BEFORE_CRLF blocosDepois=$BLOCKS_AFTER_CRLF crDepois=$CR_COUNT_AFTER"
+fi
+
+echo "== Cenário 47: .code-workspace com BOM é resolvido corretamente (uri_to_path/load_json_tolerant, ADR-0011) =="
+REPO_G="$FAKE_HOME/repo-g"
+REPO_H="$FAKE_HOME/repo-h"
+make_repo "$REPO_G"
+make_repo "$REPO_H"
+WS_FILE_BOM="$FAKE_HOME/fullstack-bom.code-workspace"
+{
+  printf '\xef\xbb\xbf'
+  cat <<EOF
+{
+  "folders": [
+    { "path": "repo-g" },
+    { "path": "repo-h" }
+  ]
+}
+EOF
+} > "$WS_FILE_BOM"
+register_multiroot_workspace "hashGH" "$WS_FILE_BOM"
+RESOLVED_G=$(cd "$REPO_G" && tel_workspace_storage_dirs)
+RESOLVED_H=$(cd "$REPO_H" && tel_workspace_storage_dirs)
+if [[ "$RESOLVED_G" == "hashGH" ]] && [[ "$RESOLVED_H" == "hashGH" ]]; then
+  pass "workspace.json/.code-workspace com BOM UTF-8 resolvido normalmente (encoding='utf-8-sig')"
+else
+  fail "resolução de .code-workspace com BOM falhou — G='$RESOLVED_G' H='$RESOLVED_H'"
+fi
+
+echo ""
+echo "== Cenário 48 (windows-sim): aggregate.sh completo simulando o Windows — jq sem -b emitindo CRLF, python3 quebrado (stub da Microsoft Store) e uname MINGW simultaneamente =="
+# Nota de honestidade: o realpath/normcase de caminhos "C:/..." só se comporta
+# como caminho Windows de fato num Python RODANDO no Windows (ntpath) — um
+# Python real executado neste host (macOS/Linux, posixpath) não reproduz essa
+# semântica mesmo com uname/jq/python3 simulados. Por isso este cenário usa um
+# workspace POSIX normal (como os demais testes deste arquivo) para validar a
+# integração ponta a ponta dos 3 ajustes de portabilidade juntos (algo que
+# nenhum teste anterior cobre combinado); a transformação da URI
+# "file:///c%3A/..." em si (uri_to_path) é validada isoladamente logo abaixo.
+REPO_WINSIM="$FAKE_HOME/repo-windows-sim"
+make_repo "$REPO_WINSIM"
+register_folder_workspace "hashWinSim" "$REPO_WINSIM"
+git -C "$REPO_WINSIM" checkout -q -b feature/windows-sim
+
+STUB_WINSIM="$FAKE_HOME/.winsim-stub"
+mkdir -p "$STUB_WINSIM"
+
+# uname: simula Windows (MINGW) durante toda a execução do aggregate.sh —
+# ativa o wrapper de jq sem CRLF de hooks/lib/platform.sh.
+cat > "$STUB_WINSIM/uname" <<'STUBEOF'
+#!/bin/sh
+echo "MINGW64_NT-10.0"
+STUBEOF
+chmod +x "$STUB_WINSIM/uname"
+
+# jq: delega ao jq REAL (resolvido antes de alterar o PATH) e injeta CRLF —
+# reproduz jq < 1.6 no Windows, sem suporte a "-b".
+REAL_JQ_BIN=$(command -v jq)
+cat > "$STUB_WINSIM/jq" <<STUBEOF
+#!/bin/sh
+for a in "\$@"; do
+  if [ "\$a" = "-b" ]; then exit 2; fi
+done
+out=\$("$REAL_JQ_BIN" "\$@")
+status=\$?
+printf '%s\r\n' "\$out"
+exit \$status
+STUBEOF
+chmod +x "$STUB_WINSIM/jq"
+
+# python3: simula o stub quebrado da Microsoft Store (existe no PATH, falha ao executar).
+cat > "$STUB_WINSIM/python3" <<'STUBEOF'
+#!/bin/sh
+exit 9009
+STUBEOF
+chmod +x "$STUB_WINSIM/python3"
+
+# python: o interprete REAL (ja resolvido em TEST_PY, antes de alterar o
+# PATH) — onef_python deve rejeitar o python3 quebrado acima e resolver para
+# este.
+REAL_PYTHON_BIN="$TEST_PY"
+cat > "$STUB_WINSIM/python" <<STUBEOF
+#!/bin/sh
+exec "$REAL_PYTHON_BIN" "\$@"
+STUBEOF
+chmod +x "$STUB_WINSIM/python"
+
+T_WINSIM=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_WINSIM=$(make_request "rWinSim" "$T_WINSIM" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashWinSim/chatSessions/sessWinSim.jsonl" "sessWinSim" "2020-01-01T00:00:00Z" "m1" "[$REQ_WINSIM]"
+
+(
+  cd "$REPO_WINSIM" || exit 1
+  export PATH="$STUB_WINSIM:$PATH"
+  # uname simulado reporta MINGW, o que faz tel_ide_storage_root tentar a
+  # rota "APPDATA" (inexistente neste host de teste) em vez de Darwin/Linux —
+  # ONEFLOW_IDE_STORAGE_ROOT contorna isso apontando direto para o storage
+  # sintético já usado pelos demais cenários deste arquivo (valida também o
+  # próprio override, ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md).
+  export ONEFLOW_IDE_STORAGE_ROOT="$FAKE_HOME/Library/Application Support/Code/User"
+  bash "${SCRIPT_DIR}/aggregate.sh"
+) > /tmp/winsim-run.log 2>&1
+
+FILE_WINSIM=$(metrics_file_for "$REPO_WINSIM" "feature/windows-sim")
+HAS_BOM_WINSIM="false"
+[[ -f "$FILE_WINSIM" ]] && [[ "$(head -c 3 "$FILE_WINSIM" | od -An -tx1 | tr -d ' \n')" == "efbbbf" ]] && HAS_BOM_WINSIM="true"
+HAS_CR_WINSIM="false"
+[[ -f "$FILE_WINSIM" ]] && LC_ALL=C grep -qc $'\r' "$FILE_WINSIM" 2>/dev/null && HAS_CR_WINSIM="true"
+TURNS_WINSIM=$(jq -r '.totals.turns // 0' "$FILE_WINSIM" 2>/dev/null || printf '0')
+
+if [[ -f "$FILE_WINSIM" ]] && [[ "$HAS_BOM_WINSIM" == "false" ]] && [[ "$HAS_CR_WINSIM" == "false" ]] && [[ "$TURNS_WINSIM" == "1" ]]; then
+  pass "windows-sim: aggregate.sh com jq CRLF + python3 quebrado + uname MINGW simultâneos gera métrica válida, sem BOM/CR, com o turno atribuído"
+else
+  fail "windows-sim falhou — bom=$HAS_BOM_WINSIM cr=$HAS_CR_WINSIM turns=$TURNS_WINSIM arquivo='$FILE_WINSIM' log=$(cat /tmp/winsim-run.log 2>/dev/null) collector=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null)"
+fi
+
+echo "== Cenário 49: uri_to_path (Python embutido) decodifica 'file:///c%3A/...' para 'c:/...' (unitário, isolado de realpath) =="
+PY_FOR_URI_TEST="$TEST_PY"
+if [[ -n "$PY_FOR_URI_TEST" ]]; then
+  URI_DECODE_RESULT=$("$PY_FOR_URI_TEST" -c "
+import re
+from urllib.parse import urlparse, unquote
+
+def uri_to_path(uri):
+    path = unquote(urlparse(uri).path)
+    match = re.match(r'^/([A-Za-z]):(/.*)?\$', path)
+    if match:
+        drive, rest = match.group(1), match.group(2) or '/'
+        path = f'{drive}:{rest}'
+    return path
+
+print(uri_to_path('file:///c%3A/Users/test/repo-windows-sim'))
+")
+  if [[ "$URI_DECODE_RESULT" == "c:/Users/test/repo-windows-sim" ]]; then
+    pass "uri_to_path decodifica 'file:///c%3A/Users/test/repo-windows-sim' para 'c:/Users/test/repo-windows-sim' (sem a barra inicial antes da letra de drive)"
+  else
+    fail "uri_to_path deveria retornar 'c:/Users/test/repo-windows-sim' — obtido: '$URI_DECODE_RESULT'"
+  fi
+else
+  echo "  SKIP: nenhum Python disponível para o cenário 49"
+fi
+
+echo "== Cenário 50: python.exe nativo traduzindo stdout para CRLF (D2/D3, LBCO-1432) — reconfigure(newline='\n') em cada heredoc neutraliza a tradução; sem ele, claims.json ficaria vazio para sempre e NENHUM erro apareceria em collector.log =="
+REPO_PYCRLF="$FAKE_HOME/repo-python-crlf"
+make_repo "$REPO_PYCRLF"
+register_folder_workspace "hashPyCrlf" "$REPO_PYCRLF"
+git -C "$REPO_PYCRLF" checkout -q -b feature/python-crlf
+
+STUB_PYCRLF="$FAKE_HOME/.pycrlf-stub"
+mkdir -p "$STUB_PYCRLF"
+REAL_PY_CRLF="$TEST_PY"
+# python3: ausente/quebrado (igual ao Cenário 48) — forca onef_python a
+# resolver para o wrapper "python" abaixo em vez do python3 real do host.
+cat > "$STUB_PYCRLF/python3" <<'STUBEOF'
+#!/bin/sh
+exit 9009
+STUBEOF
+chmod +x "$STUB_PYCRLF/python3"
+# python: delega ao interprete REAL, mas só grava CRLF no stdout quando o
+# script recebido NÃO contém "reconfigure" — reproduz fielmente a regra
+# documentada do Python nativo do Windows (reconfigure(newline='\n')
+# desativa a tradução; sem ele, o runtime grava CRLF mesmo redirecionado
+# dentro do Git Bash). Script "-" (heredoc) e "-c" são ambos cobertos.
+cat > "$STUB_PYCRLF/python" <<STUBEOF
+#!/bin/sh
+TMP_OUT="\$(mktemp)"
+HAS_RECONFIGURE=0
+if [ "\$1" = "-" ]; then
+  TMP_SCRIPT="\$(mktemp)"
+  cat > "\$TMP_SCRIPT"
+  grep -q "reconfigure" "\$TMP_SCRIPT" && HAS_RECONFIGURE=1
+  shift
+  "$REAL_PY_CRLF" "\$TMP_SCRIPT" "\$@" > "\$TMP_OUT"
+  RC=\$?
+  rm -f "\$TMP_SCRIPT"
+elif [ "\$1" = "-c" ]; then
+  case "\$2" in
+    *reconfigure*) HAS_RECONFIGURE=1 ;;
+  esac
+  "$REAL_PY_CRLF" "\$@" > "\$TMP_OUT"
+  RC=\$?
+else
+  "$REAL_PY_CRLF" "\$@" > "\$TMP_OUT"
+  RC=\$?
+fi
+if [ "\$HAS_RECONFIGURE" = "1" ]; then
+  cat "\$TMP_OUT"
+else
+  awk '{printf "%s\r\n", \$0}' "\$TMP_OUT"
+fi
+rm -f "\$TMP_OUT"
+exit \$RC
+STUBEOF
+chmod +x "$STUB_PYCRLF/python"
+
+T_PYCRLF=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_PYCRLF=$(make_request "rPyCrlf" "$T_PYCRLF" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPyCrlf/chatSessions/sessPyCrlf.jsonl" "sessPyCrlf" "2020-01-01T00:00:00Z" "m1" "[$REQ_PYCRLF]"
+
+(
+  export PATH="$STUB_PYCRLF:$PATH"
+  run_aggregate "$REPO_PYCRLF"
+) > /tmp/pycrlf-run.log 2>&1
+
+FILE_PYCRLF=$(metrics_file_for "$REPO_PYCRLF" "feature/python-crlf")
+TURNS_PYCRLF=$(jq -r '.totals.turns // 0' "$FILE_PYCRLF" 2>/dev/null || printf '0')
+if [[ -f "$FILE_PYCRLF" ]] && [[ "$TURNS_PYCRLF" == "1" ]]; then
+  pass "python-crlf: reconfigure(newline='\\n') neutraliza a tradução CRLF do python.exe nativo — métrica gerada com o turno atribuído"
+else
+  fail "python-crlf: deveria gerar métrica com 1 turno mesmo com o python nativo simulado traduzindo CRLF — obtido turns=$TURNS_PYCRLF arquivo='$FILE_PYCRLF' log=$(cat /tmp/pycrlf-run.log 2>/dev/null)"
+fi
+
+echo "== Cenário 51: repositório com espaço no caminho (padrão OneDrive corporativo) — resolução de workspace e métrica não quebram =="
+REPO_SPACE="$FAKE_HOME/One Drive - Corp/Desktop/Novo Teste"
+make_repo "$REPO_SPACE"
+register_folder_workspace "hashSpacePath" "$REPO_SPACE"
+git -C "$REPO_SPACE" checkout -q -b feature/space-path
+
+T_SPACE=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_SPACE=$(make_request "rSpace" "$T_SPACE" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashSpacePath/chatSessions/sessSpace.jsonl" "sessSpace" "2020-01-01T00:00:00Z" "m1" "[$REQ_SPACE]"
+
+run_aggregate "$REPO_SPACE" > /tmp/space-run.log 2>&1
+
+FILE_SPACE=$(metrics_file_for "$REPO_SPACE" "feature/space-path")
+TURNS_SPACE=$(jq -r '.totals.turns // 0' "$FILE_SPACE" 2>/dev/null || printf '0')
+if [[ -f "$FILE_SPACE" ]] && [[ "$TURNS_SPACE" == "1" ]]; then
+  pass "space-path: repositório com espaço no caminho (estilo OneDrive) é resolvido e a métrica é gerada normalmente"
+else
+  fail "space-path: deveria gerar métrica com 1 turno para repo com espaço no path — obtido turns=$TURNS_SPACE arquivo='$FILE_SPACE' log=$(cat /tmp/space-run.log 2>/dev/null)"
+fi
+
+echo "== Cenário 52: falha da ordenação por mtime (Passo 1b) — fallback 'sort -u | head' garante que a métrica não fica vazia, e a falha é registrada (sem silenciar) em collector.log =="
+STUB_SORTFAIL="$FAKE_HOME/.sortfail-stub"
+mkdir -p "$STUB_SORTFAIL"
+REAL_PY_SORTFAIL="$TEST_PY"
+cat > "$STUB_SORTFAIL/python3" <<'STUBEOF'
+#!/bin/sh
+exit 9009
+STUBEOF
+chmod +x "$STUB_SORTFAIL/python3"
+# python: delega normalmente para QUALQUER heredoc, exceto o de ordenação
+# por mtime do aggregate.sh (identificado pela função única "mtime_of"
+# daquele script) — simula uma falha pontual só naquele passo.
+cat > "$STUB_SORTFAIL/python" <<STUBEOF
+#!/bin/sh
+if [ "\$1" = "-" ]; then
+  TMP_SCRIPT="\$(mktemp)"
+  cat > "\$TMP_SCRIPT"
+  shift
+  if grep -q "mtime_of" "\$TMP_SCRIPT"; then
+    rm -f "\$TMP_SCRIPT"
+    exit 1
+  fi
+  "$REAL_PY_SORTFAIL" "\$TMP_SCRIPT" "\$@"
+  RC=\$?
+  rm -f "\$TMP_SCRIPT"
+  exit \$RC
+fi
+exec "$REAL_PY_SORTFAIL" "\$@"
+STUBEOF
+chmod +x "$STUB_SORTFAIL/python"
+
+REPO_SORTFAIL="$FAKE_HOME/repo-sortfail"
+make_repo "$REPO_SORTFAIL"
+register_folder_workspace "hashSortFail" "$REPO_SORTFAIL"
+git -C "$REPO_SORTFAIL" checkout -q -b feature/sortfail
+
+T_SORTFAIL=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_SORTFAIL=$(make_request "rSortFail" "$T_SORTFAIL" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashSortFail/chatSessions/sessSortFail.jsonl" "sessSortFail" "2020-01-01T00:00:00Z" "m1" "[$REQ_SORTFAIL]"
+
+(
+  export PATH="$STUB_SORTFAIL:$PATH"
+  run_aggregate "$REPO_SORTFAIL"
+) > /tmp/sortfail-run.log 2>&1
+
+FILE_SORTFAIL=$(metrics_file_for "$REPO_SORTFAIL" "feature/sortfail")
+TURNS_SORTFAIL=$(jq -r '.totals.turns // 0' "$FILE_SORTFAIL" 2>/dev/null || printf '0')
+LOGGED_SORTFAIL="false"
+grep -qF "ordenacao por mtime falhou" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null && LOGGED_SORTFAIL="true"
+if [[ -f "$FILE_SORTFAIL" ]] && [[ "$TURNS_SORTFAIL" == "1" ]] && [[ "$LOGGED_SORTFAIL" == "true" ]]; then
+  pass "sortfail: ordenação por mtime falhando usa o fallback sort -u|head e registra o motivo em collector.log, sem perder o turno"
+else
+  fail "sortfail: esperava métrica com 1 turno e log de degradação — turns=$TURNS_SORTFAIL logged=$LOGGED_SORTFAIL arquivo='$FILE_SORTFAIL' log=$(cat /tmp/sortfail-run.log 2>/dev/null)"
+fi
+
+echo "== Cenário 53: tel_json_escape com python nativo traduzindo CRLF e texto acentuado — saída idêntica à do Python real (oracle), sempre JSON válido =="
+STUB_JSONESC="$FAKE_HOME/.jsonesc-stub"
+mkdir -p "$STUB_JSONESC"
+REAL_PY_JSONESC="$TEST_PY"
+cat > "$STUB_JSONESC/python3" <<'STUBEOF'
+#!/bin/sh
+exit 9009
+STUBEOF
+chmod +x "$STUB_JSONESC/python3"
+cat > "$STUB_JSONESC/python" <<STUBEOF
+#!/bin/sh
+TMP_OUT="\$(mktemp)"
+"$REAL_PY_JSONESC" "\$@" > "\$TMP_OUT"
+RC=\$?
+awk '{printf "%s\r\n", \$0}' "\$TMP_OUT"
+rm -f "\$TMP_OUT"
+exit \$RC
+STUBEOF
+chmod +x "$STUB_JSONESC/python"
+
+INPUT_53=$'ação\r\n"x"'
+EXPECTED_53=$("$REAL_PY_JSONESC" -c "
+import sys, json
+sys.stdout.write(json.dumps(sys.argv[1]))
+" "$INPUT_53")
+ESCAPED_53=$(
+  export PATH="$STUB_JSONESC:$PATH"
+  source "${SCRIPT_DIR}/lib/common.sh"
+  tel_json_escape "$INPUT_53"
+)
+VALID_JSON_53="false"
+printf '%s' "$ESCAPED_53" | jq empty >/dev/null 2>&1 && VALID_JSON_53="true"
+if [[ "$ESCAPED_53" == "$EXPECTED_53" ]] && [[ "$VALID_JSON_53" == "true" ]]; then
+  pass "tel_json_escape: idêntico ao Python real mesmo com stdout traduzido para CRLF, e sempre JSON válido"
+else
+  fail "tel_json_escape: esperado '$EXPECTED_53' (json válido) — obtido '$ESCAPED_53' (json válido: $VALID_JSON_53)"
+fi
+
+echo "== Cenário 54: transcript candidato inexistente após a ordenação — aviso de CONTAGEM em collector.log, nunca o caminho literal (privacidade), sem perder o turno real =="
+STUB_MISSING="$FAKE_HOME/.missingpath-stub"
+mkdir -p "$STUB_MISSING"
+REAL_PY_MISSING="$TEST_PY"
+cat > "$STUB_MISSING/python3" <<'STUBEOF'
+#!/bin/sh
+exit 9009
+STUBEOF
+chmod +x "$STUB_MISSING/python3"
+# python: delega normalmente, mas no passo de ordenação por mtime (mesma
+# deteccao da Cenário 52) acrescenta UMA linha extra com um caminho que não
+# existe no disco — simula um candidato que desapareceu entre a listagem e
+# o uso (ou qualquer outra causa de divergência).
+cat > "$STUB_MISSING/python" <<STUBEOF
+#!/bin/sh
+if [ "\$1" = "-" ]; then
+  TMP_SCRIPT="\$(mktemp)"
+  cat > "\$TMP_SCRIPT"
+  shift
+  if grep -q "mtime_of" "\$TMP_SCRIPT"; then
+    "$REAL_PY_MISSING" "\$TMP_SCRIPT" "\$@"
+    RC=\$?
+    echo "/tmp/nao-existe-mais-\$\$.jsonl"
+    rm -f "\$TMP_SCRIPT"
+    exit \$RC
+  fi
+  "$REAL_PY_MISSING" "\$TMP_SCRIPT" "\$@"
+  RC=\$?
+  rm -f "\$TMP_SCRIPT"
+  exit \$RC
+fi
+exec "$REAL_PY_MISSING" "\$@"
+STUBEOF
+chmod +x "$STUB_MISSING/python"
+
+REPO_MISSING="$FAKE_HOME/repo-missingpath"
+make_repo "$REPO_MISSING"
+register_folder_workspace "hashMissingPath" "$REPO_MISSING"
+git -C "$REPO_MISSING" checkout -q -b feature/missing-path
+
+T_MISSING=$($TEST_PY -c 'import time; print(int(time.time()*1000))')
+REQ_MISSING=$(make_request "rMissing" "$T_MISSING" 10 1 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMissingPath/chatSessions/sessMissing.jsonl" "sessMissing" "2020-01-01T00:00:00Z" "m1" "[$REQ_MISSING]"
+
+(
+  export PATH="$STUB_MISSING:$PATH"
+  run_aggregate "$REPO_MISSING"
+) > /tmp/missingpath-run.log 2>&1
+
+FILE_MISSING=$(metrics_file_for "$REPO_MISSING" "feature/missing-path")
+TURNS_MISSING=$(jq -r '.totals.turns // 0' "$FILE_MISSING" 2>/dev/null || printf '0')
+LOGGED_COUNT_MISSING="false"
+grep -qE "transcript\(s\) candidato\(s\) inexistente" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null && LOGGED_COUNT_MISSING="true"
+LEAKED_PATH_MISSING="false"
+grep -qF "nao-existe-mais" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null && LEAKED_PATH_MISSING="true"
+if [[ -f "$FILE_MISSING" ]] && [[ "$TURNS_MISSING" == "1" ]] && [[ "$LOGGED_COUNT_MISSING" == "true" ]] && [[ "$LEAKED_PATH_MISSING" == "false" ]]; then
+  pass "missing-path: transcript inexistente após ordenação gera aviso de CONTAGEM em collector.log, sem vazar o caminho, e não perde o turno real"
+else
+  fail "missing-path: esperava turno preservado + aviso sem path — turns=$TURNS_MISSING logged=$LOGGED_COUNT_MISSING leaked=$LEAKED_PATH_MISSING arquivo='$FILE_MISSING' log=$(cat /tmp/missingpath-run.log 2>/dev/null)"
 fi
 
 echo ""

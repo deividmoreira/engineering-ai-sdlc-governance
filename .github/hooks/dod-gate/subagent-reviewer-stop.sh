@@ -17,6 +17,9 @@
 
 set -euo pipefail
 
+# Biblioteca de portabilidade compartilhada (jq sem CRLF no Windows) — fail-open.
+[[ -f "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/platform.sh" ]] && source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/platform.sh" 2>/dev/null || true
+
 if [[ "${SKIP_DOD_GATE:-}" == "true" ]]; then
   exit 0
 fi

@@ -157,15 +157,16 @@ mkdir -p ~/.1flow/telemetry && touch ~/.1flow/telemetry/disabled
 SKIP_USAGE_TELEMETRY=true git commit -m "..."
 ```
 
-**Requisitos**: `jq` (obrigatório) e `python3` (usado para resolver `workspaceStorage` multi-root e para extrair marcadores semânticos — sem ele, a coleta degrada graciosamente e registra o motivo em `collector.log`).
+**Requisitos**: `jq` (obrigatório) e um interpretador Python funcional — `python3`, `python` ou o launcher `py -3` no Windows (resolvido por `onef_python` em `hooks/lib/platform.sh`, usado para resolver `workspaceStorage` multi-root e para extrair marcadores semânticos — sem nenhum interpretador funcional, a coleta degrada graciosamente e registra o motivo em `collector.log`). No Windows, ver a seção "Suporte a Windows" abaixo.
 
 ## Portar para outro repositório
 
-Este diretório foi desenhado para ser copiado tal como está para qualquer outro repositório, junto com 2 pequenos arquivos de wiring que ficam fora dele (dispatcher genérico de pre-commit e step da telemetria):
+Este diretório foi desenhado para ser copiado tal como está para qualquer outro repositório, junto com 3 pequenos arquivos/pastas de wiring que ficam fora dele: o dispatcher genérico de pre-commit, o step da telemetria, e a biblioteca de portabilidade compartilhada (ver [ADR-0012](adr/0012-suporte-windows-e-lib-compartilhada.md), que amenda o [ADR-0004](adr/0004-layout-portavel-self-contained.md)):
 
 ```bash
 # A partir da raiz do repositório de origem:
 cp -R .github/hooks/usage-telemetry <repo-destino>/.github/hooks/usage-telemetry
+cp -R .github/hooks/lib <repo-destino>/.github/hooks/lib
 cp .github/hooks/pre-commit-dispatcher.sh <repo-destino>/.github/hooks/pre-commit-dispatcher.sh
 mkdir -p <repo-destino>/.github/hooks/pre-commit.d
 cp .github/hooks/pre-commit.d/10-usage-telemetry.sh <repo-destino>/.github/hooks/pre-commit.d/10-usage-telemetry.sh
@@ -174,7 +175,17 @@ cp .github/hooks/pre-commit.d/10-usage-telemetry.sh <repo-destino>/.github/hooks
 cd <repo-destino> && bash .github/hooks/usage-telemetry/install.sh
 ```
 
-Nada mais é necessário. Não há dependência de Node/npm, de nomes de repositório específicos, nem de caminho absoluto — os únicos requisitos são `git`, `jq` e `python3` (este último com degradação graciosa se ausente). As únicas convenções assumidas pelo coletor (não bloqueantes, fail-open se ausentes): a lista de branches base para estatísticas de diff (`ONEFLOW_BASE_BRANCHES`, default `develop main master`) e, opcionalmente, `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md` para resolver `scope.featureKey` (convenção do 1Flow SDLC — sem esse diretório, o campo permanece `null`).
+Não há dependência de Node/npm, de nomes de repositório específicos, nem de caminho absoluto — os requisitos são `git`, `jq` e um interpretador Python funcional (com degradação graciosa se ausente). As únicas convenções assumidas pelo coletor (não bloqueantes, fail-open se ausentes): a lista de branches base para estatísticas de diff (`ONEFLOW_BASE_BRANCHES`, default `develop main master`) e, opcionalmente, `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md` para resolver `scope.featureKey` (convenção do 1Flow SDLC — sem esse diretório, o campo permanece `null`).
+
+## Suporte a Windows (Git Bash)
+
+Ver [ADR-0012](adr/0012-suporte-windows-e-lib-compartilhada.md) para o detalhamento completo. Resumo:
+
+- **Instalação**: `.git/hooks/pre-commit` é um **shim gerenciado** (script `sh` simples), não mais um symlink — no Git Bash/MSYS sem modo desenvolvedor, `ln -s` é silenciosamente convertido numa cópia do dispatcher, o que quebrava a instalação. `install.sh` reconhece e migra automaticamente symlinks e cópias legadas.
+- **`jq`**: o Git for Windows não o empacota — instale com `winget install jqlang.jq`. Quando instalado sem suporte a `-b`/`--binary`, `hooks/lib/platform.sh` filtra o CRLF que ele emite.
+- **Python**: instale com `winget install Python.Python.3.12`. A resolução aceita `python3`, `python` ou `py -3`, rejeitando o stub quebrado da Microsoft Store.
+- **Diagnóstico**: `1flow-sdlc doctor --target .` reporta o estado de todos os pré-requisitos acima, incluindo o wrapper `run-hook.ps1` dos agent hooks e a resolução do Git Bash pelo CLI (nunca o bash do WSL).
+- **Sintoma: `claims.json` com `turns` sempre vazio e nenhuma métrica gerada, sem nenhum erro em `collector.log`**. Causa: o `python.exe` nativo do Windows traduz `\n` para CRLF no stdout redirecionado — mesmo dentro do Git Bash — o que corrompia a lista de transcripts ordenados por data de modificação com um `\r` residual no final de cada caminho; a checagem de existência do arquivo falhava silenciosamente para todas as sessões. Um segundo ponto relacionado: a resolução de `workspaceStorage` convertia apenas o caminho do repositório para a forma mista do Windows (`C:/Users/...`), mas não a raiz de armazenamento do VS Code, uma assimetria que também podia impedir a resolução do hash em certos layouts de caminho. Corrigido (ver [ADR-0012, adendo](adr/0012-suporte-windows-e-lib-compartilhada.md#adendo-2026-11-lbco-1432)): todo script Python cuja saída é lida pelo bash agora desativa a tradução de newline (`sys.stdout.reconfigure(newline='\n', encoding='utf-8')`) e todo caminho repassado ao Python nativo é convertido de forma simétrica. Se mesmo assim a suspeita persistir, rode `1flow-sdlc update --target .` para garantir a versão mais recente dos hooks e verifique `~/.1flow/telemetry/collector.log` — uma falha na ordenação por data passou a ser registrada lá (`ordenacao por mtime falhou`), em vez de silenciosa.
 
 ## Instalação verificável e reparo (install.sh --check)
 
@@ -309,7 +320,7 @@ Schema completo: `.github/hooks/usage-telemetry/schema/1flow-usage-metrics.schem
 - **Atribuição por ledger de posse**: turnos/marcadores anteriores ao primeiro commit após a adoção desta versão não são atribuídos retroativamente a nenhuma branch (proteção anti-retroativo — evita despejar meses de histórico local na primeira branch que commitar)
 - **Multi-root**: uma sessão de chat que toca mais de um repositório do workspace tem seus turnos atribuídos ao repositório cujo commit reivindicar primeiro; se o marcador semântico declarar `repo=` (schema 3.1), esse rótulo pode desempatar por `requestId` — sem ele, o comportamento é o mesmo de antes
 - **Copilot CLI** tem cobertura parcial — não testado nesta iteração (ver alternativas na ADR-0002)
-- Requer `jq` e, para resolução de workspace multi-root e extração de marcadores, `python3` — sem eles, a coleta degrada graciosamente
+- Requer `jq` e, para resolução de workspace multi-root e extração de marcadores, um interpretador Python funcional (`python3`/`python`/`py -3` no Windows) — sem eles, a coleta degrada graciosamente
 - **`totals.*` inclui, a partir do schema 3.1, o custo de turnos `cancelled`/`error`** (ver [ADR-0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md)) — não é diretamente comparável, numericamente, com artefatos commitados antes desta versão. Turnos persistidos por coletores anteriores não têm `turnState`/`modeInfo` e caem em `"unknown"`, sem correção retroativa possível
 - **Janela de nascimento da branch (`scope.branchStartMs`/`branchStartSource`) usa uma cascata desde o schema 3.2** (reflog local -> primeiro commit exclusivo -> merge-base -> teto de lookback `ONEFLOW_CLAIM_MAX_LOOKBACK_H`, default 48h — ver [ADR-0009](adr/0009-atribuicao-por-nascimento-de-branch.md)), substituindo a âncora anterior (apenas a data do commit do merge-base), que podia superatribuir turnos de dias/semanas antes do trabalho real começar
 - **`branch=`/`repo=` do marcador passam a VETAR (nunca conceder) a posse de um turno específico** quando divergem do branch/repo atuais, desde o schema 3.2 — marcadores sem `requestId` resolvido não são vetados por este mecanismo (fallback por sessão, limitação conhecida documentada na ADR-0009)

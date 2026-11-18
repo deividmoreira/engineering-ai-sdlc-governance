@@ -3,7 +3,9 @@ set -uo pipefail
 
 # ============================================================================
 # telemetry-evidence-check.sh — Sinaliza (nunca bloqueia) evidencia de
-# telemetria de uso de IA (.1flow/metrics/*.json, schema 1.0) no diff do MR.
+# telemetria de uso de IA (.1flow/metrics/*.json, schema 1.0) e do relatorio
+# do DoD (docs/reports/dod/*.json) no diff do MR, incluindo encoding
+# (ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md).
 # Momento: merge-gate (job informativo, allow_failure)
 # Bloqueante: NAO — ver docs/adr/0009-instalacao-verificavel-de-hooks.md
 #
@@ -18,6 +20,14 @@ set -uo pipefail
 #     sem historico suficiente para calcular o diff).
 #   - Nao exige post-commit nem vinculo de SHA (removidos pela ADR-0011 da
 #     telemetria) — schema vigente e "1.0", com `blocks[]`.
+#   - BOM UTF-8 em um desses JSON e classificado REPROVADO (o sinal mais
+#     forte deste job) — mas o exit code deste script permanece SEMPRE 0,
+#     preservando o contrato informativo/nao-bloqueante acima. A visibilidade
+#     do REPROVADO no log do job e a unica garantia desta checagem; um gate
+#     que efetivamente bloqueie merge por BOM, se desejado, deve ser
+#     implementado como job separado e explicitamente bloqueante no pipeline
+#     consumidor — nunca alterando o exit code deste arquivo.
+#   - CRLF (sem BOM) e apenas um aviso — JSON valido com CRLF nao e reprovado.
 #
 # Variaveis de ambiente:
 #   ONEFLOW_BASE_BRANCHES - branches base candidatas para o diff, separadas
@@ -58,20 +68,47 @@ if [[ -z "$BASE_SHA" ]]; then
 fi
 
 CHANGED_METRICS_FILES=$(git diff --name-only --diff-filter=ACM "$BASE_SHA"...HEAD -- '.1flow/metrics/*.json' 2>/dev/null || printf '')
+CHANGED_DOD_FILES=$(git diff --name-only --diff-filter=ACM "$BASE_SHA"...HEAD -- 'docs/reports/dod/*.json' 2>/dev/null || printf '')
 
-if [[ -z "$CHANGED_METRICS_FILES" ]]; then
-  echo "AUSENTE: nenhum arquivo .1flow/metrics/*.json no diff deste MR."
+if [[ -z "$CHANGED_METRICS_FILES" && -z "$CHANGED_DOD_FILES" ]]; then
+  echo "AUSENTE: nenhum arquivo .1flow/metrics/*.json ou docs/reports/dod/*.json no diff deste MR."
   echo "Pode ser: opt-out deliberado, bot/automacao, commit sem uso de IA, ou hook de telemetria nao instalado."
   echo "Para garantir a instalacao: bash .github/hooks/usage-telemetry/install.sh --check"
   exit 0
 fi
 
+# check_encoding <arquivo>: imprime "bom", "crlf", "bom+crlf" ou "" (limpo).
+check_encoding() {
+  local file="$1"
+  local has_bom="false" has_crlf="false"
+  [[ "$(head -c 3 -- "$file" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \n')" == "efbbbf" ]] && has_bom="true"
+  LC_ALL=C grep -qc $'\r' -- "$file" 2>/dev/null && has_crlf="true"
+  if [[ "$has_bom" == "true" && "$has_crlf" == "true" ]]; then
+    printf 'bom+crlf'
+  elif [[ "$has_bom" == "true" ]]; then
+    printf 'bom'
+  elif [[ "$has_crlf" == "true" ]]; then
+    printf 'crlf'
+  fi
+}
+
 VALID_COUNT=0
 INVALID_COUNT=0
+BOM_COUNT=0
+CRLF_WARN_COUNT=0
 
 while IFS= read -r metrics_file; do
   [[ -z "$metrics_file" ]] && continue
   [[ -f "$metrics_file" ]] || continue
+
+  ENCODING=$(check_encoding "$metrics_file")
+  if [[ "$ENCODING" == "bom" || "$ENCODING" == "bom+crlf" ]]; then
+    echo "REPROVADO: ${metrics_file} contem BOM UTF-8 — rode '1flow-sdlc doctor --fix' (ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md)."
+    BOM_COUNT=$((BOM_COUNT + 1))
+  elif [[ "$ENCODING" == "crlf" ]]; then
+    echo "AVISO: ${metrics_file} contem CRLF (nao bloqueante) — rode '1flow-sdlc doctor --fix' quando conveniente."
+    CRLF_WARN_COUNT=$((CRLF_WARN_COUNT + 1))
+  fi
 
   if ! command -v jq &>/dev/null; then
     echo "INDETERMINADO: jq ausente — nao e possivel validar o conteudo de ${metrics_file}."
@@ -90,7 +127,23 @@ while IFS= read -r metrics_file; do
   fi
 done <<< "$CHANGED_METRICS_FILES"
 
+while IFS= read -r dod_file; do
+  [[ -z "$dod_file" ]] && continue
+  [[ -f "$dod_file" ]] || continue
+
+  ENCODING=$(check_encoding "$dod_file")
+  if [[ "$ENCODING" == "bom" || "$ENCODING" == "bom+crlf" ]]; then
+    echo "REPROVADO: ${dod_file} contem BOM UTF-8 — rode '1flow-sdlc doctor --fix' (ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md)."
+    BOM_COUNT=$((BOM_COUNT + 1))
+  elif [[ "$ENCODING" == "crlf" ]]; then
+    echo "AVISO: ${dod_file} contem CRLF (nao bloqueante) — rode '1flow-sdlc doctor --fix' quando conveniente."
+    CRLF_WARN_COUNT=$((CRLF_WARN_COUNT + 1))
+  elif [[ -z "$ENCODING" ]]; then
+    echo "OK: ${dod_file} sem BOM/CRLF."
+  fi
+done <<< "$CHANGED_DOD_FILES"
+
 echo ""
-echo "[hook] Resumo: ${VALID_COUNT} arquivo(s) valido(s), ${INVALID_COUNT} arquivo(s) invalido(s)."
-echo "[hook] Este job e informativo e nunca bloqueia o merge (ver ADR-0009)."
+echo "[hook] Resumo: ${VALID_COUNT} arquivo(s) de metricas valido(s), ${INVALID_COUNT} invalido(s) por schema, ${BOM_COUNT} REPROVADO(s) por BOM, ${CRLF_WARN_COUNT} aviso(s) de CRLF."
+echo "[hook] Este job e informativo e nunca bloqueia o merge (ver ADR-0009); REPROVADO por BOM e o sinal mais forte, mas ainda assim nao falha o pipeline por si so."
 exit 0

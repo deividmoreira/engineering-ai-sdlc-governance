@@ -24,3 +24,8 @@ app/.github/
 __pycache__/
 *.pyc
 .venv/
+
+temp/
+
+# 1Flow — logs locais de diagnostico (nunca versionados; ver ADR-0012 hooks Windows)
+.1flow/hooks-windows.log

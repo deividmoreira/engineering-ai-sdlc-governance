@@ -237,9 +237,43 @@ describe("cli commands integration (doctor/--json)", () => {
 
     const result = runCli(["update", "--check", "--json"]);
 
-    const parsed = JSON.parse(result.stdout) as { updateAvailable: boolean; message: string };
+    const parsed = JSON.parse(result.stdout) as {
+      updateAvailable: boolean;
+      message: string;
+      currentVersion: string;
+      source: string;
+    };
     expect(typeof parsed.updateAvailable).toBe("boolean");
     expect(typeof parsed.message).toBe("string");
+    expect(typeof parsed.currentVersion).toBe("string");
+    // runCli() sempre define ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1 — fail-open esperado.
+    expect(parsed.source).toBe("disabled");
+  });
+
+  it("update --check --json --max-age reuses a seeded version cache without calling the registry", async () => {
+    if (!(await distExists())) {
+      return;
+    }
+
+    const tempHome = await createTempRoot("update-cache-home-");
+    const cacheDir = path.join(tempHome, ".onefiserv-ai-flow");
+    await mkdir(cacheDir, { recursive: true });
+    await writeFile(
+      path.join(cacheDir, "version-check.json"),
+      JSON.stringify({ lastCheckedAt: Date.now(), latestVersion: "99.0.0" }),
+      "utf8"
+    );
+
+    // Sem o kill-switch desta vez: queremos exercitar o caminho real de leitura do cache.
+    const stdout = execFileSync("node", [DIST_ENTRY, "update", "--check", "--json", "--max-age", "86400"], {
+      encoding: "utf8",
+      env: { ...process.env, HOME: tempHome, USERPROFILE: tempHome }
+    });
+
+    const parsed = JSON.parse(stdout) as { source: string; latestVersion: string | null; updateAvailable: boolean };
+    expect(parsed.source).toBe("cache");
+    expect(parsed.latestVersion).toBe("99.0.0");
+    expect(parsed.updateAvailable).toBe(true);
   });
 
   it("--json mode never leaks spinner/step-tracker output onto stderr (doctor/update)", async () => {

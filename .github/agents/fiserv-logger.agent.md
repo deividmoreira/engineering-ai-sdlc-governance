@@ -2,7 +2,7 @@
 name: fiserv-logger
 description: "Valida e padroniza logging estruturado compatível com Splunk CIM e Dynatrace context propagation. Use ao criar/modificar código de logging, configurar frameworks de log (logback, Pino, structlog), revisar PR com mudanças em logging, ou integrar Dynatrace RUM em frontend. Suporta Java, Node.js, Python, Angular, React, SQL, PL/SQL e Flutter."
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
-tools: [read, search, edit, runInTerminal, 'execute/getTerminalOutput']
+tools: ['read', 'search', 'edit', 'execute']
 agents: []
 handoffs:
   - label: "💬 Ask SDLC"
@@ -78,6 +78,10 @@ Ref: .github/instructions/observability.md | .github/instructions/guardrails.md 
 - `.github/instructions/quality-gates.md` — quality gate de logging
 - `.github/skills/logging-sensitive-data-check.md` — prevenção de dados sensíveis em logs
 - `.github/skills/structured-logging-standards.md/` — padrão completo com exemplos por stack
+
+## Branch desta execução
+
+Invocado como subagente (ex.: Etapa 6 do `fiserv-dod`): use a branch recebida na linha `Branch:` do prompt de delegação, sem resolver por conta própria. Invocado diretamente pelo usuário: resolva pelo protocolo de `.github/skills/environment-preflight/SKILL.md` (leitura de `.git/HEAD`, sem terminal; fallback para ferramenta de terminal e depois pergunta ao usuário — nunca assuma `main`).
 
 ## Telemetria de Uso 1Flow
 

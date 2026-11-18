@@ -141,10 +141,38 @@ describe("cli args", () => {
   });
 
   it("rejects --refresh outside of jira issue", () => {
-    expect(() => parseCliArgs(["init", "--refresh"])).toThrow(/validos apenas para jira issue/);
+    expect(() => parseCliArgs(["init", "--refresh"])).toThrow(/valido apenas para jira issue/);
   });
 
-  it("rejects --max-age outside of jira issue", () => {
-    expect(() => parseCliArgs(["doctor", "--max-age", "60"])).toThrow(/validos apenas para jira issue/);
+  it("rejects --max-age outside of jira issue or update --check", () => {
+    expect(() => parseCliArgs(["doctor", "--max-age", "60"])).toThrow(
+      /valido apenas para jira issue ou update --check/
+    );
+  });
+
+  it("parses update --check with --max-age", () => {
+    const parsed = parseCliArgs(["update", "--check", "--max-age", "86400"]);
+
+    expect(parsed.command).toBe("update");
+    expect(parsed.checkOnly).toBe(true);
+    expect(parsed.updateMaxAgeSeconds).toBe(86400);
+  });
+
+  it("rejects --max-age in update without --check", () => {
+    expect(() => parseCliArgs(["update", "--max-age", "60"])).toThrow(
+      /valido somente com --check/
+    );
+  });
+
+  it("rejects --max-age combined with update --yes", () => {
+    expect(() => parseCliArgs(["update", "--check", "--max-age", "60", "--yes"])).toThrow(
+      /valido somente com --check/
+    );
+  });
+
+  it("rejects --max-age combined with update --target", () => {
+    expect(() =>
+      parseCliArgs(["update", "--check", "--max-age", "60", "--target", "../meu-repo"])
+    ).toThrow(/valido somente com --check/);
   });
 });

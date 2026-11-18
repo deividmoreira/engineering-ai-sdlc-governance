@@ -11,6 +11,7 @@ import { fetchLatestVersionViaNpmView } from "../src/update/npmViewClient";
 describe("fetchLatestVersionViaNpmView", () => {
   afterEach(() => {
     spawnSyncMock.mockReset();
+    vi.doUnmock("../src/update/npmCommand");
   });
 
   it("parses a json-encoded version string", () => {
@@ -22,8 +23,21 @@ describe("fetchLatestVersionViaNpmView", () => {
     expect(spawnSyncMock).toHaveBeenCalledWith(
       "npm",
       ["view", "onefiserv-ai-flow", "version", "--json", "--registry=https://registry.example.com/"],
-      { encoding: "utf-8", timeout: 1000 }
+      { encoding: "utf-8", timeout: 1000, shell: false }
     );
+  });
+
+  it("returns null without spawning when resolveNpmInvocation reports UNSAFE_ARGS", async () => {
+    vi.doMock("../src/update/npmCommand", () => ({
+      resolveNpmInvocation: () => ({ error: "UNSAFE_ARGS" })
+    }));
+    vi.resetModules();
+    const { fetchLatestVersionViaNpmView: fetchWithMockedInvocation } = await import("../src/update/npmViewClient");
+
+    const result = fetchWithMockedInvocation("onefiserv-ai-flow", "https://registry.example.com/", 1000);
+
+    expect(result).toBeNull();
+    expect(spawnSyncMock).not.toHaveBeenCalled();
   });
 
   it("falls back to plain-text stdout when it is not valid json", () => {

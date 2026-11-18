@@ -81,7 +81,11 @@ if ! jq empty "$LEDGER_FILE" 2>/dev/null; then
   echo "erro: ledger invalido: $LEDGER_FILE" >&2
   exit 1
 fi
-PREV_LEDGER=$(cat "$LEDGER_FILE")
+# LEDGER_FILE ja foi validado acima (existe e e JSON valido) — repassado
+# direto via --slurpfile abaixo, nunca via --argjson (o ledger nao tem teto
+# de crescimento e um argumento literal de linha de comando eventualmente
+# estoura o limite do SO, bem menor no Windows/CreateProcess do que em
+# Linux/macOS — ver ADR-0012 e claims.jq).
 
 # Resolve repo_root para recalcular branchStartMs/remoteHash/branchSlug — se
 # nao informado explicitamente, tenta o diretorio atual.
@@ -152,7 +156,7 @@ if [[ -n "$STORAGE_HASHES" ]]; then
 fi
 
 REPAIRED_LEDGER=$(jq -n \
-  --argjson prevLedger "$PREV_LEDGER" \
+  --slurpfile prevLedger "$LEDGER_FILE" \
   --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
   --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
   --arg repo "$REPO_NAME" \

@@ -77,10 +77,8 @@ O arquivo de contexto contém 5 âncoras redundantes — cada uma com confiabili
 ## Algoritmo de Descoberta (3 Níveis)
 
 ### Passo 0 — Branch atual
-```bash
-git rev-parse --abbrev-ref HEAD
-```
-- Vazio, `"HEAD"` (detached), ou fora de repositório git → **encerrar silenciosamente** (fail-open)
+Resolva pelo protocolo de `.github/skills/environment-preflight/SKILL.md`: agente top-level lê `.git/HEAD` (sem terminal), com fallback para `git rev-parse --abbrev-ref HEAD` e, por último, pergunta ao usuário; agente invocado como subagente usa a branch recebida na linha `Branch:` do prompt de delegação do pai.
+- Sem branch resolvida (nenhum método aplicável) ou HEAD destacado fora de uma task identificável → **encerrar silenciosamente** (fail-open)
 
 ### Passo 1 — Extrair chave Jira da branch
 - Aplicar regex `[A-Z][A-Z0-9]+-[0-9]+` sobre o nome da branch, capturando a **última ocorrência**
@@ -162,11 +160,12 @@ O arquivo de contexto enriquece o trabalho com requisitos pré-definidos — nã
 
 Ao resolver a descoberta (positivo ou negativo), o agente que primeiro executa o protocolo **registra o resultado** em `/memories/session/task-context.md`. Agentes subsequentes **devem ler este cache antes de repetir a busca — mas só reutilizá-lo se `repo`, `worktree` e `branch` baterem com o estado git atual.**
 
-Formato do cache (ADR-0004):
+Formato do cache (ADR-0004; `branch_source` desde ADR-0013):
 ```
 repo: onefiserv-flow-ui
 worktree: /caminho/absoluto/para/o/repo
 branch: feature/LBCO-927
+branch_source: git-head
 head_sha: 26793e4
 path: docs/contexts/task/LBCO-79060/LBCO-927-task.context.md
 nivel: 1
@@ -175,11 +174,13 @@ candidatos_descartados: []
 checkpoint: docs/contexts/task/LBCO-79060/LBCO-927-checkpoint.md
 ```
 
+`branch_source` registra como a branch foi obtida: `git-head` (leitura de `.git/HEAD`), `terminal` (fallback via `git rev-parse`), `user` (perguntado ao usuário) ou `parent` (herdada de um agente pai via linha `Branch:` — ver `.github/skills/environment-preflight/SKILL.md`).
+
 Campos possíveis para `discovery_status`: `aprovado`, `nenhum`, `divergente-aguardando-confirmacao` — resultado da **descoberta** do arquivo de contexto, não confundir com o `Status geral` do checkpoint (que descreve o estado da **task**). `checkpoint` é `nenhum` quando o arquivo ainda não existe.
 
 **Regra de revalidação** — antes de reutilizar um cache existente:
-1. Comparar `repo` (nome do repositório atual) e `worktree` (`git rev-parse --show-toplevel`) com os valores gravados — divergência em qualquer um **invalida o cache inteiro**, refaça a descoberta do zero (workspace multi-root com branch homônima em repositório diferente).
-2. Comparar `branch` com `git rev-parse --abbrev-ref HEAD` — divergência invalida o cache.
+1. Comparar `repo` (nome do repositório atual) e `worktree` com os valores gravados — divergência em qualquer um **invalida o cache inteiro**, refaça a descoberta do zero (workspace multi-root com branch homônima em repositório diferente). Obtenha `worktree` pelo mesmo protocolo de `environment-preflight` (leitura de `.git`, com `git rev-parse --show-toplevel` apenas como fallback de terminal).
+2. Comparar `branch` com o resultado atual do protocolo de `environment-preflight` — divergência invalida o cache.
 3. Comparar `head_sha` com `git rev-parse HEAD` — divergência **não invalida** `path`/`nivel`/`discovery_status` (o arquivo de contexto não muda com commits de código), mas **qualquer evidência do checkpoint associada ao SHA antigo deve ser tratada como não revalidada** até nova verificação.
 
 Sem `git` disponível ou fora de um repositório → **fail-open**, seguir sem cache (mesma regra geral do protocolo).

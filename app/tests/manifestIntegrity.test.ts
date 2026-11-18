@@ -114,8 +114,13 @@ describe("manifest integrity", () => {
       // "hooks/usage-telemetry" e um hook de Git puro (wired via dependencies ->
       // pre-commit-dispatcher.sh), nao um agent hook do VS Code — nao segue a convencao
       // <nome>.json usada pelos demais (coverage-guard.json, dod-gate.json, lint-guard.json etc.).
+      // "hooks/lib" e "hooks/json-normalize" sao bibliotecas/scripts de suporte
+      // compartilhados (portabilidade Windows e normalizacao de JSON do
+      // DoD/telemetria — ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md),
+      // sem registro de agent hook proprio.
+      const HOOK_FOLDERS_WITHOUT_OWN_REGISTRY = ["hooks/usage-telemetry", "hooks/lib", "hooks/json-normalize"];
       const selectedHookFolders = selectedAssets.filter(
-        (asset) => /^hooks\/[^./]+$/.test(asset) && asset !== "hooks/usage-telemetry"
+        (asset) => /^hooks\/[^./]+$/.test(asset) && !HOOK_FOLDERS_WITHOUT_OWN_REGISTRY.includes(asset)
       );
       for (const hookFolder of selectedHookFolders) {
         expect(

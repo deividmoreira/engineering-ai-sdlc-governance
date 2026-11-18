@@ -28,9 +28,9 @@
 #
 # Uso:
 #   jq -n \
-#     --argjson prev "$PREV_OR_NULL" \
+#     --slurpfile prev "$PREV_METRICS_FILE" \
 #     --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
-#     --argjson ledger "$LEDGER_JSON" \
+#     --slurpfile ledger "$UPDATED_LEDGER_FILE" \
 #     --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
 #     --slurpfile aiProvenanceMarkers "$AI_PROVENANCE_NDJSON" \
 #     --argjson identity "$IDENTITY_JSON" \
@@ -45,6 +45,14 @@
 #     --arg repo "$REPO_NAME" \
 #     --arg remoteHash "$REMOTE_HASH" \
 #     --arg collectorVersion "$TEL_COLLECTOR_VERSION" \
+#
+# $prev e $ledger chegam via --slurpfile (nunca --argjson): ambos podem
+# crescer sem teto (metricas acumuladas da branch / ledger global de posse)
+# e um dia estourariam o limite de tamanho de linha de comando do SO — bem
+# menor no Windows (CreateProcess) do que em Linux/macOS. slurpfile le do
+# arquivo, nao do argv, entao o tamanho deixa de importar aqui (mesmo
+# raciocinio de claims.jq/ADR-0012). Ambos sao arrays de um elemento —
+# desembrulhados logo no topo do pipeline principal abaixo.
 #     --arg headCommit "$HEAD_COMMIT_OR_EMPTY" \
 #     --argjson vetoedTurns "$VETOED_TURNS_COUNT" \
 #     --argjson vetoedMarkers "$VETOED_MARKERS_COUNT" \
@@ -531,7 +539,9 @@ def executionSummaryFor($executions):
       )
     };
 
-($prev // emptyBase) as $base0
+($prev[0] // null) as $prev
+| ($ledger[0] // {}) as $ledger
+| ($prev // emptyBase) as $base0
 | ($turnsSessions[0] // []) as $allSessionsRaw
 | ($ledger.turns // {}) as $claimTurns
 | ($ledger.markers // {}) as $claimMarkers
