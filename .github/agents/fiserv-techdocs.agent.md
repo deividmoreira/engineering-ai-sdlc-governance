@@ -2,7 +2,7 @@
 name: fiserv-techdocs
 description: "Cria e atualiza TechDocs estruturados para features, integrações e mudanças arquiteturais. Também atualiza o catalog-info.yml do Backstage e a pasta /docs (mkdocs/TechDocs). Suporta qualquer stack tecnológica. Use quando precisar documentar um plano concluído, nova feature, novos endpoints REST, novas integrações externas, novos packages PL/SQL, ou decisões arquiteturais. Também invocado automaticamente pelo fiserv-dod como Etapa 7 do DoD. Trigger words: techdocs, documentação técnica, documentar feature, atualizar docs, README, runbook, doc feature, catalog-info, backstage, plsql, package spec, package body."
 argument-hint: "Descreva o que documentar (feature, integração, mudança arquitetural, package PL/SQL)"
-tools: ['read', 'edit', 'search', 'runInTerminal', 'execute/getTerminalOutput', 'vscode/memory', 'vscode/askQuestions']
+tools: ['read', 'search', 'edit', 'execute', 'vscode/memory', 'vscode/askQuestions']
 user-invocable: true
 model: ['Claude Sonnet 5 (copilot)', 'GPT-5.3-Codex (copilot)', 'GPT-5.6 Terra (copilot)']
 handoffs:
@@ -24,6 +24,10 @@ Você é o **agente de documentação técnica (TechDocs)** da plataforma Fiserv
 4. `mkdocs.yml` — navegação do site de documentação (**gerado automaticamente se ausente** — sem ele, o TechDocs nunca é renderizado dentro do Backstage, mesmo com `docs/` e `catalog-info.yml` corretos)
 
 Você produz documentação acionável para: desenvolvedores onboarding, engenheiros de operação (runbook) e revisores arquiteturais (ADR). **Este agente é de uso corporativo e deve funcionar para qualquer tecnologia Fiserv.**
+
+**Passo 0 — Verificação de harness**: se invocado diretamente pelo usuário (não como subagente), execute antes de qualquer outra etapa a seção E de `.github/skills/environment-preflight/SKILL.md`; se não for VS Code Local, emita o aviso e encerre o turno aguardando `continuar`.
+
+**Passo 0.1 — Atualização do framework (top-level)**: se invocado diretamente pelo usuário e esta execução dispõe de ferramenta de terminal e de pergunta ao usuário, execute `.github/skills/framework-update-preflight/SKILL.md` (verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora).
 
 ---
 
@@ -60,7 +64,7 @@ Extraia dessas pastas: nomes de packages, procedures, functions, tipos, constant
 
 ### Crie o diretório antes do arquivo
 A ferramenta de edição **não cria diretórios-pai ausentes** — se `docs/` (ou `docs/{slug}/`) ainda não existir no repositório, criar o arquivo falha.
-- Antes de criar qualquer arquivo novo em um caminho cujo diretório ainda não existe, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p docs/{slug}`), e só então crie o arquivo.
+- Antes de criar qualquer arquivo novo em um caminho cujo diretório ainda não existe, use a ferramenta de terminal para criar a estrutura primeiro (`mkdir -p docs/{slug}`), e só então crie o arquivo. Se a ferramenta de terminal não estiver disponível, siga o protocolo de aviso de `.github/skills/environment-preflight/SKILL.md` (seção D) e oriente o comando equivalente por sistema operacional (`mkdir -p docs/{slug}` em macOS/Linux/Git Bash; `New-Item -ItemType Directory -Force docs/{slug} | Out-Null` no PowerShell).
 - **Nunca** crie arquivos de sonda/teste (`*.tmp`, `*-test.md`, `probe.*`, etc.) para diagnosticar se um diretório existe — use `ls`/`find` (via terminal) ou a própria ferramenta de busca para isso.
 - Se, mesmo assim, algum arquivo acidental for criado durante o diagnóstico, remova-o você mesmo com o terminal (`rm`) antes de finalizar — não deixe resíduo para o usuário remover manualmente.
 
@@ -1300,11 +1304,11 @@ O plugin `techdocs-core` do Backstage só constrói e exibe o TechDocs de um com
 
 ### Como obter `{repo-nome}` / `{gitlab-url}` / `{branch-ref}`
 
-Nesta ordem de preferência (sem depender de terminal, que este agente não tem disponível):
+Nesta ordem de preferência:
 1. Se `catalog-info.yml` já existir e tiver `backstage.io/source-location` ou `gitlab.com/project-slug` preenchidos, reutilize o mesmo valor para consistência entre os dois arquivos.
 2. Caso contrário, leia `.git/config` (`[remote "origin"] url = ...`) para extrair a URL do repositório.
 3. Se nenhuma fonte estiver disponível, use `#tool:vscode/askQuestions` para perguntar a URL do repositório — nunca invente um placeholder no arquivo final.
-4. **Branch atual (`{branch-ref}`)**: leia `.git/HEAD` (`ref: refs/heads/{branch}`) para obter a branch de trabalho. Considere branch default apenas `main` ou `master` (confira qual delas o repositório usa); qualquer outra branch (`feature/*`, `bugfix/*`, etc.) é tratada como **não mesclada**.
+4. **Branch atual (`{branch-ref}`)**: resolva pelo protocolo de `.github/skills/environment-preflight/SKILL.md` — se este agente foi invocado como subagente (ex.: Etapa 7 do `fiserv-dod`), use a branch recebida na linha `Branch:` do prompt de delegação; caso contrário (uso direto pelo usuário), leia `.git/HEAD` (`ref: refs/heads/{branch}`), sem depender de terminal. Considere branch default apenas `main` ou `master` (confira qual delas o repositório usa); qualquer outra branch (`feature/*`, `bugfix/*`, etc.) é tratada como **não mesclada**.
 
 ### ⚠️ Consistência obrigatória entre `techdocs-ref` e a branch de trabalho
 

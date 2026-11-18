@@ -13,6 +13,10 @@
 
 set -euo pipefail
 
+# Biblioteca de portabilidade compartilhada (jq sem CRLF no Windows e resolver de
+# Python) — fail-open.
+[[ -f "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/platform.sh" ]] && source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/platform.sh" 2>/dev/null || true
+
 if [[ "${SKIP_DOD_GATE:-}" == "true" ]]; then
   exit 0
 fi
@@ -57,8 +61,25 @@ ${EDITED_FILES}"
 fi
 
 # Serializa contexto como JSON string com escaping correto
-if command -v python3 &>/dev/null; then
-  CONTEXT_JSON=$(printf '%s' "$CONTEXT" | python3 -c "import sys,json; print(json.dumps(sys.stdin.read()))")
+# onef_python (platform.sh): resolve python3/python/py -3 com probe funcional,
+# rejeitando o stub quebrado da Microsoft Store no Windows.
+PYTHON_BIN=""
+if declare -f onef_python &>/dev/null; then
+  PYTHON_BIN=$(onef_python)
+elif command -v python3 &>/dev/null; then
+  PYTHON_BIN="python3"
+fi
+
+if [[ -n "$PYTHON_BIN" ]]; then
+  CONTEXT_JSON=$(printf '%s' "$CONTEXT" | $PYTHON_BIN -c "
+import sys, json
+data = sys.stdin.buffer.read().decode('utf-8', 'replace')
+sys.stdout.write(json.dumps(data))
+" 2>/dev/null)
+  # Strip defensivo de CR: o python.exe nativo do Windows traduz '\n' para
+  # CRLF no stdout redirecionado mesmo dentro do Git Bash, deixando um '\r'
+  # residual no JSON embutido na resposta do hook.
+  CONTEXT_JSON="${CONTEXT_JSON%$'\r'}"
 elif command -v jq &>/dev/null; then
   CONTEXT_JSON=$(printf '%s' "$CONTEXT" | jq -Rs '.')
 else

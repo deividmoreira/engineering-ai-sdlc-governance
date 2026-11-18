@@ -132,19 +132,78 @@ else
 fi
 
 SORTED_TRANSCRIPTS_FILE="${WORK_DIR}/sorted_transcripts.txt"
-if [[ -s "$CANDIDATE_TRANSCRIPTS_FILE" ]] && command -v python3 &>/dev/null; then
-  python3 - "$CANDIDATE_TRANSCRIPTS_FILE" "$MAX_SESSIONS" <<'PYEOF' > "$SORTED_TRANSCRIPTS_FILE" 2>/dev/null
+PYTHON_BIN=""
+if declare -f onef_python &>/dev/null; then
+  PYTHON_BIN=$(onef_python 2>/dev/null || printf '')
+elif command -v python3 &>/dev/null; then
+  PYTHON_BIN="python3"
+fi
+if [[ -s "$CANDIDATE_TRANSCRIPTS_FILE" ]] && [[ -n "$PYTHON_BIN" ]]; then
+  # Pares "<original><TAB><forma mista>" em lote (onef_path_mixed_list,
+  # platform.sh) — necessario porque o Python nativo do Windows nao entende
+  # paths POSIX do Git Bash ("/c/...") quando chegam dentro de um ARQUIVO (a
+  # conversao automatica de argv do MSYS nao se aplica a conteudo de
+  # arquivo). Sem isso, os.path.getmtime() falha silenciosamente para todos
+  # os arquivos e a ordenacao por "mais recentes primeiro" fica sem efeito.
+  CANDIDATE_PAIRS_FILE="${WORK_DIR}/candidate_pairs.tsv"
+  if declare -f onef_path_mixed_list &>/dev/null; then
+    onef_path_mixed_list "$CANDIDATE_TRANSCRIPTS_FILE" > "$CANDIDATE_PAIRS_FILE" 2>/dev/null
+  else
+    awk '{print $0"\t"$0}' "$CANDIDATE_TRANSCRIPTS_FILE" > "$CANDIDATE_PAIRS_FILE" 2>/dev/null
+  fi
+
+  $PYTHON_BIN - "$CANDIDATE_PAIRS_FILE" "$MAX_SESSIONS" <<'PYEOF' > "$SORTED_TRANSCRIPTS_FILE" 2>/dev/null
 import sys, os
+try:
+    sys.stdout.reconfigure(newline='\n', encoding='utf-8')
+except (AttributeError, ValueError):
+    pass
+
 list_path, max_n = sys.argv[1], int(sys.argv[2])
-with open(list_path) as f:
-    files = [l.strip() for l in f if l.strip()]
-files = sorted(set(files), key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0, reverse=True)
-for f in files[:max_n]:
-    print(f)
+pairs = []
+with open(list_path, encoding='utf-8') as f:
+    for line in f:
+        line = line.rstrip('\n').rstrip('\r')
+        if not line:
+            continue
+        parts = line.split('\t', 1)
+        original = parts[0]
+        mixed = parts[1] if len(parts) > 1 else parts[0]
+        pairs.append((original, mixed))
+
+# Dedup pelo original, preservando a ultima ocorrencia (equivalente ao
+# set() da versao anterior).
+seen = {}
+for original, mixed in pairs:
+    seen[original] = mixed
+
+
+def mtime_of(mixed_path, original_path):
+    # Tenta a forma mista primeiro (a que o Python nativo do Windows
+    # entende); cai para o original (identidade fora do Windows, ou quando
+    # o lote nao converteu por algum motivo).
+    for candidate in (mixed_path, original_path):
+        try:
+            if candidate and os.path.exists(candidate):
+                return os.path.getmtime(candidate)
+        except OSError:
+            pass
+    return 0
+
+
+items = sorted(seen.items(), key=lambda kv: mtime_of(kv[1], kv[0]), reverse=True)
+for original, _mixed in items[:max_n]:
+    print(original)
 PYEOF
+  SORT_RC=$?
+  if [[ $SORT_RC -ne 0 || ! -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
+    tel_log_degraded "ordenacao por mtime falhou (rc=${SORT_RC}) - fallback sort -u | head"
+    sort -u "$CANDIDATE_TRANSCRIPTS_FILE" | head -n "$MAX_SESSIONS" > "$SORTED_TRANSCRIPTS_FILE"
+  fi
 elif [[ -s "$CANDIDATE_TRANSCRIPTS_FILE" ]]; then
-  # Sem python3: nao ha ordenacao por mtime portavel (ver notas de convenção) —
-  # melhor esforço, processa os N primeiros encontrados.
+  # Sem nenhum interprete Python funcional: nao ha ordenacao por mtime
+  # portavel (ver notas de convenção) — melhor esforço, processa os N
+  # primeiros encontrados.
   sort -u "$CANDIDATE_TRANSCRIPTS_FILE" | head -n "$MAX_SESSIONS" > "$SORTED_TRANSCRIPTS_FILE"
 else
   : > "$SORTED_TRANSCRIPTS_FILE"
@@ -161,8 +220,20 @@ NEW_MARKERS_NDJSON="${WORK_DIR}/candidate_markers.ndjson"
 EXTRACT_SCRIPT="${SCRIPT_DIR}/extract-usage.sh"
 
 if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
+  MISSING_TRANSCRIPTS_COUNT=0
   while IFS= read -r transcript_path; do
-    [[ -z "$transcript_path" || ! -f "$transcript_path" ]] && continue
+    # Strip defensivo de CR: o python.exe nativo do Windows traduz '\n' para
+    # CRLF no stdout redirecionado mesmo dentro do Git Bash (mesmo com o
+    # sys.stdout.reconfigure acima, em interpretes < 3.7 sem suporte a
+    # reconfigure). Sem isto, "[[ -f ]]" falha para TODAS as sessoes porque
+    # o caminho nunca bate com um arquivo real — a causa raiz original do
+    # claims.json ficar vazio para sempre, sem nenhum erro no collector.log.
+    transcript_path="${transcript_path%$'\r'}"
+    [[ -z "$transcript_path" ]] && continue
+    if [[ ! -f "$transcript_path" ]]; then
+      MISSING_TRANSCRIPTS_COUNT=$((MISSING_TRANSCRIPTS_COUNT + 1))
+      continue
+    fi
     session_id=$(basename "$transcript_path" .jsonl)
     printf '%s\n' "$session_id" >> "$CANDIDATE_SESSION_IDS_FILE"
 
@@ -173,6 +244,9 @@ if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
 
     tel_extract_markers_all "$transcript_path" "$session_id" >> "$NEW_MARKERS_NDJSON" 2>/dev/null || true
   done < "$SORTED_TRANSCRIPTS_FILE"
+  if [[ $MISSING_TRANSCRIPTS_COUNT -gt 0 ]]; then
+    tel_log_degraded "${MISSING_TRANSCRIPTS_COUNT} transcript(s) candidato(s) inexistente(s) apos ordenacao"
+  fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -196,10 +270,18 @@ else
 fi
 
 LEDGER_FILE="$(tel_home)/claims.json"
-PREV_LEDGER="null"
+# PREV_LEDGER_FILE materializa o conteudo do ledger (ou "null") em um
+# arquivo de trabalho para ser lido via --slurpfile abaixo, nunca via
+# --argjson. O ledger cresce sem teto (acumula posse de turnos/marcadores
+# de toda branch/repo ja processados nesta maquina) e passa-lo como
+# argumento literal de linha de comando eventualmente estoura o limite do
+# SO — bem menor no Windows (CreateProcess, ~32KB) do que em Linux/macOS
+# (ARG_MAX, tipicamente na casa de MB) — ver ADR-0012.
+PREV_LEDGER_FILE="${WORK_DIR}/prev_ledger.json"
+printf 'null' > "$PREV_LEDGER_FILE"
 if [[ -f "$LEDGER_FILE" ]]; then
   if jq empty "$LEDGER_FILE" 2>/dev/null; then
-    PREV_LEDGER=$(cat "$LEDGER_FILE")
+    cp "$LEDGER_FILE" "$PREV_LEDGER_FILE" 2>/dev/null || cat "$LEDGER_FILE" > "$PREV_LEDGER_FILE"
   else
     tel_log_degraded "ledger de posse invalido: $LEDGER_FILE — sera recriado"
   fi
@@ -207,7 +289,7 @@ fi
 
 NOW_ISO="$(tel_now_iso)"
 UPDATED_LEDGER=$(jq -n \
-  --argjson prevLedger "$PREV_LEDGER" \
+  --slurpfile prevLedger "$PREV_LEDGER_FILE" \
   --slurpfile turnsSessions "$CANDIDATE_TURNS_SESSIONS_FILE" \
   --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
   --arg repo "$REPO_NAME" \
@@ -218,11 +300,17 @@ UPDATED_LEDGER=$(jq -n \
   --argjson branchStartMs "$BRANCH_START_MS" \
   -f "${SCRIPT_DIR}/claims.jq" 2>>"$(tel_home)/collector.log")
 
+# UPDATED_LEDGER_FILE e a contraparte de PREV_LEDGER_FILE para a chamada
+# seguinte (aggregate.jq, mais abaixo) — mesmo motivo: nunca repassar o
+# ledger via --argjson.
+UPDATED_LEDGER_FILE="${WORK_DIR}/updated_ledger.json"
 if [[ -z "$UPDATED_LEDGER" ]]; then
   tel_log_degraded "claims.jq nao produziu saida — ledger preservado sem alteracoes"
-  UPDATED_LEDGER="$PREV_LEDGER"
+  UPDATED_LEDGER="$(cat "$PREV_LEDGER_FILE" 2>/dev/null || printf 'null')"
   [[ "$UPDATED_LEDGER" == "null" ]] && UPDATED_LEDGER='{"watermark":null,"turns":{},"markers":{}}'
+  printf '%s' "$UPDATED_LEDGER" > "$UPDATED_LEDGER_FILE"
 else
+  printf '%s' "$UPDATED_LEDGER" > "$UPDATED_LEDGER_FILE"
   tel_atomic_write "$LEDGER_FILE" "$UPDATED_LEDGER"
 fi
 
@@ -300,14 +388,25 @@ tel_scan_ai_provenance_markers >> "$AI_PROVENANCE_NDJSON" 2>>"$(tel_home)/collec
 # ---------------------------------------------------------------------------
 # Carrega métricas já commitadas (se existirem) e monta identidade/escopo
 # ---------------------------------------------------------------------------
+# Lê via tel_read_json_file (sanitiza BOM/CR) antes de validar com jq — um
+# BOM residual (gravado antes da normalização, ou por instalação desatualizada
+# em Windows) nunca deve fazer este bloco recriar o arquivo do zero e
+# descartar o histórico incremental de blocks[] (ver docs/adr/0011-...).
 PREV_METRICS="null"
 if [[ -f "$METRICS_FILE" ]]; then
-  if jq empty "$METRICS_FILE" 2>/dev/null; then
-    PREV_METRICS=$(cat "$METRICS_FILE")
+  PREV_METRICS_RAW="$(tel_read_json_file "$METRICS_FILE")"
+  if printf '%s' "$PREV_METRICS_RAW" | jq empty 2>/dev/null; then
+    PREV_METRICS="$PREV_METRICS_RAW"
   else
     tel_log_degraded "arquivo de metricas existente invalido: $METRICS_FILE — sera recriado"
   fi
 fi
+# Materializado em arquivo para --slurpfile (nunca --argjson) — mesmo
+# motivo do ledger acima: métricas já commitadas também crescem a cada
+# commit (blocks[] incrementais, ver ADR-0010) e não devem depender do
+# limite de linha de comando do SO.
+PREV_METRICS_FILE="${WORK_DIR}/prev_metrics.json"
+printf '%s' "$PREV_METRICS" > "$PREV_METRICS_FILE"
 
 IDENTITY_JSON=$(jq -n --arg h "$USER_HASH" --arg d "$USER_DOMAIN" '
   { userHash: ($h | if . == "" then null else . end), userDomain: ($d | if . == "" then null else . end), hostType: "vscode" }
@@ -346,9 +445,9 @@ if [[ -z "$FEATURE_KEY" && "$FEATURE_KEY_SOURCE" != "resolved" ]]; then
 fi
 
 NEW_METRICS=$(jq -n \
-  --argjson prev "$PREV_METRICS" \
+  --slurpfile prev "$PREV_METRICS_FILE" \
   --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
-  --argjson ledger "$UPDATED_LEDGER" \
+  --slurpfile ledger "$UPDATED_LEDGER_FILE" \
   --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
   --slurpfile aiProvenanceMarkers "$AI_PROVENANCE_NDJSON" \
   --argjson identity "$IDENTITY_JSON" \

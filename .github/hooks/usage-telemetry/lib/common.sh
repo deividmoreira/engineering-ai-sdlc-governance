@@ -26,6 +26,16 @@
 set -uo pipefail
 
 # ---------------------------------------------------------------------------
+# Biblioteca de portabilidade compartilhada (ver ADR-0012 em
+# .github/hooks/usage-telemetry/adr/ e docs/adr/) — traz onef_is_windows,
+# wrapper de jq sem CRLF, onef_python, sanitizacao BOM/CR e o shim de
+# pre-commit. Fail-open: ausencia do arquivo (instalacao desatualizada) nunca
+# interrompe a telemetria, apenas perde as melhorias de portabilidade.
+# ---------------------------------------------------------------------------
+# shellcheck source=../../lib/platform.sh
+source "${TEL_LIB_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}/../../lib/platform.sh" 2>/dev/null || true
+
+# ---------------------------------------------------------------------------
 # Versao do coletor — fonte unica (arquivo VERSION ao lado deste diretorio).
 # Evita o literal "usage-telemetry@vN" duplicado em aggregate.jq/schema/template.
 # ---------------------------------------------------------------------------
@@ -311,11 +321,11 @@ tel_metrics_file() {
 tel_metrics_is_empty() {
   local file="${1:-}"
   [[ -z "$file" || ! -f "$file" ]] && { printf 'true'; return 0; }
-  jq -r '
+  tel_read_json_file "$file" | jq -r '
     (.totals.turns == 0 and .totals.totalTokens == 0
      and ((.blocks // []) | length) == 0
      and (.byAgent | length) == 0 and (.byModel | length) == 0)
-  ' "$file" 2>/dev/null || printf 'true'
+  ' 2>/dev/null || printf 'true'
 }
 
 # tel_task_feature_key [branch]: localiza o arquivo de contexto de task
@@ -416,7 +426,17 @@ tel_task_feature_key_reason() {
 }
 
 # tel_ide_storage_root: raiz de workspaceStorage por SO. Vazio se não localizável.
+#
+# Environment variables:
+#   ONEFLOW_IDE_STORAGE_ROOT - sobrescreve a resolucao automatica (uso em
+#     testes e cenarios especiais, ex.: simular o layout do Windows em
+#     macOS/Linux sem precisar de uma maquina Windows real)
 tel_ide_storage_root() {
+  if [[ -n "${ONEFLOW_IDE_STORAGE_ROOT:-}" ]]; then
+    printf '%s' "$ONEFLOW_IDE_STORAGE_ROOT"
+    return 0
+  fi
+
   local uname_s
   uname_s=$(uname -s 2>/dev/null || printf '')
   case "$uname_s" in
@@ -427,9 +447,17 @@ tel_ide_storage_root() {
       printf '%s/.config/Code/User' "${HOME:-}"
       ;;
     *)
-      # Windows (Git Bash/WSL) ou desconhecido: melhor esforço via APPDATA.
+      # Windows (Git Bash/MSYS) ou desconhecido: melhor esforço via APPDATA.
+      # onef_path_posix (platform.sh) converte "C:\Users\..." para
+      # "/c/Users/..." quando disponivel (cygpath) — sem isso, testes de
+      # diretorio (-d) e find/glob no restante da cadeia falhariam com o
+      # caminho misto cru.
       if [[ -n "${APPDATA:-}" ]]; then
-        printf '%s/Code/User' "${APPDATA}"
+        local appdata_posix="${APPDATA}"
+        if declare -f onef_path_posix &>/dev/null; then
+          appdata_posix="$(onef_path_posix "$APPDATA")"
+        fi
+        printf '%s/Code/User' "${appdata_posix}"
       else
         printf ''
       fi
@@ -460,8 +488,30 @@ tel_find_workspace_file() {
 # tel_json_escape <string>: escapa uma string para uso como valor JSON (com aspas).
 tel_json_escape() {
   local input="${1:-}"
-  if command -v python3 &>/dev/null; then
-    printf '%s' "$input" | python3 -c "import sys,json; print(json.dumps(sys.stdin.read()))" 2>/dev/null && return 0
+  # onef_python (platform.sh): resolve python3/python/py -3 com probe
+  # funcional, rejeitando o stub quebrado da Microsoft Store no Windows.
+  local python_bin=""
+  if declare -f onef_python &>/dev/null; then
+    python_bin=$(onef_python 2>/dev/null || printf '')
+  elif command -v python3 &>/dev/null; then
+    python_bin="python3"
+  fi
+  if [[ -n "$python_bin" ]]; then
+    # Le o stdin explicitamente como UTF-8 (python.exe nativo no Windows usa
+    # cp1252 por padrao) e escreve sem quebra de linha final — o python.exe
+    # nativo traduz '\n' para CRLF no stdout redirecionado mesmo dentro do
+    # Git Bash, o que deixaria um '\r' residual no valor JSON retornado.
+    local out rc
+    out=$(printf '%s' "$input" | $python_bin -c "
+import sys, json
+data = sys.stdin.buffer.read().decode('utf-8', 'replace')
+sys.stdout.write(json.dumps(data))
+" 2>/dev/null)
+    rc=$?
+    if [[ $rc -eq 0 && -n "$out" ]]; then
+      printf '%s' "${out%$'\r'}"
+      return 0
+    fi
   fi
   if command -v jq &>/dev/null; then
     printf '%s' "$input" | jq -Rs '.' 2>/dev/null && return 0
@@ -475,9 +525,17 @@ tel_json_escape() {
 # tel_atomic_write <arquivo_destino> <conteudo>
 # Escreve via arquivo temporário no mesmo diretório + mv, evitando leituras
 # parciais por outros processos (ex.: aggregate.sh rodando em paralelo).
+#
+# Sanitiza o conteúdo antes de gravar (remove BOM UTF-8 inicial e todo CR —
+# ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md): garante UTF-8 sem BOM
+# e LF independente da origem do conteúdo (ex.: saída de jq.exe no Windows,
+# que emite CRLF quando o wrapper de platform.sh não está disponível).
 tel_atomic_write() {
   local dest="${1:?tel_atomic_write requer arquivo de destino}"
   local content="${2:-}"
+  if declare -f onef_sanitize_string &>/dev/null; then
+    content="$(onef_sanitize_string "$content")"
+  fi
   local dir
   dir=$(dirname "$dest")
   mkdir -p "$dir" 2>/dev/null || { tel_log_degraded "nao foi possivel criar diretorio $dir"; return 1; }
@@ -486,6 +544,23 @@ tel_atomic_write() {
   printf '%s' "$content" > "$tmp" 2>/dev/null || { tel_log_degraded "nao foi possivel escrever $tmp"; return 1; }
   mv -f "$tmp" "$dest" 2>/dev/null || { tel_log_degraded "nao foi possivel mover $tmp para $dest"; rm -f "$tmp" 2>/dev/null; return 1; }
   return 0
+}
+
+# tel_read_json_file <arquivo>
+# Lê um arquivo JSON e imprime o conteúdo em stdout SEM BOM UTF-8 inicial e
+# sem CR — nunca falha por causa de encoding. Usar sempre no lugar de
+# `cat <arquivo>` ao carregar métricas/JSON já commitados (ex.: PREV_METRICS
+# em aggregate.sh), para que um BOM residual (gravado antes desta correção,
+# ou por uma instalação desatualizada) nunca faça `jq empty` falhar e o
+# chamador recriar o arquivo do zero, descartando o histórico incremental.
+tel_read_json_file() {
+  local file="${1:?tel_read_json_file requer arquivo}"
+  [[ -f "$file" ]] || return 1
+  if declare -f onef_sanitize_string &>/dev/null; then
+    onef_sanitize_string "$(cat "$file" 2>/dev/null)"
+  else
+    cat "$file" 2>/dev/null
+  fi
 }
 
 # tel_now_iso: timestamp atual em ISO 8601 UTC.
@@ -504,8 +579,11 @@ tel_now_iso() {
 # por repositório — e este workspace é multi-root (várias pastas por
 # .code-workspace).
 #
-# Requer python3 (já é dependência leve usada por tel_json_escape). Sem
-# python3, retorna vazio e o chamador degrada graciosamente (fail-open).
+# Requer um interpretador Python funcional, resolvido via onef_python
+# (platform.sh: python3/python/py -3, rejeitando o stub quebrado da
+# Microsoft Store no Windows — ja e dependencia leve usada por
+# tel_json_escape). Sem nenhum interpretador funcional, retorna vazio e o
+# chamador degrada graciosamente (fail-open).
 tel_workspace_storage_dirs() {
   local repo_root
   repo_root=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
@@ -515,21 +593,71 @@ tel_workspace_storage_dirs() {
   storage_root="$(tel_ide_storage_root)"
   [[ -z "$storage_root" || ! -d "${storage_root}/workspaceStorage" ]] && { printf ''; return 0; }
 
-  if ! command -v python3 &>/dev/null; then
-    tel_log_degraded "python3 ausente - resolucao de workspaceStorage desabilitada"
+  local python_bin=""
+  if declare -f onef_python &>/dev/null; then
+    python_bin=$(onef_python 2>/dev/null || printf '')
+  elif command -v python3 &>/dev/null; then
+    python_bin="python3"
+  fi
+  if [[ -z "$python_bin" ]]; then
+    tel_log_degraded "nenhum interpretador Python funcional (python3/python/py -3) - resolucao de workspaceStorage desabilitada"
     printf ''
     return 0
   fi
 
-  python3 - "${storage_root}/workspaceStorage" "$repo_root" <<'PYEOF' 2>/dev/null
+  # onef_path_mixed (platform.sh): converte o repo_root (forma POSIX do Git
+  # Bash, "/c/Users/...") para a forma mista do Windows ("C:/Users/...") antes
+  # de repassar ao Python — necessário para comparar corretamente com os
+  # caminhos decodificados de URIs "file:///c%3A/..." (ver uri_to_path no
+  # bloco Python abaixo). Identidade fora do Windows (cygpath ausente).
+  #
+  # O MESMO vale para storage_root (usado pelo glob em workspaceStorage) —
+  # antes desta correção apenas repo_root era convertido, uma assimetria que
+  # fazia o glob falhar em certos layouts de path no Windows.
+  local repo_root_for_py="$repo_root"
+  local storage_root_for_py="$storage_root"
+  if declare -f onef_path_mixed &>/dev/null; then
+    repo_root_for_py="$(onef_path_mixed "$repo_root")"
+    storage_root_for_py="$(onef_path_mixed "$storage_root")"
+  fi
+
+  # Captura a saida do Python numa variavel (em vez de imprimir direto) para
+  # poder remover um '\r' residual por linha antes de devolver ao chamador:
+  # o python.exe nativo do Windows traduz '\n' para CRLF no stdout
+  # redirecionado mesmo dentro do Git Bash, mesmo com o
+  # sys.stdout.reconfigure abaixo em interpretes < 3.7 (sem suporte a
+  # reconfigure). aggregate.sh/repair-claims.sh recebem hashes ja limpos.
+  local py_out
+  py_out=$($python_bin - "${storage_root_for_py}/workspaceStorage" "$repo_root_for_py" <<'PYEOF' 2>/dev/null
 import sys, os, json, glob, re
+try:
+    sys.stdout.reconfigure(newline='\n', encoding='utf-8')
+except (AttributeError, ValueError):
+    pass
 from urllib.parse import urlparse, unquote
 
 
 def uri_to_path(uri):
     if not uri or not uri.startswith('file://'):
         return None
-    return unquote(urlparse(uri).path)
+    path = unquote(urlparse(uri).path)
+    # "file:///c%3A/Users/..." decodifica para "/c:/Users/..." — a barra
+    # inicial antes da letra de drive do Windows precisa ser removida para
+    # virar um caminho valido ("c:/Users/..."). Nao afeta caminhos POSIX
+    # (macOS/Linux), que nunca tem essa forma "/<letra>:/...".
+    match = re.match(r'^/([A-Za-z]):(/.*)?$', path)
+    if match:
+        drive, rest = match.group(1), match.group(2) or '/'
+        path = f'{drive}:{rest}'
+    return path
+
+
+def normalize_for_compare(path):
+    # os.path.normcase: identidade em POSIX; no Windows, minusculiza e troca
+    # "/" por "\\" — garante que diferenças de caixa/separador entre o
+    # caminho decodificado da URI e o repo_root (recebido já convertido via
+    # onef_path_mixed) nunca causem falso negativo na comparacao.
+    return os.path.normcase(os.path.realpath(path))
 
 
 def strip_jsonc(text):
@@ -572,7 +700,10 @@ def strip_jsonc(text):
 
 
 def load_json_tolerant(path):
-    with open(path, 'r', encoding='utf-8') as f:
+    # encoding='utf-8-sig': tolera BOM UTF-8 inicial (comum em arquivos
+    # .code-workspace/workspace.json salvos no Windows) sem alterar o
+    # comportamento em macOS/Linux, onde esses arquivos nunca tem BOM.
+    with open(path, 'r', encoding='utf-8-sig') as f:
         raw = f.read()
     try:
         return json.loads(raw)
@@ -581,7 +712,7 @@ def load_json_tolerant(path):
 
 
 storage_root, repo_root = sys.argv[1], sys.argv[2]
-repo_root = os.path.realpath(repo_root)
+repo_root = normalize_for_compare(repo_root)
 
 matches = []
 for ws_file in glob.glob(os.path.join(storage_root, '*', 'workspace.json')):
@@ -594,7 +725,7 @@ for ws_file in glob.glob(os.path.join(storage_root, '*', 'workspace.json')):
     folder_uri = data.get('folder')
     if folder_uri:
         p = uri_to_path(folder_uri)
-        if p and os.path.realpath(p) == repo_root:
+        if p and normalize_for_compare(p) == repo_root:
             matches.append(hash_dir)
             continue
 
@@ -613,13 +744,16 @@ for ws_file in glob.glob(os.path.join(storage_root, '*', 'workspace.json')):
             if not rel:
                 continue
             abs_path = rel if os.path.isabs(rel) else os.path.join(ws_dir, rel)
-            if os.path.realpath(abs_path) == repo_root:
+            if normalize_for_compare(abs_path) == repo_root:
                 matches.append(hash_dir)
                 break
 
 for m in sorted(set(matches)):
     print(m)
 PYEOF
+)
+  [[ -n "$py_out" ]] && printf '%s\n' "${py_out//$'\r'/}"
+  return 0
 }
 
 # ---------------------------------------------------------------------------
@@ -716,10 +850,35 @@ tel_extract_markers_all() {
   local transcript="${1:-}"
   local session_id="${2:-}"
   [[ -z "$transcript" || ! -f "$transcript" ]] && return 0
-  command -v python3 &>/dev/null || return 0
 
-  python3 - "$transcript" "$session_id" "$TEL_MARKER_PREFIX" "$TEL_MARKER_SUFFIX" "$TEL_MARKER_ALLOWED_OUTCOMES" "$TEL_MARKER_ALLOWED_RISK" <<'PYEOF' 2>/dev/null
+  local python_bin=""
+  if declare -f onef_python &>/dev/null; then
+    python_bin=$(onef_python 2>/dev/null || printf '')
+  elif command -v python3 &>/dev/null; then
+    python_bin="python3"
+  fi
+  [[ -z "$python_bin" ]] && return 0
+
+  # onef_path_mixed (platform.sh): o caminho do transcript e repassado na
+  # forma mista do Windows — nao depender da conversao automatica de argv do
+  # MSYS (desativavel por MSYS_NO_PATHCONV/MSYS2_ARG_CONV_EXCL). Identidade
+  # fora do Windows (cygpath ausente).
+  local transcript_for_py="$transcript"
+  if declare -f onef_path_mixed &>/dev/null; then
+    transcript_for_py="$(onef_path_mixed "$transcript")"
+  fi
+
+  # Saida capturada numa variavel para remover '\r' residual antes de
+  # repassar ao chamador (append em NEW_MARKERS_NDJSON) — o python.exe
+  # nativo do Windows traduz '\n' para CRLF no stdout redirecionado mesmo
+  # dentro do Git Bash.
+  local py_out
+  py_out=$($python_bin - "$transcript_for_py" "$session_id" "$TEL_MARKER_PREFIX" "$TEL_MARKER_SUFFIX" "$TEL_MARKER_ALLOWED_OUTCOMES" "$TEL_MARKER_ALLOWED_RISK" <<'PYEOF' 2>/dev/null
 import sys, json, re
+try:
+    sys.stdout.reconfigure(newline='\n', encoding='utf-8')
+except (AttributeError, ValueError):
+    pass
 
 transcript_path, session_id, PREFIX, SUFFIX, outcomes_csv, risk_csv = sys.argv[1:7]
 ALLOWED_OUTCOMES = set(outcomes_csv.split(','))
@@ -897,7 +1056,7 @@ def emit_candidates(candidates, request_id, sink):
 results = []
 
 try:
-    with open(transcript_path, 'r', encoding='utf-8', errors='ignore') as f:
+    with open(transcript_path, 'r', encoding='utf-8-sig', errors='ignore') as f:
         for raw_line in f:
             line = raw_line.strip()
             if not line:
@@ -984,7 +1143,8 @@ for ordinal, payload in enumerate(deduped):
     payload["ordinal"] = ordinal
     print(json.dumps(payload, ensure_ascii=True, separators=(",", ":")))
 PYEOF
-
+)
+  [[ -n "$py_out" ]] && printf '%s\n' "${py_out//$'\r'/}"
 
   return 0
 }

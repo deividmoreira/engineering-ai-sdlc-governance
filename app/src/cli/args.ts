@@ -24,6 +24,8 @@ export interface CliArgs {
   jiraKey?: string;
   jiraRefresh: boolean;
   jiraMaxAgeSeconds?: number;
+  /** update --check: idade maxima aceitavel (em segundos) do cache de versao antes de forcar rede. */
+  updateMaxAgeSeconds?: number;
 }
 
 function splitCommaValues(value: string): string[] {
@@ -205,7 +207,11 @@ export function parseCliArgs(argv: string[]): CliArgs {
       if (!Number.isInteger(parsedSeconds) || parsedSeconds < 0) {
         throw new Error("--max-age deve ser um inteiro nao negativo (segundos).");
       }
-      args.jiraMaxAgeSeconds = parsedSeconds;
+      if (command === "jira") {
+        args.jiraMaxAgeSeconds = parsedSeconds;
+      } else {
+        args.updateMaxAgeSeconds = parsedSeconds;
+      }
       i += 1;
       continue;
     }
@@ -217,8 +223,17 @@ export function parseCliArgs(argv: string[]): CliArgs {
     args.help = true;
   }
 
-  if (command !== "jira" && (args.jiraRefresh || args.jiraMaxAgeSeconds !== undefined)) {
-    throw new Error("--refresh e --max-age sao validos apenas para jira issue.");
+  if (command !== "jira" && args.jiraRefresh) {
+    throw new Error("--refresh e valido apenas para jira issue.");
+  }
+
+  if (args.updateMaxAgeSeconds !== undefined) {
+    if (command !== "update") {
+      throw new Error("--max-age e valido apenas para jira issue ou update --check.");
+    }
+    if (!args.checkOnly || args.yes || args.targetRootProvided) {
+      throw new Error("--max-age em update e valido somente com --check (nao combine com --yes ou --target).");
+    }
   }
 
   if (command !== "doctor" && args.fix) {
@@ -253,7 +268,10 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
   { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue)" },
   { label: "--refresh", description: "jira issue: ignora cache fresco e forca consulta ao fiserv-core-jira" },
-  { label: "--max-age <segundos>", description: "jira issue: idade maxima aceitavel do cache antes de forcar rede" },
+  {
+    label: "--max-age <segundos>",
+    description: "jira issue e update --check: idade maxima aceitavel do cache antes de forcar rede"
+  },
   { label: "--help", description: "Exibe ajuda" }
 ];
 

@@ -40,6 +40,8 @@ Gramática: prefixo literal `[1flow-usage] ` + pares `chave=valor` separados por
 
 > `branch`/`repo` são **auto-declarados** pelo agente a partir do contexto que ele já enxerga (branch/repo atuais) e servem apenas como **cross-check e desempate** — nunca substituem o ledger de posse (`claims.jq`) como fonte de atribuição, pois um marcador é texto emitido pelo próprio modelo e pode, no limite, estar desatualizado ou incorreto. Divergência é contabilizada em `quality.branchMarkerMismatches`, nunca corrige o dado silenciosamente.
 
+> **Como resolver `branch`** (ver `.github/skills/environment-preflight/SKILL.md`): o agente **top-level** resolve pela leitura de `.git/HEAD` (sem terminal), com fallback para terminal e depois pergunta ao usuário — **nunca** usar `main`/`master` por suposição. Um agente invocado como **subagente** usa a branch recebida na linha `Branch:` do prompt de delegação do agente pai. Se nenhum método resolver, **omita o rótulo** em vez de adivinhar.
+
 ### Regras invioláveis
 
 - **Proibido** incluir texto livre, trecho de código, caminho de arquivo específico, nome de variável de negócio ou qualquer dado do usuário
@@ -61,7 +63,12 @@ O marcador é consumido por `aggregate.sh`/`tel_extract_markers_all` (`.github/h
 - Mesmo em caso de erro ou blocker, emitir com `outcome: "error"` ou `outcome: "blocked"` — nunca omitir o marcador para "não poluir" uma resposta com falha
 - **Subagentes**: cada subagente invocado emite o seu próprio marcador ao final de sua própria execução; o **agente pai emite o dele por último**, depois de todos os subagentes já terem emitido o deles — a regra de atribuição por span no coletor depende desta ordem cronológica (o marcador do pai fecha o intervalo que pertence a ele, não ao subagente)
 
+## Encoding do artefato (`.1flow/metrics/*.json`)
+
+`.1flow/metrics/*.json` é gravado automaticamente pelo coletor (`tel_atomic_write`) em **UTF-8 sem BOM e LF** — nunca editar manualmente este arquivo. Se precisar inspecioná-lo/editá-lo (depuração), preserve o mesmo encoding (ver [docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md](../../docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md)).
+
 ## Opt-out
+
 
 A partir da [ADR-0005](../hooks/usage-telemetry/adr/0005-telemetria-habilitada-por-padrao.md), a coleta é **habilitada por padrão** assim que o hook de pre-commit está instalado. Esta captura respeita o mesmo kill-switch da telemetria de uso:
 

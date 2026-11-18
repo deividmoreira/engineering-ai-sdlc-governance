@@ -4,56 +4,70 @@
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/session-start.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/session-start.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/session-start.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 5
+        "timeout": 15
       }
     ],
     "UserPromptSubmit": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/prompt-status.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/prompt-status.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/prompt-status.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 5
+        "timeout": 15
       }
     ],
     "PostToolUse": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/track-edit.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/track-edit.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/track-edit.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 5
+        "timeout": 15
       }
     ],
     "PreToolUse": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/check-gate.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/check-gate.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/check-gate.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 10
+        "timeout": 15
       }
     ],
     "Stop": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/session-end.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/session-end.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/session-end.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 10
+        "timeout": 15
       }
     ],
     "SubagentStart": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/subagent-reviewer-start.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/subagent-reviewer-start.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/subagent-reviewer-start.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 5
+        "timeout": 15
       }
     ],
     "SubagentStop": [
       {
         "type": "command",
         "command": ".github/hooks/dod-gate/subagent-reviewer-stop.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/subagent-reviewer-stop.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/dod-gate/subagent-reviewer-stop.sh -MaxSeconds 13",
         "cwd": ".",
-        "timeout": 10
+        "timeout": 15
       }
     ]
   }

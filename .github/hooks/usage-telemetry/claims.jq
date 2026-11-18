@@ -32,7 +32,7 @@
 #
 # Uso:
 #   jq -n \
-#     --argjson prevLedger "$PREV_LEDGER_OR_NULL" \
+#     --slurpfile prevLedger "$PREV_LEDGER_FILE" \
 #     --slurpfile turnsSessions "$CANDIDATE_TURNS_SESSIONS_FILE" \
 #     --slurpfile markerLines "$CANDIDATE_MARKERS_NDJSON_FILE" \
 #     --arg repo "$REPO_NAME" \
@@ -43,6 +43,12 @@
 #     --argjson branchStartMs "$BRANCH_START_MS_OR_NULL" \
 #     -f claims.jq
 #
+# $prevLedger chega via --slurpfile (nunca --argjson) para nao depender do
+# limite de tamanho de linha de comando do SO (ARG_MAX no Linux/macOS, bem
+# menor no Windows/CreateProcess) — o ledger cresce sem teto e eventualmente
+# estouraria esse limite se fosse passado como argumento literal. slurpfile
+# le o conteudo via arquivo, nao via argv, entao o tamanho do ledger deixa
+# de ser um vetor de falha aqui (mesmo raciocinio de ADR-0012).
 # $branchStartMs (ver ADR-0007, emenda a esta ADR-0002, por sua vez emendada
 # pela ADR-0009): epoch ms do "nascimento" da branch atual nesta maquina —
 # ver tel_branch_start_ms() em lib/common.sh para a cascata completa
@@ -91,7 +97,7 @@ def toEpochMs:
   else null
   end;
 
-($prevLedger // emptyLedger) as $base
+($prevLedger[0] // emptyLedger) as $base
 | ($turnsSessions[0] // []) as $sessions
 | ($markerLines // []) as $markers
 

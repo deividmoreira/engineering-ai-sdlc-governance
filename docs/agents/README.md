@@ -706,3 +706,46 @@ Sempre verifique o campo `revalidated` no envelope de resposta: `false` indica q
 - "Preciso de testes" → `@fiserv-tester`
 - "Preciso de logging" → `@fiserv-logger`
 - "Preciso implementar steps Cucumber" → `@fiserv-cucumber-automator`
+
+### Problema: Agente não identifica a branch / terminal indisponível (Windows, macOS, Linux)
+
+**Causa provável**: a ferramenta de terminal (`execute`) não está habilitada nesta sessão (seletor de ferramentas do chat, workspace não confiável, ou nome de ferramenta legado no `tools:` do agente — ver [ADR-0013](../adr/0013-resolucao-branch-e-capacidades-de-ambiente.md)), e o marcador `[1flow-usage]` ou o nome de arquivo gerado (`docs/reports/dod/<slug>.json`, `docs/plans/<slug>_...md`) mostram a branch default (`main`) em vez da branch real de trabalho.
+
+**Diagnóstico**:
+- Confirme a branch real: `git rev-parse --abbrev-ref HEAD` (ou leia `.git/HEAD`).
+- Rode `npx --no-install 1flow-sdlc doctor` para verificar Git Bash (Windows), `jq`, Python e a cadeia de hooks.
+- No Windows, verifique `Get-ExecutionPolicy -List` — uma política de grupo pode bloquear o wrapper `run-hook.ps1`.
+
+**Solução**:
+- Todo agente `fiserv-*` resolve a branch pelo protocolo de [`.github/skills/environment-preflight/SKILL.md`](../../.github/skills/environment-preflight/SKILL.md): leitura de `.git/HEAD` (sem depender de terminal), com fallback para terminal e, por último, pergunta ao usuário — nunca assume `main`.
+- Quando um agente delega a um subagente `fiserv-*` (ex.: `fiserv-dod` → `fiserv-tester`/`fiserv-security`/`fiserv-reviewer`/`fiserv-techdocs`), ele repassa a branch já identificada na linha `Branch: <branch>` do prompt de delegação — o subagente usa esse valor, sem perguntar ao usuário nem resolver por conta própria.
+- Se o agente avisar `⚠️ Ambiente 1Flow com capacidade reduzida`, siga o comando equivalente indicado para o seu sistema operacional (bash/zsh, PowerShell ou Git Bash) antes de prosseguir.
+- Verifique se `tools:` do agente usa os nomes portáveis (`execute`, `read`, `edit`, `search`, `agent`, `web`, `todo`) — nomes legados do harness Local (`runInTerminal`, `editFiles`, `runTests`) são ignorados silenciosamente pelo harness atual (ver [`.github/instructions/agent-tools-policy.instructions.md`](../../.github/instructions/agent-tools-policy.instructions.md)).
+
+### Problema: Agente pede `continuar` com aviso de sessão fora do VS Code Local
+
+**Causa provável**: o agente detectou, no início da execução, que nenhuma ferramenta `vscode/*` (`vscode/askQuestions`, `vscode/memory`) está disponível nesta sessão — indicio de Copilot CLI, Cloud (coding agent) ou de essas ferramentas terem sido desmarcadas no seletor do próprio VS Code (ver [`.github/skills/environment-preflight/SKILL.md`](../../.github/skills/environment-preflight/SKILL.md), seção E).
+
+**Diagnóstico**:
+- Se você está no VS Code e não esperava o aviso, confira se `vscode/askQuestions`/`vscode/memory` estão marcadas no seletor de ferramentas do chat — esse é o falso positivo mais comum.
+- Se você está de fato no Copilot CLI ou em uma sessão Cloud, o aviso é esperado.
+
+**Solução**:
+- Responda `continuar` para prosseguir no ambiente atual — a verificação não se repete pelo restante da conversa.
+- Ou reabra a tarefa no Chat do VS Code (harness Local) se a intenção era usar as capacidades completas (memória de sessão, perguntas interativas estruturadas, agent hooks).
+- `fiserv-logger`, `fiserv-qtest` e `fiserv-zephyr-qtest-migration` nunca emitem esse aviso — seu `tools:` não declara nenhuma referência `vscode/*`.
+
+### Problema: Agente pergunta se deve atualizar o CLI do 1Flow a cada conversa
+
+**Causa provável**: comportamento esperado de [`.github/skills/framework-update-preflight/SKILL.md`](../../.github/skills/framework-update-preflight/SKILL.md) — todo agente `fiserv-*` top-level (invocado diretamente pelo usuário, com terminal e `vscode/askQuestions` disponíveis) verifica, uma vez por conversa, se há versão mais nova do CLI global `onefiserv-ai-flow` (reaproveitando um cache de 24h — `~/.onefiserv-ai-flow/version-check.json`) e pergunta antes de atualizar.
+
+**Diagnóstico**:
+- Confira a versão instalada e a mais recente: `npx --no-install 1flow-sdlc update --check --json`.
+- Uma resposta "Agora não" vale apenas para a conversa atual — uma nova conversa pergunta novamente até que a atualização seja aplicada ou a versão instalada já seja a mais recente.
+
+**Solução**:
+- Para não ser perguntado nesta máquina: `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1` (variável de ambiente, mesmo kill-switch do banner passivo pós-comando).
+- Para atualizar manualmente sem passar pelo agente: `npx --no-install 1flow-sdlc update --yes`.
+- Falha de instalação com `EACCES` (sem permissão para instalar globalmente): o agente nunca sugere `sudo` — siga a orientação de configurar um prefixo de instalação do próprio usuário, exibida na mensagem de erro.
+- Este preflight atualiza **somente** o CLI global — não sincroniza os assets `.github/` já instalados no repositório (isso continua sendo `1flow-sdlc update --target .`, ver `.github/skills/hooks-preflight/SKILL.md`).
+

@@ -2,7 +2,10 @@ import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import { renderKeyValuePanel, renderStatusPanel, type KeyValueEntry, type StatusRow } from "../cli/helpPanels";
 import type { StepTracker } from "../cli/stepTracker";
+import { fixEncodingIssues, scanEncodingIssues } from "../encoding/scanEncoding";
+import { ensureGitattributesBlock, type GitattributesBlockStatus } from "../gitattributes/managedBlock";
 import { checkGitHooks, ensureGitHooks, usageTelemetryInstallerExists } from "../hooks/gitHooks";
+import { resolveBash } from "../hooks/resolveBash";
 import { readInstallReceipt, type InstallReceipt } from "../receipt/installReceipt";
 import { NO_UPDATE_CHECK_ENV_VAR, PACKAGE_NAME, REGISTRY_FETCH_TIMEOUT_MS } from "../update/constants";
 import { isNewerVersion } from "../update/semver";
@@ -31,6 +34,12 @@ export interface DoctorReport {
   assets: GithubAssetsScanReport;
   /** null quando o repositorio alvo nao distribui a cadeia de telemetria (install.sh ausente) — nada a verificar. */
   gitHooks: PrerequisiteItem | null;
+  /** Bloco gerenciado no .gitattributes da raiz (encoding/EOL) — ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md. */
+  gitattributes: PrerequisiteItem;
+  /** BOM/CRLF em .1flow/metrics, docs/reports/dod e scripts de hook (.sh e .ps1). */
+  encoding: PrerequisiteItem;
+  /** null fora do Windows (N/A). No Windows: run-hook.ps1 presente e Git Bash resolvido (ver docs/adr/0012-suporte-windows-hooks.md). */
+  agentHooksWindows: PrerequisiteItem | null;
   installedVersion: string;
   latestVersion: string | null;
   updateAvailable: boolean;
@@ -110,6 +119,95 @@ async function resolveGitHooksStatus(targetRoot: string, fix: boolean): Promise<
   };
 }
 
+function isGitattributesStatusOk(status: GitattributesBlockStatus): boolean {
+  return status === "unchanged" || status === "created" || status === "updated";
+}
+
+// Verifica (ou repara, se fix=true) o bloco gerenciado no .gitattributes da raiz do
+// repositorio alvo (encoding/EOL dos artefatos do framework) — ver
+// docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md. Sempre executado (nao depende de
+// instalacao previa da cadeia de telemetria): e preventivo para qualquer repositorio com
+// .github gerenciado pelo 1flow-sdlc.
+async function resolveGitattributesStatus(targetRoot: string, fix: boolean): Promise<PrerequisiteItem> {
+  const result = await ensureGitattributesBlock(targetRoot, { checkOnly: !fix });
+  const ok = isGitattributesStatusOk(result.status);
+  const detail =
+    result.detail ??
+    (result.status === "missing"
+      ? "bloco ausente — rode '1flow-sdlc doctor --fix' ou '1flow-sdlc update --target .'"
+      : result.status === "outdated"
+        ? "bloco desatualizado — rode '1flow-sdlc doctor --fix'"
+        : `bloco: ${result.status}`);
+
+  return {
+    name: fix ? "Bloco .gitattributes (encoding/EOL) — reparo" : "Bloco .gitattributes (encoding/EOL)",
+    ok,
+    detail
+  };
+}
+
+// Varre (e corrige, se fix=true) BOM/CRLF nos artefatos do framework: metricas de
+// telemetria, relatorio do DoD e scripts de hook (.sh/.ps1) — ver
+// docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md. BOM e o sinal mais forte (falha o item);
+// CRLF sozinho (sem BOM) aparece apenas no detalhe, sem falhar o item.
+async function resolveEncodingStatus(targetRoot: string, fix: boolean): Promise<PrerequisiteItem> {
+  const issues = await scanEncodingIssues(targetRoot);
+  const name = fix ? "Encoding de artefatos 1Flow — reparo" : "Encoding de artefatos 1Flow (BOM/CRLF)";
+
+  if (issues.length === 0) {
+    return { name, ok: true, detail: "nenhum problema encontrado" };
+  }
+
+  if (fix) {
+    const fixedCount = await fixEncodingIssues(issues);
+    const ok = fixedCount === issues.length;
+    return {
+      name,
+      ok,
+      detail: ok
+        ? `${fixedCount} arquivo(s) corrigido(s) (BOM/CRLF removidos)`
+        : `${fixedCount}/${issues.length} arquivo(s) corrigido(s) — alguns falharam (ver permissoes de escrita)`
+    };
+  }
+
+  const bomCount = issues.filter((issue) => issue.hasBom).length;
+  const crlfOnlyCount = issues.length - bomCount;
+  return {
+    name,
+    ok: bomCount === 0,
+    detail: `${issues.length} arquivo(s) com problema (${bomCount} com BOM, ${crlfOnlyCount} so CRLF) — rode '1flow-sdlc doctor --fix'`
+  };
+}
+
+// Diagnostica os pre-requisitos dos agent hooks no Windows (ver
+// docs/adr/0012-suporte-windows-hooks.md): o wrapper run-hook.ps1 precisa
+// existir no repositorio alvo, e o CLI precisa conseguir resolver o Git Bash
+// (nunca o bash do WSL). Retorna null fora do Windows (N/A) — este item so
+// faz sentido quando o proprio `1flow-sdlc doctor` roda numa maquina Windows.
+async function resolveAgentHooksWindowsStatus(targetRoot: string): Promise<PrerequisiteItem | null> {
+  if (process.platform !== "win32") {
+    return null;
+  }
+
+  const runHookPs1 = path.join(targetRoot, ".github", "hooks", "run-hook.ps1");
+  const runHookExists = await access(runHookPs1, constants.F_OK).then(() => true).catch(() => false);
+  const { bashPath } = await resolveBash();
+
+  const problems: string[] = [];
+  if (!runHookExists) {
+    problems.push("run-hook.ps1 ausente no repositorio alvo (reinstale com '1flow-sdlc update --target .')");
+  }
+  if (!bashPath) {
+    problems.push("Git Bash nao localizado (instale o Git for Windows ou defina a variavel HOOK_BASH)");
+  }
+
+  return {
+    name: "Agent hooks (Windows)",
+    ok: problems.length === 0,
+    detail: problems.length === 0 ? "run-hook.ps1 presente e Git Bash resolvido" : problems.join("; ")
+  };
+}
+
 // Diagnostica o ambiente e os assets .github ja instalados num repositorio alvo: valida
 // pre-requisitos (Node, permissao de escrita, manifesto legivel — antigo comando 'check'),
 // le o recibo de instalacao (se existir), valida a estrutura minima de agents/skills
@@ -163,7 +261,37 @@ export async function runDoctor(options: RunDoctorOptions, tracker?: StepTracker
     gitHooks === null ? "nao aplicavel" : gitHooks.ok ? "OK" : "problema encontrado"
   );
 
-  const ok = prereqsOk && assetsOk && (gitHooks === null || gitHooks.ok);
+  tracker?.add("gitattributes", fix ? "Reparar bloco .gitattributes (encoding/EOL)" : "Verificar bloco .gitattributes (encoding/EOL)");
+  tracker?.start("gitattributes");
+  const gitattributes = await resolveGitattributesStatus(targetRoot, fix);
+  tracker?.[gitattributes.ok ? "complete" : "error"]("gitattributes", gitattributes.ok ? "OK" : "problema encontrado");
+
+  tracker?.add("encoding", fix ? "Corrigir encoding de artefatos 1Flow (BOM/CRLF)" : "Verificar encoding de artefatos 1Flow (BOM/CRLF)");
+  tracker?.start("encoding");
+  const encoding = await resolveEncodingStatus(targetRoot, fix);
+  tracker?.[encoding.ok ? "complete" : "error"]("encoding", encoding.ok ? "OK" : "problema encontrado");
+
+  tracker?.add("agentHooksWindows", "Verificar agent hooks (Windows)");
+  tracker?.start("agentHooksWindows");
+  const agentHooksWindows = await resolveAgentHooksWindowsStatus(targetRoot);
+  tracker?.[agentHooksWindows === null || agentHooksWindows.ok ? "complete" : "error"](
+    "agentHooksWindows",
+    agentHooksWindows === null ? "nao aplicavel (nao e Windows)" : agentHooksWindows.ok ? "OK" : "problema encontrado"
+  );
+
+  // Nota: "gitattributes" e deliberadamente preventivo/opcional (ver
+  // docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md) — nao entra no calculo de
+  // "ok" geral, para nao reprovar repositorios legitimos que ainda nao tem o
+  // bloco aplicado (ex.: logo apos "init" sem --fix). Ja "encoding" sinaliza
+  // um problema REAL quando ha BOM/CRLF em artefatos ja existentes, entao
+  // continua afetando o "ok" geral. "agentHooksWindows" so afeta o "ok" geral
+  // quando aplicavel (ou seja, quando o proprio doctor roda no Windows).
+  const ok =
+    prereqsOk &&
+    assetsOk &&
+    (gitHooks === null || gitHooks.ok) &&
+    encoding.ok &&
+    (agentHooksWindows === null || agentHooksWindows.ok);
 
   return {
     targetRoot,
@@ -171,6 +299,9 @@ export async function runDoctor(options: RunDoctorOptions, tracker?: StepTracker
     receipt,
     assets,
     gitHooks,
+    gitattributes,
+    encoding,
+    agentHooksWindows,
     installedVersion: cliVersion,
     latestVersion,
     updateAvailable,
@@ -219,6 +350,27 @@ export function formatDoctorReport(report: DoctorReport): string {
       label: report.gitHooks.name,
       detail: report.gitHooks.detail,
       status: report.gitHooks.ok ? "ok" : "fail"
+    });
+  }
+
+  prerequisiteRows.push(
+    {
+      label: report.gitattributes.name,
+      detail: report.gitattributes.detail,
+      status: report.gitattributes.ok ? "ok" : "fail"
+    },
+    {
+      label: report.encoding.name,
+      detail: report.encoding.detail,
+      status: report.encoding.ok ? "ok" : "fail"
+    }
+  );
+
+  if (report.agentHooksWindows) {
+    prerequisiteRows.push({
+      label: report.agentHooksWindows.name,
+      detail: report.agentHooksWindows.detail,
+      status: report.agentHooksWindows.ok ? "ok" : "fail"
     });
   }
 
