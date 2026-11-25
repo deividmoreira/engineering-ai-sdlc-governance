@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "../../codeguard-autonomous"
+		},
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../vul_fix_repo"
+		}
+	],
+	"settings": {
+		"java.compile.nullAnalysis.mode": "automatic"
+	}
+}

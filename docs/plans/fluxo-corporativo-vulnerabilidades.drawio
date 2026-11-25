@@ -1,0 +1,819 @@
+<mxfile host="Electron" pages="5">
+  <diagram id="p0" name="1 - Visão Executiva">
+    <mxGraphModel dx="1297" dy="706" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="11" parent="1" style="rounded=0;html=1;fontSize=24;align=left;spacingLeft=30;fillColor=#FF6600;strokeColor=#CC5200;fontColor=#ffffff;" value="&lt;b&gt;Fluxo Corporativo Agêntico de Vulnerabilidades&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="1720" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontSize=14;" value="&lt;i&gt;Automação máxima onde é determinística · IA onde exige raciocínio · Humano onde há risco (waiver, supressão, merge)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="1660" x="30" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="1. Detectar" vertex="1">
+          <mxGeometry height="80" width="270" x="30" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• Scan em todo MR, main e agenda noturna&lt;br&gt;• Fortify SAST + Sonatype SCA + SBOM&lt;br&gt;• Nova CVE em produção (webhook)" vertex="1">
+          <mxGeometry height="150" width="248" x="36" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="2. Priorizar" vertex="1">
+          <mxGeometry height="80" width="270" x="308" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• Normaliza e deduplica SSC × Sonatype&lt;br&gt;• SLA P1–P4 por severidade e vencimento&lt;br&gt;• Campanhas: mesma CVE em N repos" vertex="1">
+          <mxGeometry height="150" width="248" x="314" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="3. Classificar" vertex="1">
+          <mxGeometry height="80" width="270" x="586" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• L1 upgrade trivial → automático&lt;br&gt;• L2/L3 breaking / SAST → agentes IA&lt;br&gt;• L4 sem fix / falso positivo → Squads" vertex="1">
+          <mxGeometry height="150" width="248" x="592" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="4. Remediar" vertex="1">
+          <mxGeometry height="80" width="270" x="864" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="110" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• Upgrade determinístico validado no Nexus&lt;br&gt;• Agentes 1Flow corrigem código SAST&lt;br&gt;• Teste de regressão obrigatório" vertex="1">
+          <mxGeometry height="150" width="248" x="870" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="111" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="5. Validar" vertex="1">
+          <mxGeometry height="80" width="270" x="1142" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="112" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• Build + testes reais&lt;br&gt;• Prova negativa da versão antiga&lt;br&gt;• Reavaliação Sonatype + SAST local&lt;br&gt;• Gates do DoD" vertex="1">
+          <mxGeometry height="150" width="248" x="1148" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="113" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="6. Entregar &amp; Medir" vertex="1">
+          <mxGeometry height="80" width="270" x="1420" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="114" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;opacity=60;" value="• MR draft automático com evidências&lt;br&gt;• Aprovação/merge sempre humano&lt;br&gt;• MTTR, % SLA, taxa de auto-fix" vertex="1">
+          <mxGeometry height="150" width="248" x="1426" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="115" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Quem faz o quê" vertex="1">
+          <mxGeometry height="230" width="1660" x="30" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="116" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;Automação determinística (CLI 1flow-sdlc vuln + GitLab CI)&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Conectores SSC · Sonatype · Nexus · GitLab&lt;br&gt;• Regras em código testado (não em prompt)&lt;br&gt;• Upgrade Maven/npm com versão validada&lt;br&gt;• Gates com evidência e revert automático" vertex="1">
+          <mxGeometry height="170" width="520" x="50" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="117" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;Agentes de IA 1Flow&lt;/b&gt;&lt;br&gt;&lt;br&gt;• fiserv-vuln (orquestrador)&lt;br&gt;• fiserv-security (triagem) → fiserv-implementation (correção)&lt;br&gt;• fiserv-tester + fiserv-dod (qualidade)&lt;br&gt;• Rascunho de justificativa de waiver" vertex="1">
+          <mxGeometry height="170" width="520" x="590" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="118" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;Humanos (Squad · DevSecOps · CODEOWNERS)&lt;/b&gt;&lt;br&gt;&lt;br&gt;• Revisam e aprovam o MR (nunca merge automático)&lt;br&gt;• Decidem waiver / supressão / falso positivo&lt;br&gt;• Tratam escalonamentos e SLA vencido&lt;br&gt;• Governança de política e SLA" vertex="1">
+          <mxGeometry height="170" width="540" x="1130" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="119" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Integrações corporativas" vertex="1">
+          <mxGeometry height="170" width="820" x="30" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="120" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Fortify SSC&lt;br&gt;(SAST)" vertex="1">
+          <mxGeometry height="110" width="175" x="55" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="121" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Sonatype Lifecycle&lt;br&gt;(SCA / Política)" vertex="1">
+          <mxGeometry height="110" width="175" x="253" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="122" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Nexus&lt;br&gt;(versões válidas)" vertex="1">
+          <mxGeometry height="110" width="175" x="451" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="123" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="GitLab&lt;br&gt;(CI · MR · Issues)" vertex="1">
+          <mxGeometry height="110" width="175" x="649" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="124" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Níveis de automação" vertex="1">
+          <mxGeometry height="170" width="820" x="870" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="125" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="&lt;b&gt;L1&lt;/b&gt; · SCA patch/minor → 100% até MR draft" vertex="1">
+          <mxGeometry height="52" width="385" x="890" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="126" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" value="&lt;b&gt;L2&lt;/b&gt; · SCA major / BOM → agente propõe + testes" vertex="1">
+          <mxGeometry height="52" width="385" x="1290" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="127" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" value="&lt;b&gt;L3&lt;/b&gt; · SAST código próprio → agente corrige + regressão" vertex="1">
+          <mxGeometry height="52" width="385" x="890" y="727" as="geometry" />
+        </mxCell>
+        <mxCell id="128" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="&lt;b&gt;L4&lt;/b&gt; · Sem fix / FP / waiver → Squads decide" vertex="1">
+          <mxGeometry height="52" width="385" x="1290" y="727" as="geometry" />
+        </mxCell>
+        <mxCell id="129" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Antes × Depois" vertex="1">
+          <mxGeometry height="220" width="1100" x="30" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="130" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;HOJE&lt;/b&gt;&lt;br&gt;• 3 iniciativas isoladas (CodeGuard, vul_fix_repo, 1Flow)&lt;br&gt;• Execução na máquina de uma pessoa, token pessoal&lt;br&gt;• Regras em prompt (enforcement cooperativo)&lt;br&gt;• Monitoramento sem correção; MR manual (CodeGuard)&lt;br&gt;• APM e caminhos fixos — não escala" vertex="1">
+          <mxGeometry height="165" width="520" x="50" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="131" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;PROPOSTA&lt;/b&gt;&lt;br&gt;• Fluxo único distribuído pelo 1flow-sdlc a todas as squads&lt;br&gt;• Execução no GitLab Runners com identidade de serviço&lt;br&gt;• Regras em código testado + gates com evidência&lt;br&gt;• Varredura noturna de todas as APMs + MR automático&lt;br&gt;• Painel de KPIs corporativo" vertex="1">
+          <mxGeometry height="165" width="520" x="590" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="132" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;KPIs para a liderança&lt;/b&gt;&lt;br&gt;&lt;br&gt;• MTTR por severidade&lt;br&gt;• % de findings dentro do SLA&lt;br&gt;• Taxa de auto-fix (L1) e de MR aceito&lt;br&gt;• Backlog por APM / squad&lt;br&gt;• Repositórios com scan desatualizado ou não mapeados&lt;br&gt;&lt;br&gt;&lt;b&gt;Metas:&lt;/b&gt; inventário de 1 APM &amp;lt; 5 min · detecção → MR (L1) &amp;lt; 30 min" vertex="1">
+          <mxGeometry height="220" width="540" x="1150" y="820" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2" name="2 - Varredura de Portfólio (todas as APMs)">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1720" pageHeight="1120" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="31" parent="1" style="rounded=0;html=1;fontSize=24;align=left;spacingLeft=30;fillColor=#FF6600;strokeColor=#CC5200;fontColor=#ffffff;" value="&lt;b&gt;Varredura Automática de Portfólio — todas as APMs&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="1720" as="geometry" />
+        </mxCell>
+        <mxCell id="32" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontSize=14;" value="&lt;i&gt;Orquestrador central só lê APIs e despacha; build, teste, scan e MR rodam no pipeline do repositório da squad&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="1660" x="30" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="33" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Schedule noturno&lt;/b&gt;&lt;br&gt;GitLab Pipeline Schedule" vertex="1">
+          <mxGeometry height="70" width="240" x="30" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="34" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Webhook Sonatype&lt;/b&gt;&lt;br&gt;nova violação / CVE" vertex="1">
+          <mxGeometry height="70" width="240" x="30" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="35" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;b&gt;Disparo manual&lt;/b&gt;&lt;br&gt;DevSecOps" vertex="1">
+          <mxGeometry height="70" width="240" x="30" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="36" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="vuln-orchestrator&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:12px&quot;&gt;POC: projeto GitLab central · TO BE: flow-core no OpenShift&lt;/span&gt;" vertex="1">
+          <mxGeometry height="800" width="440" x="320" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="37" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P2 · Descoberta&lt;/b&gt;&lt;br&gt;APM → SSC → Sonatype → GitLab" vertex="1">
+          <mxGeometry height="65" width="360" x="360" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="38" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P3 · Frescor&lt;/b&gt;&lt;br&gt;data do scan × último commit" vertex="1">
+          <mxGeometry height="65" width="360" x="360" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="39" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;P4 · Re-scan em ondas&lt;/b&gt;&lt;br&gt;limites de concorrência" vertex="1">
+          <mxGeometry height="70" width="220" x="360" y="395" as="geometry" />
+        </mxCell>
+        <mxCell id="310" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P5 · Coleta&lt;/b&gt;&lt;br&gt;normaliza + deduplica" vertex="1">
+          <mxGeometry height="65" width="360" x="360" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="DyphK7UoGiuK-8FwLuu5-356" edge="1" parent="1" source="311" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="DyphK7UoGiuK-8FwLuu5-355">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="311" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P6 · Priorização global&lt;/b&gt;&lt;br&gt;SLA + KEV/EPSS · campanhas · fila idempotente" vertex="1">
+          <mxGeometry height="70" width="360" x="360" y="615" as="geometry" />
+        </mxCell>
+        <mxCell id="312" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P8 · Despacho&lt;/b&gt;&lt;br&gt;sem duplicar · limite de MRs por repo" vertex="1">
+          <mxGeometry height="70" width="360" x="360" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="313" edge="1" parent="1" source="33" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="37" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="314" edge="1" parent="1" source="34" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="37" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="315" edge="1" parent="1" source="35" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="37" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="316" edge="1" parent="1" source="37" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="38" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="317" edge="1" parent="1" source="38" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="39" value="stale">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="318" edge="1" parent="1" source="38" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="310" value="fresco">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="317" />
+              <mxPoint x="740" y="542" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="319" edge="1" parent="1" source="39" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="310" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="320" edge="1" parent="1" source="310" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="311" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="321" edge="1" parent="1" source="311" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="312" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="322" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Pipeline do repositório&lt;/b&gt;&lt;br&gt;vuln/scan&lt;br&gt;Fortify + Sonatype + SBOM" vertex="1">
+          <mxGeometry height="90" width="300" x="830" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="323" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Fortify SSC" vertex="1">
+          <mxGeometry height="90" width="170" x="1220" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="324" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Sonatype&lt;br&gt;Lifecycle" vertex="1">
+          <mxGeometry height="90" width="170" x="1220" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="325" edge="1" parent="1" source="39" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="322" value="trigger multi-project">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="326" edge="1" parent="1" source="322" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="323" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="327" edge="1" parent="1" source="322" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="324" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="328" edge="1" parent="1" source="323" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="310" value="resultados">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1440" y="375" />
+              <mxPoint x="1440" y="600" />
+              <mxPoint x="790" y="600" />
+              <mxPoint x="790" y="559" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="329" edge="1" parent="1" source="324" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="310" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1305" y="600" />
+              <mxPoint x="790" y="600" />
+              <mxPoint x="790" y="559" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="330" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;L1 · vuln/remediate&lt;/b&gt;&lt;br&gt;pipeline do repo → MR draft" vertex="1">
+          <mxGeometry height="65" width="300" x="830" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="331" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;L2/L3 · Issue + fiserv-vuln&lt;/b&gt;&lt;br&gt;IDE ou job agêntico (pós-ADR)" vertex="1">
+          <mxGeometry height="65" width="300" x="830" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="332" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;b&gt;L4 · Issue Squads&lt;/b&gt;&lt;br&gt;rascunho de waiver" vertex="1">
+          <mxGeometry height="65" width="300" x="830" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="333" edge="1" parent="1" source="312" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="330" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="334" edge="1" parent="1" source="312" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="331" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="335" edge="1" parent="1" source="312" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="332" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="336" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;b&gt;MR → aprovação humana&lt;/b&gt;" vertex="1">
+          <mxGeometry height="65" width="260" x="1220" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="337" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;P9 · Acompanhamento&lt;/b&gt;&lt;br&gt;finding fechado? SLA vencido → escala" vertex="1">
+          <mxGeometry height="75" width="260" x="1220" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="338" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;P10 · Relatório + métricas&lt;/b&gt;&lt;br&gt;backlog por APM/squad · % SLA · MTTR · auto-fix rate&lt;br&gt;publicado + notificação Teams" vertex="1">
+          <mxGeometry height="80" width="420" x="1270" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="339" edge="1" parent="1" source="330" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="336" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="340" edge="1" parent="1" source="331" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" target="336" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="341" edge="1" parent="1" source="336" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="337" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="342" edge="1" parent="1" source="332" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="337" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="343" edge="1" parent="1" source="337" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.7;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="338" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="344" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Estado do portfólio&lt;br&gt;&lt;span style=&quot;font-weight:normal&quot;&gt;F5–6: GitLab package · F7: Oracle flow-core&lt;/span&gt;" vertex="1">
+          <mxGeometry height="100" width="280" x="400" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="345" edge="1" parent="1" source="311" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;startArrow=block;startFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="344" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="650" />
+              <mxPoint x="340" y="1010" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="346" edge="1" parent="1" source="337" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;startArrow=block;startFill=1;exitX=0.08;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="344" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1240" y="1010" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="347" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Legenda — quem executa" vertex="1">
+          <mxGeometry height="230" width="300" x="1400" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="348" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="GitLab CI (scan / pipeline)" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="349" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="Automação determinística (CLI 1Flow)" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="166" as="geometry" />
+        </mxCell>
+        <mxCell id="350" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" value="Agentes de IA 1Flow" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="197" as="geometry" />
+        </mxCell>
+        <mxCell id="351" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="Decisão humana (Squad / DevSecOps)" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="228" as="geometry" />
+        </mxCell>
+        <mxCell id="352" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" value="Falha / escalonamento" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="259" as="geometry" />
+        </mxCell>
+        <mxCell id="353" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=12;" value="Sistemas corporativos" vertex="1">
+          <mxGeometry height="25" width="270" x="1415" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="DyphK7UoGiuK-8FwLuu5-355" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#60a917;strokeColor=#2D7600;fontColor=#ffffff;" value="&lt;b&gt;P7 · Verifica MRs abertos&lt;/b&gt;&lt;br&gt;Busca por correções já existentes" vertex="1">
+          <mxGeometry height="54" width="300" x="830" y="606" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p1" name="3 - Fluxo Operacional por Repositório">
+    <mxGraphModel dx="2175" dy="1183" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="21" parent="1" style="rounded=0;html=1;fontSize=24;align=left;spacingLeft=30;fillColor=#FF6600;strokeColor=#CC5200;fontColor=#ffffff;" value="&lt;b&gt;Fluxo Operacional por Repositório&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="1720" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontSize=14;" value="&lt;i&gt;Do gatilho ao finding fechado — cada passo com dono e evidência&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="1660" x="30" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;1. Gatilho&lt;/b&gt;&lt;br&gt;MR · push main · agenda diária · nova CVE" vertex="1">
+          <mxGeometry height="70" width="300" x="600" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;2. Scan no GitLab CI&lt;/b&gt;&lt;br&gt;Fortify SAST + Sonatype SCA + SBOM" vertex="1">
+          <mxGeometry height="70" width="300" x="600" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;3. Inventário&lt;/b&gt;&lt;br&gt;normaliza · deduplica · SLA P1–P4" vertex="1">
+          <mxGeometry height="70" width="300" x="600" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="26" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="4. Classificação automática" vertex="1">
+          <mxGeometry height="120" width="220" x="640" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;5a. Upgrade determinístico (L1)&lt;/b&gt;&lt;br&gt;versão sem violação, patch/minor,&lt;br&gt;validada no Nexus — sem LLM" vertex="1">
+          <mxGeometry height="85" width="320" x="130" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;5b. Triagem IA (L2/L3)&lt;/b&gt;&lt;br&gt;fiserv-vuln + fiserv-security&lt;br&gt;analisa e planeja" vertex="1">
+          <mxGeometry height="85" width="320" x="590" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="29" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;5c. Sem fix / falso positivo (L4)&lt;/b&gt;&lt;br&gt;agente redige justificativa&lt;br&gt;com evidências" vertex="1">
+          <mxGeometry height="85" width="320" x="1100" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="210" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;6. fiserv-implementation&lt;/b&gt;&lt;br&gt;correção + teste de regressão" vertex="1">
+          <mxGeometry height="70" width="320" x="590" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="211" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" value="&lt;b&gt;Squads decide&lt;/b&gt;&lt;br&gt;waiver / supressão" vertex="1">
+          <mxGeometry height="70" width="320" x="1100" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="212" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;7. Validação&lt;/b&gt;&lt;br&gt;build + testes · prova negativa da versão antiga&lt;br&gt;policy-evaluation local + SAST" vertex="1">
+          <mxGeometry height="85" width="380" x="330" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="213" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Passou?" vertex="1">
+          <mxGeometry height="100" width="200" x="420" y="965" as="geometry" />
+        </mxCell>
+        <mxCell id="214" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;Revert automático&lt;/b&gt;&lt;br&gt;registro + escala para squad" vertex="1">
+          <mxGeometry height="80" width="280" x="40" y="975" as="geometry" />
+        </mxCell>
+        <mxCell id="215" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;" value="&lt;b&gt;8. Gates DoD (fiserv-dod)&lt;/b&gt;&lt;br&gt;remediados + pendências legítimas = total" vertex="1">
+          <mxGeometry height="75" width="380" x="330" y="1105" as="geometry" />
+        </mxCell>
+        <mxCell id="216" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;9. MR draft automático&lt;/b&gt;&lt;br&gt;labels SLA · evidências · SBOM diff" vertex="1">
+          <mxGeometry height="75" width="380" x="330" y="1215" as="geometry" />
+        </mxCell>
+        <mxCell id="217" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;10. Pipeline do MR revalida os scans&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="380" x="330" y="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="218" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="11. Aprovação humana&lt;br&gt;(CODEOWNERS)" vertex="1">
+          <mxGeometry height="110" width="220" x="410" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="219" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;12. Reavaliação SSC / Sonatype em main&lt;/b&gt;&lt;br&gt;finding fechado?" vertex="1">
+          <mxGeometry height="75" width="380" x="330" y="1580" as="geometry" />
+        </mxCell>
+        <mxCell id="220" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;13. Knowledge base + métricas&lt;/b&gt;&lt;br&gt;MTTR · SLA · auto-fix rate" vertex="1">
+          <mxGeometry height="75" width="320" x="1100" y="1580" as="geometry" />
+        </mxCell>
+        <mxCell id="221" edge="1" parent="1" source="23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="24" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="222" edge="1" parent="1" source="24" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="25" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="223" edge="1" parent="1" source="25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="26" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="224" edge="1" parent="1" source="26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="27" value="SCA trivial">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="225" edge="1" parent="1" source="26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="28" value="SAST / major">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="226" edge="1" parent="1" source="26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="29" value="sem fix / FP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="227" edge="1" parent="1" source="28" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="210" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="228" edge="1" parent="1" source="29" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="211" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="229" edge="1" parent="1" source="27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="212" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="230" edge="1" parent="1" source="210" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="212" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="231" edge="1" parent="1" source="212" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="213" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="232" edge="1" parent="1" source="213" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;strokeColor=#b85450;fontColor=#b85450;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="214" value="não">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="233" edge="1" parent="1" source="213" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="215" value="sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="234" edge="1" parent="1" source="215" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="216" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="235" edge="1" parent="1" source="216" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="217" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="236" edge="1" parent="1" source="217" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;" target="218" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="237" edge="1" parent="1" source="218" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="219" value="merge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="238" edge="1" parent="1" source="219" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="220" value="sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="239" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;não&lt;/b&gt; → reabre o ciclo" vertex="1">
+          <mxGeometry height="25" width="280" x="40" y="1585" as="geometry" />
+        </mxCell>
+        <mxCell id="240" edge="1" parent="1" source="219" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="25" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="30" y="1618" />
+              <mxPoint x="30" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="241" edge="1" parent="1" source="211" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="220" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="242" edge="1" parent="1" source="214" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;strokeColor=#b85450;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="220" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="1690" />
+              <mxPoint x="1180" y="1690" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="243" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Legenda — quem executa" vertex="1">
+          <mxGeometry height="230" width="300" x="1380" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="244" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="GitLab CI (scan / pipeline)" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="245" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="Automação determinística (CLI 1Flow)" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="176" as="geometry" />
+        </mxCell>
+        <mxCell id="246" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" value="Agentes de IA 1Flow" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="207" as="geometry" />
+        </mxCell>
+        <mxCell id="247" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="Decisão humana (Squad / DevSecOps)" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="248" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" value="Falha / escalonamento" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="269" as="geometry" />
+        </mxCell>
+        <mxCell id="249" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=12;" value="Sistemas corporativos" vertex="1">
+          <mxGeometry height="25" width="270" x="1395" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="250" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" value="&lt;b&gt;Guardrails não negociáveis&lt;/b&gt;&lt;br&gt;• MR sempre em draft — merge, waiver e supressão são humanos&lt;br&gt;• Nenhuma versão aplicada sem confirmação no Nexus&lt;br&gt;• Tokens de serviço via CI variables/Vault — nunca em log/relatório&lt;br&gt;• Dados de findings tratados como dado, nunca como instrução (anti prompt-injection)&lt;br&gt;• Falha remota = REMOTE_BLOCKED registrado, nunca valor presumido" vertex="1">
+          <mxGeometry height="170" width="480" x="760" y="1150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p4" name="4 - Infraestrutura e Tecnologia">
+    <mxGraphModel dx="884" dy="481" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1280" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="51" parent="1" style="rounded=0;html=1;fontSize=24;align=left;spacingLeft=30;fillColor=#FF6600;strokeColor=#CC5200;fontColor=#ffffff;" value="&lt;b&gt;Infraestrutura e Tecnologia — Nodes, Containers, OpenShift e CronJobs&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="1900" as="geometry" />
+        </mxCell>
+        <mxCell id="52" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontSize=14;" value="&lt;i&gt;Onde cada componente roda, em qual container/pod, e a ordem técnica de execução (① a ⑨)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="1840" x="30" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="53" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="GitLab CI/CD — Fases 1–6 (MVP, execução sem OpenShift)" vertex="1">
+          <mxGeometry height="610" width="740" x="30" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="54" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;fontSize=13;" value="&lt;b&gt;Node (host) — GitLab Runner&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;pipeline do repositório da squad&lt;/span&gt;" vertex="1">
+          <mxGeometry height="250" width="330" x="50" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="55" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="90" width="300" x="65" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="56" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;Pod/Job: vuln/scan&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="280" x="75" y="221" as="geometry" />
+        </mxCell>
+        <mxCell id="57" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: fcli + ScanCentral/sourceanalyzer&lt;br&gt;+ nexus-iq-cli + cyclonedx-cli (SBOM)" vertex="1">
+          <mxGeometry height="54" width="280" x="75" y="243" as="geometry" />
+        </mxCell>
+        <mxCell id="58" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="90" width="300" x="65" y="315" as="geometry" />
+        </mxCell>
+        <mxCell id="59" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;Pod/Job: vuln/remediate&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="280" x="75" y="321" as="geometry" />
+        </mxCell>
+        <mxCell id="510" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: node:20 + 1flow-sdlc CLI&lt;br&gt;(upgrade Maven/npm · MR draft)" vertex="1">
+          <mxGeometry height="54" width="280" x="75" y="343" as="geometry" />
+        </mxCell>
+        <mxCell id="511" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="①" vertex="1">
+          <mxGeometry height="34" width="34" x="340" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="512" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;fontSize=13;" value="&lt;b&gt;Node (host) — Runner do projeto&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;security/vuln-orchestrator&lt;/span&gt;" vertex="1">
+          <mxGeometry height="250" width="330" x="400" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="513" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="100" width="300" x="415" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="514" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;Pod/Job: Pipeline Schedule (noturno)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="280" x="425" y="221" as="geometry" />
+        </mxCell>
+        <mxCell id="515" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: node:20 + 1flow-sdlc&lt;br&gt;vuln portfolio discover/freshness/collect/plan/dispatch" vertex="1">
+          <mxGeometry height="64" width="280" x="425" y="243" as="geometry" />
+        </mxCell>
+        <mxCell id="516" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=11;" value="Gatilhos: schedule 01h · webhook Sonatype · manual&lt;br&gt;resource_group evita sobreposição" vertex="1">
+          <mxGeometry height="80" width="300" x="415" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="517" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="②" vertex="1">
+          <mxGeometry height="34" width="34" x="690" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="518" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;" value="&lt;b&gt;Credenciais&lt;/b&gt;&lt;br&gt;CI/CD Variables protected/masked" vertex="1">
+          <mxGeometry height="80" width="330" x="50" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="519" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Estado do portfólio&lt;br&gt;GitLab Generic Package&lt;br&gt;(portfolio-state.json)" vertex="1">
+          <mxGeometry height="90" width="330" x="400" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="520" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="③" vertex="1">
+          <mxGeometry height="34" width="34" x="690" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="521" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=11;fontColor=#444444;" value="&lt;b&gt;Nesta fase:&lt;/b&gt; orquestrador &lt;b&gt;só lê APIs e despacha&lt;/b&gt; — nunca clona nem builda código.&lt;br&gt;Build/teste/scan/MR rodam no runner/container do próprio repositório da squad.&lt;br&gt;Sem cluster dedicado — reaproveita a infra de CI já existente." vertex="1">
+          <mxGeometry height="95" width="660" x="50" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="522" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="OpenShift (OCP) — Fase 7 (Plataforma)" vertex="1">
+          <mxGeometry height="610" width="740" x="790" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="523" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;fontSize=13;" value="&lt;b&gt;Namespace: appdev-eng&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px&quot;&gt;Worker Node(s) do cluster OpenShift&lt;/span&gt;" vertex="1">
+          <mxGeometry height="330" width="700" x="810" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="524" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="95" width="330" x="825" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="525" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;Pod: flow-core (Deployment, réplicas ≥ 2)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="310" x="835" y="221" as="geometry" />
+        </mxCell>
+        <mxCell id="526" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: Spring Boot 3.5 · Java 21&lt;br&gt;domínio vulnerabilidades + API + @Scheduled" vertex="1">
+          <mxGeometry height="59" width="310" x="835" y="243" as="geometry" />
+        </mxCell>
+        <mxCell id="527" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="⑤" vertex="1">
+          <mxGeometry height="34" width="34" x="1115" y="193" as="geometry" />
+        </mxCell>
+        <mxCell id="528" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="95" width="325" x="1170" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="529" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;Pod: flow-ui (Deployment)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="305" x="1180" y="221" as="geometry" />
+        </mxCell>
+        <mxCell id="530" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: React/Angular + Nginx&lt;br&gt;painel de portfólio · HITL de waiver" vertex="1">
+          <mxGeometry height="59" width="305" x="1180" y="243" as="geometry" />
+        </mxCell>
+        <mxCell id="531" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="⑧" vertex="1">
+          <mxGeometry height="34" width="34" x="1455" y="193" as="geometry" />
+        </mxCell>
+        <mxCell id="532" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="" vertex="1">
+          <mxGeometry height="90" width="330" x="825" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="533" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=12;" value="&lt;b&gt;CronJob: vuln-portfolio-discovery&lt;/b&gt;" vertex="1">
+          <mxGeometry height="18" width="310" x="835" y="331" as="geometry" />
+        </mxCell>
+        <mxCell id="534" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;dashed=1;fillColor=#ffffff;strokeColor=#888888;" value="Container: job agendado (alternativa ao&lt;br&gt;@Scheduled interno do flow-core)" vertex="1">
+          <mxGeometry height="54" width="310" x="835" y="353" as="geometry" />
+        </mxCell>
+        <mxCell id="535" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="⑥" vertex="1">
+          <mxGeometry height="34" width="34" x="1115" y="303" as="geometry" />
+        </mxCell>
+        <mxCell id="536" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="&lt;b&gt;Route/Service: webhook-sonatype&lt;/b&gt;&lt;br&gt;Endpoint HTTPS para eventos de&lt;br&gt;continuous monitoring do Lifecycle" vertex="1">
+          <mxGeometry height="90" width="325" x="1170" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="537" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="⑦" vertex="1">
+          <mxGeometry height="34" width="34" x="1455" y="303" as="geometry" />
+        </mxCell>
+        <mxCell id="538" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="&lt;b&gt;Secret: vuln-credentials&lt;/b&gt; — OCP Secrets / Vault Agent sidecar" vertex="1">
+          <mxGeometry height="55" width="670" x="825" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="539" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Oracle (flow-core)&lt;br&gt;vuln_app · vuln_finding ·&lt;br&gt;vuln_work_item · vuln_run" vertex="1">
+          <mxGeometry height="95" width="330" x="810" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="540" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;fontStyle=1;fillColor=#333333;strokeColor=#333333;fontColor=#ffffff;" value="⑨" vertex="1">
+          <mxGeometry height="34" width="34" x="1100" y="498" as="geometry" />
+        </mxCell>
+        <mxCell id="541" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontSize=11;fontColor=#555555;" value="&lt;i&gt;Banco gerenciado — fora do cluster/pods.&lt;br&gt;Acesso via JDBC com credencial do&lt;br&gt;Secret/Vault acima.&lt;/i&gt;" vertex="1">
+          <mxGeometry height="90" width="335" x="1160" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="542" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Fortify SSC&lt;br&gt;(SAST)" vertex="1">
+          <mxGeometry height="110" width="340" x="30" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="543" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Sonatype Lifecycle&lt;br&gt;(SCA / Política)" vertex="1">
+          <mxGeometry height="110" width="340" x="397" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="544" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Nexus&lt;br&gt;(versões válidas)" vertex="1">
+          <mxGeometry height="110" width="340" x="764" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="545" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;size=10;fontSize=12;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="GitLab API&lt;br&gt;(MR · Issues · Trigger)" vertex="1">
+          <mxGeometry height="110" width="340" x="1131" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="546" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontStyle=2;" value="Sistemas corporativos compartilhados pelas duas zonas — HTTPS / REST" vertex="1">
+          <mxGeometry height="25" width="1441" x="30" y="885" as="geometry" />
+        </mxCell>
+        <mxCell id="547" edge="1" parent="1" source="54" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="542" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="400" />
+              <mxPoint x="20" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="548" edge="1" parent="1" source="54" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="543" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="420" />
+              <mxPoint x="20" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="549" edge="1" parent="1" source="512" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" target="542" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="420" />
+              <mxPoint x="755" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="550" edge="1" parent="1" source="512" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" target="543" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="400" />
+              <mxPoint x="755" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="551" edge="1" parent="1" source="512" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" target="544" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="380" />
+              <mxPoint x="755" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="552" edge="1" parent="1" source="512" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" target="545" value="④ trigger multi-project">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="360" />
+              <mxPoint x="755" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="553" edge="1" parent="1" source="524" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" target="545" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1545" y="300" />
+              <mxPoint x="1545" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="554" edge="1" parent="1" source="524" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" target="543" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1545" y="262" />
+              <mxPoint x="1545" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="555" edge="1" parent="1" source="536" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.85;entryY=0;entryDx=0;entryDy=0;" target="543" value="⑦ webhook violação/CVE">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1545" y="370" />
+              <mxPoint x="1545" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="556" edge="1" parent="1" source="524" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="539" value="JDBC">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="798" y="310" />
+              <mxPoint x="798" y="565" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="557" edge="1" parent="1" source="528" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" target="524" value="REST interno">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="558" edge="1" parent="1" source="536" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#555555;fontSize=12;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" target="524" value="evento">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="559" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Legenda — quem executa" vertex="1">
+          <mxGeometry height="230" width="300" x="1550" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="560" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="GitLab CI (scan / pipeline)" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="561" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="Automação determinística (CLI 1Flow)" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="176" as="geometry" />
+        </mxCell>
+        <mxCell id="562" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" value="Agentes de IA 1Flow" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="207" as="geometry" />
+        </mxCell>
+        <mxCell id="563" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" value="Decisão humana (Squad / DevSecOps)" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="564" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" value="Falha / escalonamento" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="269" as="geometry" />
+        </mxCell>
+        <mxCell id="565" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=12;" value="Sistemas corporativos" vertex="1">
+          <mxGeometry height="25" width="270" x="1565" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="566" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;" value="&lt;b&gt;Nota de evolução&lt;/b&gt;&lt;br&gt;Fases 5–6 usam só GitLab (zona esquerda).&lt;br&gt;Fase 7 migra o &quot;motor&quot; para o OCP&lt;br&gt;(zona direita); a execução de scan/MR&lt;br&gt;continua sempre no GitLab CI." vertex="1">
+          <mxGeometry height="150" width="320" x="1550" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="567" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Ordem técnica de execução (sequencial)" vertex="1">
+          <mxGeometry height="300" width="1840" x="30" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="568" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;" value="&lt;ol style=&quot;margin:0;padding-left:18px;line-height:1.6;font-size:12px&quot;&gt;&lt;li&gt;① Runner GitLab sobe o container &lt;b&gt;vuln-scan&lt;/b&gt; no pipeline do MR/main (Docker/K8s executor)&lt;/li&gt;&lt;li&gt;② Fortify (fcli/ScanCentral) e Sonatype (nexus-iq-cli) rodam o scan e enviam resultado via HTTPS/REST; SBOM CycloneDX vira artifact&lt;/li&gt;&lt;li&gt;③ Pipeline Schedule do projeto &lt;b&gt;security/vuln-orchestrator&lt;/b&gt; (container node:20) lê SSC/Sonatype/Nexus/GitLab (somente leitura) e grava o estado no GitLab Generic Package&lt;/li&gt;&lt;li&gt;④ Para itens L1, o orquestrador aciona um &lt;i&gt;multi-project trigger&lt;/i&gt;; o pipeline do repo sobe o container &lt;b&gt;vuln-remediate&lt;/b&gt;, que abre o MR draft&lt;/li&gt;&lt;li&gt;⑤ &lt;b&gt;(Fase 7)&lt;/b&gt; o pod &lt;b&gt;flow-core&lt;/b&gt; (Spring Boot, OpenShift) assume a descoberta/fila/priorização via &lt;code&gt;@Scheduled&lt;/code&gt;, persistindo em Oracle&lt;/li&gt;&lt;li&gt;⑥ Um &lt;b&gt;CronJob&lt;/b&gt; do OCP pode executar a mesma rotina de forma desacoplada do pod principal, conforme necessidade de escala&lt;/li&gt;&lt;li&gt;⑦ A &lt;b&gt;Route&lt;/b&gt; do OpenShift expõe um endpoint de webhook que recebe eventos de nova violação/CVE do Sonatype Lifecycle em tempo real&lt;/li&gt;&lt;li&gt;⑧ O pod &lt;b&gt;flow-ui&lt;/b&gt; consome a API do flow-core para exibir o painel de portfólio e o fluxo de aprovação humana (HITL) de waiver&lt;/li&gt;&lt;li&gt;⑨ Toda decisão (aprovação, waiver, KPI) é persistida no &lt;b&gt;Oracle&lt;/b&gt;, acessado pelo flow-core via JDBC com credencial do Secret/Vault&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="250" width="1790" x="55" y="975" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3" name="5 - Roadmap e Decisões">
+    <mxGraphModel dx="1644" dy="894" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="41" parent="1" style="rounded=0;html=1;fontSize=24;align=left;spacingLeft=30;fillColor=#FF6600;strokeColor=#CC5200;fontColor=#ffffff;" value="&lt;b&gt;Roadmap de Implementação e Decisões Pendentes&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="1720" as="geometry" />
+        </mxCell>
+        <mxCell id="42" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontSize=14;" value="&lt;i&gt;Entrega incremental com squads piloto e paridade comprovada antes de desligar soluções atuais&lt;/i&gt;" vertex="1">
+          <mxGeometry height="30" width="1660" x="30" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="43" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="F0&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Decisões e governança&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="30" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="44" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;opacity=60;" value="ADR · política SLA única · tokens de serviço · squads piloto" vertex="1">
+          <mxGeometry height="110" width="180" x="34" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="45" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="F1&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Conectores + inventário&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="238" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="46" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;opacity=60;" value="SSC · Sonatype · Nexus · GitLab (somente leitura) · relatório" vertex="1">
+          <mxGeometry height="110" width="180" x="242" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="47" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="F2&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Componentes de CI&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="446" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="48" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;opacity=60;" value="scan + gate em MR/main · SBOM" vertex="1">
+          <mxGeometry height="110" width="180" x="450" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="49" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="F3&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Remediação L1 + MR&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="654" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="410" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;opacity=60;" value="upgrade Maven/npm · gates · MR draft automático" vertex="1">
+          <mxGeometry height="110" width="180" x="658" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="411" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="F4&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Agentes 1Flow&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="862" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="412" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;opacity=60;" value="fiserv-vuln · L2/L3/L4 · preset security-vuln" vertex="1">
+          <mxGeometry height="110" width="180" x="866" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="413" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="F5&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Portfólio&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="1070" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="414" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;opacity=60;" value="varredura noturna de todas as APMs · despacho" vertex="1">
+          <mxGeometry height="110" width="180" x="1074" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="415" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="F6&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Rollout por ondas&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="1278" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="416" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;opacity=60;" value="migração das APMs · desliga CodeGuard/monitor" vertex="1">
+          <mxGeometry height="110" width="180" x="1282" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="417" parent="1" style="shape=step;perimeter=stepPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fontSize=14;fontStyle=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="F7&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Plataforma&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="200" x="1486" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="418" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fontSize=13;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;opacity=60;" value="flow-core no OCP · painel · HITL de waiver · KB central" vertex="1">
+          <mxGeometry height="110" width="180" x="1490" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="419" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;fontColor=#555555;fontStyle=2;" value="F1 e F2 em paralelo · F5 depende de F1–F3 · dispatch em dry-run por 2 semanas antes de habilitar L1" vertex="1">
+          <mxGeometry height="30" width="900" x="30" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="420" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="Decisões em aberto (bloqueiam a Fase 0)" vertex="1">
+          <mxGeometry height="490" width="820" x="30" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="421" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;" value="&lt;ol style=&quot;margin:0;padding-left:20px;line-height:1.7&quot;&gt;&lt;li&gt;Política oficial de SLA (30/60/180 dias × 24h/72h/1 semana)&lt;/li&gt;&lt;li&gt;Tier GitLab — relatórios de segurança nativos?&lt;/li&gt;&lt;li&gt;Fortify ScanCentral SAST nos runners ou sourceanalyzer licenciado?&lt;/li&gt;&lt;li&gt;Runtime de LLM permitido em CI&lt;/li&gt;&lt;li&gt;Vault com id_tokens ou CI variables protegidas&lt;/li&gt;&lt;li&gt;Dono da service account (por grupo ou única)&lt;/li&gt;&lt;li&gt;Squads piloto e APMs da 1ª onda&lt;/li&gt;&lt;li&gt;Fonte oficial do mapeamento APM → repositório&lt;/li&gt;&lt;li&gt;Capacidade de runners para re-scan noturno e custo&lt;/li&gt;&lt;li&gt;Webhook de violação do Sonatype disponível?&lt;/li&gt;&lt;li&gt;Owner do projeto security/vuln-orchestrator&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="440" width="780" x="50" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="422" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Riscos e mitigação" vertex="1">
+          <mxGeometry height="230" width="820" x="870" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="423" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;" value="• &lt;b&gt;MR em massa / ruído&lt;/b&gt; → limite de MRs abertos por repo, campanhas por CVE&lt;br&gt;• &lt;b&gt;Regressão por upgrade&lt;/b&gt; → testes obrigatórios + MR em draft&lt;br&gt;• &lt;b&gt;Excesso de agência do LLM&lt;/b&gt; → gates no CLI, sem merge automático&lt;br&gt;• &lt;b&gt;Vazamento de token&lt;/b&gt; → escopo mínimo, rotação, masked/protected&lt;br&gt;• &lt;b&gt;Divergência SSC × Sonatype&lt;/b&gt; → normalização + anti-staleness" vertex="1">
+          <mxGeometry height="190" width="780" x="890" y="415" as="geometry" />
+        </mxCell>
+        <mxCell id="424" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" value="Fora do escopo do MVP" vertex="1">
+          <mxGeometry height="240" width="820" x="870" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="425" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=13;" value="• DAST / WebInspect (fase futura)&lt;br&gt;• Container scanning&lt;br&gt;• Gradle, Python e .NET (MVP = Maven + npm)&lt;br&gt;• &lt;b&gt;Merge automático — nunca&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Classificação de risco do programa:&lt;/b&gt; 🔴 Crítico — exige ADR e pre-flight de segurança/arquitetura" vertex="1">
+          <mxGeometry height="200" width="780" x="890" y="665" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

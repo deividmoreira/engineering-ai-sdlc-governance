@@ -29,7 +29,7 @@
 |---|---|---|
 | Linguagem e versão | Novo módulo em TypeScript (Node ≥ 20) dentro do CLI; reuso do padrão `app/src/jira/` | `app/package.json`, `app/src/jira/client.ts` |
 | Dependências principais | Sem SDK novo obrigatório: `fetch` nativo + cliente resiliente existente; parser XML para pom (avaliar `fast-xml-parser`, validar no Nexus npm); **fcli** (OpenText) como ferramenta de CI para scan/upload | A esclarecer: versão fcli homologada |
-| Persistência | Fase 1–3: state por repositório em `.1flow/vuln/state.json` (gitignored) + artefatos de pipeline; Fase 5: base central no flow-core (Oracle) | ADR |
+| Persistência | Fase 1–3: state por repositório em `.1flow/vuln/state.json` (gitignored) + artefatos de pipeline; Fases 5–6: estado do portfólio em GitLab Generic Package; Fase 7: base central no flow-core (Oracle) | ADR |
 | Testes | Vitest com fixtures JSON reais anonimizadas de SSC/Sonatype/Nexus/GitLab; testes de CLI existentes em `app/tests/` | `app/tests/` |
 | Plataforma | GitLab CI (runners corporativos), Fortify SSC `https://fortify.fiserv.one/ssc` (+ ScanCentral SAST se disponível), Sonatype Lifecycle `https://sonatype.fiserv.one`, Nexus `https://nexus-ci.onefiserv.net`, GitLab `https://gitlab.onefiserv.net` | URLs vindas do CodeGuard; A esclarecer: ScanCentral |
 | Metas de performance | Inventário de 1 APM < 5 min; ciclo detect→MR para upgrade trivial < 30 min; ≤ 3 chamadas concorrentes por API (limite já usado no CodeGuard) | A validar com DevSecOps |
@@ -53,7 +53,7 @@
 
 ## 4. Arquitetura da Solução
 
-**Mudança arquitetural**: Sim — novo módulo de integração no CLI, novos componentes de CI distribuídos a todos os repositórios, nova identidade de serviço com escrita em repositórios e (fase 5) novo domínio no flow-core.
+**Mudança arquitetural**: Sim — novo módulo de integração no CLI, novos componentes de CI distribuídos a todos os repositórios, nova identidade de serviço com escrita em repositórios, novo orquestrador de portfólio (fase 5) e (fase 7) novo domínio no flow-core.
 
 **Arquitetura atual**: três soluções isoladas, executadas em estações de trabalho individuais, com credenciais pessoais; nenhuma conectada ao pipeline GitLab dos consumidores; o 1Flow só distribui texto (agents/skills).
 
@@ -63,7 +63,7 @@
 2. **Camada de integração determinística (CLI `1flow-sdlc vuln`)** — conectores SSC, Sonatype, Nexus e GitLab; normalização em um modelo único de finding; SLA; política; remediação determinística de dependências; gates e state. Executável **igual** em CI e na IDE.
 3. **Camada agêntica (1Flow agents)** — novo `fiserv-vuln` (orquestrador, baseado no CodeGuard enxuto) que chama `fiserv-security` (triagem), `fiserv-implementation` (correção SAST/upgrade com breaking change), `fiserv-tester` e `fiserv-dod`. Roda na IDE (modo assistido) e, após ADR, em CI headless para correções de SAST.
 4. **Camada de entrega (GitLab)** — branch `vuln/<appVersion>/<data>`, MR draft com template padrão (findings, versões, evidências, SBOM diff), labels `security::sla-p1` etc., pipeline revalida; merge humano.
-5. **Camada de governança e visibilidade** — fase 1–4: relatório agregado gerado por pipeline agendado (por APM) publicado como artifact/Pages; fase 5: domínio "vulnerabilidades" no flow-core + flow-ui (painel, HITL de waiver, knowledge base central de remediação/falsos positivos, credenciais centralizadas — o serviço `fiserv-core-security` da proposta existente).
+5. **Camada de governança e visibilidade** — fases 1–6: relatório de portfólio gerado pelo orquestrador agendado (`security/vuln-orchestrator`) publicado como artifact/Pages; fase 7: domínio "vulnerabilidades" no flow-core + flow-ui (painel, HITL de waiver, knowledge base central de remediação/falsos positivos, credenciais centralizadas — o serviço `fiserv-core-security` da proposta existente).
 
 | Componente / módulo | Responsabilidade | Alteração planejada | Interfaces / dependências |
 |---|---|---|---|
@@ -82,7 +82,7 @@
 | `.github/instructions/vuln-remediation.instructions.md` | Regras globais consolidadas (anti-alucinação, freshness, HITL) — versão única e curta | novo | — |
 | `app/manifest/assets-manifest.json` | Preset `security-vuln` e inclusão nos presets backend/frontend | alterado | — |
 | Repo `fiserv-gitlab-ci` (SRE) | CI/CD Components `vuln/scan`, `vuln/remediate`, `vuln/portfolio-report` | novo (outro repositório) | Aprovação SRE |
-| `onefiserv-flow-core` / `flow-ui` | Domínio vulnerabilidades, painel, HITL de waiver, KB central | fase 5 | ADR |
+| `onefiserv-flow-core` / `flow-ui` | Domínio vulnerabilidades, painel, HITL de waiver, KB central, cérebro do orquestrador | fase 7 | ADR |
 
 **Fluxos e contratos**: `1flow-sdlc vuln <cmd> --json` produz JSON versionado (`schemaVersion`) e exit codes estáveis (0 ok, 10 findings acima do limite, 20 gate bloqueado, 30 dados incompletos, 40 credenciais indisponíveis) para uso em CI.
 
@@ -95,7 +95,7 @@
 **Compatibilidade e transição**: CodeGuard e vul_fix_repo continuam operando até a fase 4; squad piloto (a do CodeGuard) migra primeiro, com comparação lado a lado dos resultados; `application-map.yml` → `.1flow/vuln-policy.yml` via comando de migração; rollback = remover include do component e preset (nenhuma mudança irreversível nos repositórios consumidores).
 
 **Decisões e alternativas**:
-- *Escolhida*: híbrido CLI + CI Components, serviço central só na fase 5. *Rejeitadas*: (a) serviço central desde o início — maior lead time e ponto único de falha antes de validar valor; (b) manter só agente de IDE (CodeGuard) — não escala, depende de pessoa e de enforcement por prompt; (c) só Renovate/Dependabot — não conhece política Sonatype/Nexus corporativo nem SAST.
+- *Escolhida*: híbrido CLI + CI Components, orquestrador de portfólio em GitLab Schedule (fase 5) e serviço central só na fase 7. *Rejeitadas*: (a) serviço central desde o início — maior lead time e ponto único de falha antes de validar valor; (b) manter só agente de IDE (CodeGuard) — não escala, depende de pessoa e de enforcement por prompt; (c) só Renovate/Dependabot — não conhece política Sonatype/Nexus corporativo nem SAST.
 - *fcli vs curl*: usar **fcli** em CI para scan/upload/sessão (oficial, mantido pela OpenText) e cliente TS próprio para leitura no CLI (portável, testável, sem binário extra na IDE).
 - ADR registra: runtime LLM em CI (Copilot CLI headless × flow-core/LangChain4j com Azure OpenAI), identidade de serviço e local do state.
 
@@ -151,7 +151,7 @@ flowchart TB
     NX[("Nexus Repository")]
     GL[("GitLab API")]
     VAULT[("CI variables / Vault")]
-    CORE["Fase 5: flow-core + flow-ui<br/>painel, HITL waiver, KB central"]
+    CORE["Fase 7: flow-core + flow-ui<br/>painel, HITL waiver, KB central"]
     HUM(["Squad / DevSecOps"])
 
     MRP -->|"fcli scan + upload"| SSC
@@ -205,6 +205,80 @@ flowchart TD
 | L3 | SAST (Fortify) em código próprio | Agente corrige com teste de regressão (IDE na fase 3; CI após ADR) | Revisa e aprova |
 | L4 | Sem fix, falso positivo, waiver, supressão | Agente redige justificativa com evidências | DevSecOps decide |
 
+### Fluxo de varredura de portfólio (todas as APMs)
+
+O fluxo operacional acima é acionado **por repositório**. Este segundo fluxo é o **orquestrador de portfólio**: periodicamente descobre todas as APMs/AppVersions, garante que os scans estejam frescos, coleta resultados, prioriza globalmente e **despacha** o trabalho para os níveis L1–L4 (remediação determinística ou agentes). Ele substitui a "Etapa A" do CodeGuard (inventário remoto por APM) e o monitor diário do vul_fix_repo, agora para todas as squads.
+
+#### Onde roda: Pipeline Schedule (GitLab) × CronJob (OCP)
+
+| Critério | GitLab Pipeline Schedule (projeto central) | CronJob no OpenShift (OCP) |
+|---|---|---|
+| Infra nova | Nenhuma — runners, CI variables, logs e auditoria já existem | Imagem do 1flow-sdlc, namespace, Secrets, NetworkPolicy, monitoramento |
+| Build/teste do código do repo | **Executa no pipeline do próprio repo** (toolchain, cache e settings.xml corretos) via trigger | Pod precisaria clonar e buildar repos de stacks variadas — pesado e frágil |
+| Duração e escala | Limite de timeout por job; contornável com fan-out em child/multi-project pipelines | Sem limite prático; escala por réplicas/paralelismo |
+| Gatilho por evento (webhook) | Possível via pipeline trigger token | Natural (serviço HTTP sempre ativo) |
+| Estado entre execuções | Precisa de armazenamento externo (artifact/generic package na fase inicial) | Banco do flow-core (Oracle) |
+| Governança de credenciais | CI variables protected/masked ou Vault `id_tokens` | Secrets OCP / Vault agent |
+| Time to market | Semanas | Meses (depende do flow-core) |
+
+**Recomendação (híbrida e evolutiva):**
+- **Fases 5–6 (MVP de portfólio):** projeto GitLab central `security/vuln-orchestrator` com **Pipeline Schedule** noturno executando `1flow-sdlc vuln portfolio ...`. O orquestrador **só lê APIs e despacha**; todo build, teste, scan e MR roda **no pipeline do repositório da squad** (multi-project trigger do componente `vuln/scan` / `vuln/remediate`). O orquestrador nunca clona nem builda código.
+- **Fase 7 (plataforma):** o "cérebro" (descoberta, fila, priorização, estado, painel, webhooks do Sonatype) migra para o **flow-core no OCP** (Spring `@Scheduled`/CronJob + endpoint de webhook). A execução continua no GitLab CI do repo. Assim o mesmo contrato de despacho é preservado e a troca não afeta as squads.
+
+#### Etapas do fluxo de portfólio
+
+| # | Etapa | Comando / componente | Detalhes |
+|---|---|---|---|
+| P1 | Gatilho | Schedule noturno (ex.: 01:00, dias úteis) + manual + **webhook de violação do Sonatype Lifecycle** (nova CVE em componente já em produção, via continuous monitoring) | Janela noturna evita disputar runners com as squads |
+| P2 | Descoberta | `vuln portfolio discover` | Fonte de verdade do mapeamento APM → AppVersion SSC → Application Sonatype → projeto GitLab: (1) repositórios com `.1flow/vuln-policy.yml` (opt-in, busca por grupo na API GitLab); (2) `catalog-info.yml` Backstage; (3) migração de `application-map.yml`/`repos.json`. Ambiguidade = `UNMAPPED` no relatório, nunca adivinhado |
+| P3 | Frescor | `vuln portfolio freshness` | Para cada repo: data do último artifact SSC e do último report Lifecycle × último commit no branch padrão. Stale (commits após o scan ou scan > N dias) → marcar para re-scan |
+| P4 | Re-scan em ondas | `vuln portfolio scan` → trigger do componente `vuln/scan` no repo | Fan-out com limites: máx. X pipelines simultâneos por grupo, ≤ 3 chamadas concorrentes por API, prioridade para APMs com P1/P2 |
+| P5 | Coleta | `vuln portfolio collect` | Aguarda pipelines (polling da API GitLab com timeout), lê SSC/Lifecycle, normaliza e deduplica (mesma regra do `vuln list`); falha remota = `REMOTE_BLOCKED` registrado |
+| P6 | Priorização global | `vuln portfolio plan` | SLA P1–P4 + KEV/EPSS; agrupa **campanhas** (mesmo componente/CVE em N repos, ex.: `log4j-core` → uma campanha com N MRs); gera fila de work items com chave de idempotência `appVersion + finding/component + versão alvo` |
+| P7 | Despacho | `vuln portfolio dispatch` | L1 → trigger `vuln/remediate` no repo (MR draft automático). L2/L3 → issue GitLab/Jira para a squad com contexto pronto para `@fiserv-vuln` (IDE) ou job agêntico headless (após ADR). L4 → issue para DevSecOps com rascunho de waiver/supressão |
+| P8 | Controle de ruído | dentro do `dispatch` | Não duplica MR/issue existente (busca por label `vuln::<chave>`); máx. N MRs de segurança abertos por repo; respeita `vuln-policy.yml` (janelas de freeze, opt-out temporário aprovado) |
+| P9 | Acompanhamento | próxima execução | Reavalia MRs abertos (pipeline verde? finding fechado após merge?), fecha issues, escala SLA vencido (label + notificação ao líder/DevSecOps) |
+| P10 | Relatório e métricas | `vuln portfolio report` | Painel por APM/squad: backlog por severidade, % SLA, MTTR, auto-fix rate, MRs abertos/aceitos, repos stale/unmapped; publicado como artifact/Pages e notificação Teams (substitui Power BI local) |
+
+#### Diagrama — fluxo de varredura de portfólio
+
+```mermaid
+flowchart TD
+    T1["Schedule noturno<br/>(GitLab Pipeline Schedule)"] --> O
+    T2["Webhook Sonatype<br/>nova violação / CVE"] --> O
+    T3["Disparo manual<br/>(DevSecOps)"] --> O
+    subgraph O["vuln-orchestrator (projeto GitLab central → fase 7: flow-core no OCP)"]
+        D["P2 discover<br/>APM → SSC → Sonatype → GitLab"] --> F["P3 freshness<br/>scan vs último commit"]
+        F -->|"stale"| S["P4 scan em ondas<br/>(limites de concorrência)"]
+        F -->|"fresco"| C
+        S --> C["P5 collect<br/>normaliza + dedupe"]
+        C --> P["P6 plan<br/>SLA + campanhas + fila idempotente"]
+        P --> X["P7/P8 dispatch<br/>sem duplicar, limite de MRs"]
+    end
+    S -->|"trigger multi-project"| RS["Pipeline do repo<br/>vuln/scan (Fortify + Sonatype + SBOM)"]
+    RS --> SSC[("SSC")] & IQ[("Lifecycle")]
+    SSC & IQ --> C
+    X -->|"L1"| RR["Pipeline do repo<br/>vuln/remediate → MR draft"]
+    X -->|"L2/L3"| AG["Issue + fiserv-vuln<br/>(IDE ou job agêntico pós-ADR)"]
+    X -->|"L4"| DS["Issue DevSecOps<br/>rascunho de waiver"]
+    RR & AG --> MR["MR → aprovação humana"]
+    MR --> FU["P9 follow-up na próxima execução<br/>finding fechado? SLA vencido?"]
+    DS --> FU
+    FU --> R["P10 report + métricas + Teams"]
+    ST[("Estado do portfólio<br/>fase 5–6: generic package/artifact<br/>fase 7: Oracle flow-core")] <--> P
+    ST <--> FU
+```
+
+#### Estado e idempotência
+- **Fases 5–6:** `portfolio-state.json` versionado como **GitLab Generic Package** do projeto orquestrador (lido no início, gravado no fim, com lock por execução para evitar schedules sobrepostos — `resource_group` no job).
+- **Fase 7:** tabelas no flow-core (`vuln_app`, `vuln_finding`, `vuln_work_item`, `vuln_run`), com histórico para tendência.
+- Toda ação de escrita (trigger, MR, issue) é idempotente pela chave do work item e registrada com `runId`.
+
+#### Segurança específica do orquestrador
+- Service account do orquestrador tem apenas: leitura de API em SSC/Lifecycle, `trigger pipeline` e criação de issues nos projetos opt-in. **Não** faz push nem MR — quem faz é o pipeline do próprio repo com a identidade definida no ADR.
+- Projeto orquestrador com branch protegida, schedule sob owner de DevSecOps e variáveis protected.
+- Dados de findings que viram issues/prompts são sanitizados (sem trecho de código sensível, PCI/PII) e marcados como dado não confiável.
+
 ---
 
 ## 5. Estrutura do Projeto
@@ -223,7 +297,11 @@ onefiserv-flow-framework/
 │   │       ├── remediate/{maven,npm}.ts
 │   │       ├── gates.ts · state.ts · evidence.ts
 │   │       ├── report.ts
-│   │       └── commands/{doctor,inventory,list,fix,verify,mr,report,migrate}.ts
+│   │       ├── commands/{doctor,inventory,list,fix,verify,mr,report,migrate}.ts
+│   │       └── portfolio/                   # novo — orquestrador de portfólio
+│   │           ├── discover.ts · freshness.ts · scan.ts · collect.ts
+│   │           ├── plan.ts (campanhas + fila idempotente) · dispatch.ts · followup.ts
+│   │           └── state.ts (generic package GitLab; adaptador flow-core na fase 7)
 │   ├── manifest/assets-manifest.json        # alterado — preset security-vuln
 │   └── tests/vuln/                          # novo — unit + fixtures anonimizadas + integração CLI
 ├── .github/
@@ -238,6 +316,10 @@ onefiserv-flow-framework/
 
 fiserv-gitlab-ci/ (repo SRE)
 └── templates/vuln/{scan,remediate,portfolio-report}.yml  # novos — CI/CD Components
+
+security/vuln-orchestrator/ (novo projeto GitLab central, owner DevSecOps)
+├── .gitlab-ci.yml                           # schedule noturno + manual + trigger webhook; resource_group
+└── portfolio.yml                            # grupos GitLab escaneados, limites de concorrência, janelas
 ```
 
 **Decisão de estrutura**: integrações em `app/src/vuln/` espelhando `app/src/jira/`; conhecimento em `.github/` distribuído pelo manifesto; componentes de CI no repositório corporativo de templates (já consumido pelo próprio framework), evitando que o CLI vire dono de pipeline.
@@ -292,11 +374,24 @@ fiserv-gitlab-ci/ (repo SRE)
 5. (Após ADR) execução headless em CI para L3.
 **Verificação**: `1flow-sdlc init --preset security-vuln --dry-run` lista os assets; execução assistida no piloto corrige 1 finding SAST com teste de regressão e DoD APROVADO.
 
-### Fase 5 — Escala e plataforma
-1. Rollout por ondas (APM a APM) com `vuln migrate` a partir de `application-map.yml`.
-2. Domínio vulnerabilidades no flow-core/flow-ui: painel de portfólio (substitui Power BI), HITL de waiver, KB central (remediation-history e falsos positivos compartilhados entre squads), credenciais centralizadas (`fiserv-core-security`).
-3. Desativar CodeGuard e monitor do vul_fix_repo após paridade comprovada.
+### Fase 5 — Varredura automática de portfólio (todas as APMs) (*depende de F1–F3*)
+1. `vuln portfolio discover/freshness/collect/plan/report` (somente leitura) + `state.ts` em GitLab Generic Package.
+2. Criar projeto `security/vuln-orchestrator` com Pipeline Schedule noturno, `resource_group` (sem execuções sobrepostas) e service account de leitura + trigger.
+3. `vuln portfolio scan`: re-scan em ondas via trigger multi-project do componente `vuln/scan`, com limites de concorrência.
+4. `vuln portfolio dispatch` em modo **dry-run** por 2 semanas (gera apenas o plano de despacho e o relatório), depois habilitar L1 (trigger `vuln/remediate`) para os pilotos.
+5. Despacho L2/L3/L4 como issues com contexto para `@fiserv-vuln` / DevSecOps; follow-up (P9) e escalonamento de SLA vencido.
+6. Webhook de violação do Sonatype Lifecycle → trigger do orquestrador (se disponível na versão instalada).
+**Verificação**: execução agendada cobre 100% dos repos opt-in da onda; nenhum MR/issue duplicado em 2 execuções seguidas (teste de idempotência); relatório de portfólio bate com SSC/Lifecycle para amostra de APMs.
+
+### Fase 6 — Rollout por ondas
+1. Rollout APM a APM com `vuln migrate` a partir de `application-map.yml`/`repos.json`, aumentando o escopo do schedule por grupo GitLab.
+2. Desativar CodeGuard (Etapa A) e monitor do vul_fix_repo após paridade comprovada.
 **Verificação**: KPIs publicados (MTTR, % SLA, auto-fix rate) para todas as APMs da onda.
+
+### Fase 7 — Plataforma (flow-core no OCP)
+1. Migrar o "cérebro" do orquestrador (descoberta, fila, estado, webhooks, agendamento) para o flow-core no OCP; execução continua no GitLab CI dos repos.
+2. Domínio vulnerabilidades no flow-core/flow-ui: painel de portfólio, HITL de waiver, KB central (remediation-history e falsos positivos compartilhados), credenciais centralizadas (`fiserv-core-security`), OpenAPI.
+**Verificação**: paridade de resultados entre orquestrador GitLab e flow-core por 2 ciclos antes de desligar o schedule.
 
 ---
 
@@ -321,6 +416,7 @@ fiserv-gitlab-ci/ (repo SRE)
 | Máximo automático | F3 L1, F4 L2/L3 | E2E piloto | MR L1 sem intervenção até aprovação |
 | Uso por todas as squads | F4 preset, F5 | `init --dry-run` | assets instalados sem paths/APM fixos (`grep` negativo de `APM0004547` e `/Users/`) |
 | Segurança (tokens, injection) | todas | unit de redaction + testes de prompt adversarial | nenhum token em logs/state/relatórios |
+| Scans automáticos de todas as APMs + despacho para agentes | F5 `portfolio/*`, `security/vuln-orchestrator` | unit (fila, idempotência, limites) + execução agendada em homolog | 2 execuções seguidas sem MR/issue duplicado; cobertura 100% dos repos opt-in |
 | Não regressão do CLI | `cli/*`, `jira/*` | testes existentes `app/tests/` | 100% verdes |
 
 ## 9. Definition of Done (DoD)
@@ -330,7 +426,7 @@ fiserv-gitlab-ci/ (repo SRE)
 | 1 | Cobertura ≥ 90% | ✅ | `npm test -- --coverage` (Vitest) no delta de `app/src/vuln/` |
 | 2 | Segurança | ✅ | `@fiserv-security` — GR-SEC-01/02/03, credenciais, prompt injection |
 | 3 | Resiliência | ✅ | `@fiserv-architect` — timeout + retry + circuit breaker nos 4 conectores |
-| 4 | OpenAPI | N/A até a fase 5 (CLI sem endpoint); ✅ na fase 5 (flow-core) | `openapi.yaml` do flow-core |
+| 4 | OpenAPI | N/A até a fase 7 (CLI sem endpoint); ✅ na fase 7 (flow-core) | `openapi.yaml` do flow-core |
 | 5 | Code Review | ✅ | `@fiserv-reviewer` — zero [BLOCKING] |
 | 6 | TechDocs | ✅ | `@fiserv-techdocs` — `docs/vuln-flow/README.md` |
 
@@ -347,6 +443,10 @@ fiserv-gitlab-ci/ (repo SRE)
 | 5 | Vault corporativo com `id_tokens` no GitLab ou só CI variables protegidas? | Credenciais |
 | 6 | Quem emite/possui a service account (por grupo GitLab ou única)? | Segurança/auditoria |
 | 7 | Squads piloto e APMs da primeira onda | Rollout |
+| 8 | Fonte oficial do mapeamento APM → repositório GitLab: Backstage `catalog-info.yml`, CMDB ou `.1flow/vuln-policy.yml` opt-in? | Fase 5 (descoberta) |
+| 9 | Capacidade de runners para re-scan noturno de todas as APMs (pipelines simultâneos, janela) e quem paga o custo | Fase 5 (ondas) |
+| 10 | Versão do Sonatype Lifecycle suporta webhook de violação/continuous monitoring habilitado por app? | Gatilho por evento |
+| 11 | Projeto `security/vuln-orchestrator`: owner (DevSecOps?) e grupos GitLab que ele pode acionar | Governança |
 
 ## 11. TechDocs
 
@@ -377,6 +477,6 @@ fiserv-release
 
 ## 14. Decisões e Escopo
 
-- **Incluído**: integração SSC, Sonatype Lifecycle, Nexus e GitLab; componentes CI; comando `vuln`; agentes/skills; remediação Maven + npm; migração do CodeGuard e do monitor do vul_fix_repo.
+- **Incluído**: varredura automática de portfólio (todas as APMs) com despacho para remediação/agentes; integração SSC, Sonatype Lifecycle, Nexus e GitLab; componentes CI; comando `vuln`; agentes/skills; remediação Maven + npm; migração do CodeGuard e do monitor do vul_fix_repo.
 - **Excluído deliberadamente**: DAST/WebInspect (há CSV no vul_fix_repo — fase futura); container scanning; Gradle/Python/.NET no MVP; merge automático (nunca).
 - **Suposições**: URLs corporativas extraídas do CodeGuard estão vigentes; o repositório `latam/latam/sre/fiserv-gitlab-ci` aceita novos componentes; o Lifecycle expõe a Remediation API na versão instalada.
