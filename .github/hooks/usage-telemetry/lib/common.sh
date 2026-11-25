@@ -92,6 +92,37 @@ tel_log_degraded() {
   return 0
 }
 
+# tel_log_timing <etapa> <segundos> [chave=valor numerico...]
+# Registra, em collector.log, o tempo gasto em uma etapa da coleta
+# (event.category=telemetry event.action=collector.timing) — usado para
+# diagnosticar e acompanhar o desempenho do pre-commit (ver docs/plans/
+# feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md).
+# `etapa` e normalizada para [a-z_]+ (qualquer outro valor vira "unknown");
+# `segundos` para um inteiro nao-negativo (qualquer outro valor vira "0").
+# Pares extras devem casar EXATAMENTE com "[a-z_]+=[0-9]+" (ex.:
+# "sessions=12", "skipped=9") — nunca caminho de arquivo, sessionId ou
+# qualquer outro dado potencialmente sensivel; pares fora do padrao sao
+# descartados silenciosamente. Nunca falha o chamador (fail-open).
+tel_log_timing() {
+  local stage="${1:-unknown}"
+  local seconds="${2:-0}"
+  [[ $# -ge 2 ]] && shift 2 || shift $#
+  [[ "$stage" =~ ^[a-z_]+$ ]] || stage="unknown"
+  [[ "$seconds" =~ ^[0-9]+$ ]] || seconds=0
+  local home
+  home="$(tel_home)"
+  mkdir -p "$home" 2>/dev/null || return 0
+  local ts
+  ts=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "unknown-time")
+  local extra="" kv
+  for kv in "$@"; do
+    [[ "$kv" =~ ^[a-z_]+=[0-9]+$ ]] && extra="${extra} ${kv}"
+  done
+  printf '%s event.category=telemetry event.action=collector.timing stage=%s seconds=%s%s\n' \
+    "$ts" "$stage" "$seconds" "$extra" >> "${home}/collector.log" 2>/dev/null || true
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # Identidade pseudonimizada
 # ---------------------------------------------------------------------------
@@ -465,13 +496,58 @@ tel_ide_storage_root() {
   esac
 }
 
-# tel_find_workspace_file <relpath_suffix>
-# Localiza um arquivo dentro de qualquer workspaceStorage/<hash>/<relpath_suffix>
+# tel_storage_dir_of_transcript <caminho_chatSessions_jsonl>
+# Deriva, de forma puramente textual (sem nenhum I/O), o diretorio
+# "workspaceStorage/<hash>" a partir do caminho de um transcript
+# "chatSessions/<sessionId>.jsonl" ja conhecido — ex.: o caminho ja
+# resolvido pelo Passo 1 de aggregate.sh. Usado para evitar a varredura
+# global de tel_find_workspace_file (ver Fase 2 do plano LBCO-1452).
+# Funciona identicamente com separador "/" (POSIX, Git Bash) independente de
+# haver espaco no caminho (ex.: OneDrive) — e apenas remoção de sufixo de
+# string, sem split por espaco. Retorna vazio se o caminho informado nao
+# contiver "/chatSessions/" — o chamador DEVE tratar vazio como "sem base
+# conhecida" (nunca como erro fatal).
+tel_storage_dir_of_transcript() {
+  local transcript="${1:-}"
+  [[ -z "$transcript" ]] && { printf ''; return 0; }
+  case "$transcript" in
+    */chatSessions/*)
+      printf '%s' "${transcript%/chatSessions/*}"
+      ;;
+    *)
+      printf ''
+      ;;
+  esac
+  return 0
+}
+
+# tel_find_workspace_file <relpath_suffix> [storage_dir]
+# Localiza um arquivo dentro de workspaceStorage/<hash>/<relpath_suffix>
 # (ex.: "chatSessions/<sessionId>.jsonl" ou
-# "GitHub.copilot-chat/debug-logs/<sessionId>/models.json"). Retorna vazio se
-# não encontrado ou se a raiz de storage não puder ser resolvida.
+# "GitHub.copilot-chat/debug-logs/<sessionId>/models.json").
+#
+# Com `storage_dir` informado (ja resolvido pelo chamador — ver
+# tel_storage_dir_of_transcript acima e aggregate.sh Passo 1), resolve em
+# O(1) via "${storage_dir}/${relpath_suffix}" — SEM nenhum find. Um arquivo
+# ausente no hash informado e tratado como "nao encontrado" (retorna vazio),
+# nunca cai para a varredura global: um arquivo do MESMO nome relativo em
+# OUTRO hash seria, de qualquer forma, uma associacao incorreta (ver Fase 2
+# do plano LBCO-1452).
+#
+# SEM `storage_dir` (compatibilidade com invocacao manual/antiga), mantem o
+# comportamento legado: find recursivo em TODO o workspaceStorage. Retorna
+# vazio se nao encontrado ou se a raiz de storage nao puder ser resolvida.
 tel_find_workspace_file() {
   local relpath="${1:?tel_find_workspace_file requer um sufixo de caminho}"
+  local storage_dir="${2:-}"
+
+  if [[ -n "$storage_dir" ]]; then
+    local direct="${storage_dir}/${relpath}"
+    [[ -f "$direct" ]] && { printf '%s' "$direct"; return 0; }
+    printf ''
+    return 0
+  fi
+
   local root
   root="$(tel_ide_storage_root)"
   [[ -z "$root" || ! -d "${root}/workspaceStorage" ]] && { printf ''; return 0; }
@@ -479,6 +555,33 @@ tel_find_workspace_file() {
   # chatSessions/<sessionId>.jsonl. Avoid non-portable find options here:
   # macOS find does not implement GNU's -maxdepth.
   find "${root}/workspaceStorage" -path "*/${relpath}" -type f 2>/dev/null | head -1
+}
+
+# tel_scan_signature <arquivo>
+# Assinatura leve de um transcript ("<bytes>|<mtime_epoch>|<collectorVersion>"),
+# usada pelo cache de varredura por sessao (Fase 4 do plano LBCO-1452:
+# ~/.1flow/telemetry/scan-cache/<sessionId>.{sig,markers.ndjson}) para
+# decidir se uma sessao precisa ser reprocessada nesta rodada. NUNCA le o
+# conteudo do arquivo (apenas metadados) — e exatamente esse o custo que a
+# assinatura existe para evitar pagar a cada commit. Qualquer componente
+# ausente/invalido (arquivo inexistente, wc/mtime indisponivel) resulta em
+# string vazia — o chamador DEVE tratar vazio como "miss" (forca
+# reprocessamento), nunca como assinatura valida.
+tel_scan_signature() {
+  local file="${1:-}"
+  [[ -z "$file" || ! -f "$file" ]] && { printf ''; return 0; }
+
+  local bytes
+  bytes=$(wc -c < "$file" 2>/dev/null | tr -d '[:space:]')
+  [[ "$bytes" =~ ^[0-9]+$ ]] || { printf ''; return 0; }
+
+  local mtime=""
+  if declare -f onef_file_mtime_epoch &>/dev/null; then
+    mtime=$(onef_file_mtime_epoch "$file" 2>/dev/null || printf '')
+  fi
+  [[ "$mtime" =~ ^[0-9]+$ ]] || { printf ''; return 0; }
+
+  printf '%s|%s|%s' "$bytes" "$mtime" "$TEL_COLLECTOR_VERSION"
 }
 
 # ---------------------------------------------------------------------------

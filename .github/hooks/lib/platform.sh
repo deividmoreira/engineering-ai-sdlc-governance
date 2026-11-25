@@ -231,6 +231,48 @@ onef_file_mtime_human() {
   date -r "$file" "$fmt" 2>/dev/null
 }
 
+# onef_file_mtime_epoch <arquivo>: imprime a data de modificação em epoch
+# SEGUNDOS (inteiro), ou vazio (retorno 1) se o arquivo não existir ou
+# nenhuma estratégia funcionar. Cascata: "date -r <arquivo> +%s" (GNU
+# coreutils, BusyBox e o "date" nativo do macOS aceitam; cobre também Git
+# Bash/MSYS, que empacota o date do GNU coreutils — já em uso por
+# onef_file_mtime_human acima) → "stat -c %Y" (GNU, caso "date -r" falhe por
+# algum motivo) → "stat -f %m" (BSD/macOS) → vazio. Cada tentativa remove um
+# "\r" residual (jq.exe/date.exe nativos do Windows podem traduzir stdout
+# para CRLF mesmo dentro do Git Bash) antes de validar o resultado contra
+# "^[0-9]+$". Usado por tel_scan_signature (usage-telemetry/lib/common.sh,
+# Fase 4 do plano LBCO-1452) — qualquer falha aqui DEVE ser tratada pelo
+# chamador como "miss" (força reprocessamento), nunca como erro fatal.
+onef_file_mtime_epoch() {
+  local file="${1:?onef_file_mtime_epoch requer arquivo}"
+  [[ -e "$file" ]] || { printf ''; return 1; }
+
+  local out
+  out=$(date -r "$file" +%s 2>/dev/null)
+  out="${out%$'\r'}"
+  if [[ "$out" =~ ^[0-9]+$ ]]; then
+    printf '%s' "$out"
+    return 0
+  fi
+
+  out=$(stat -c %Y -- "$file" 2>/dev/null)
+  out="${out%$'\r'}"
+  if [[ "$out" =~ ^[0-9]+$ ]]; then
+    printf '%s' "$out"
+    return 0
+  fi
+
+  out=$(stat -f %m -- "$file" 2>/dev/null)
+  out="${out%$'\r'}"
+  if [[ "$out" =~ ^[0-9]+$ ]]; then
+    printf '%s' "$out"
+    return 0
+  fi
+
+  printf ''
+  return 1
+}
+
 # ---------------------------------------------------------------------------
 # Sanitização BOM/CRLF — ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md.
 # Nunca usa `sed -i` (sintaxe de in-place diverge entre BSD e GNU sed).

@@ -48,6 +48,24 @@ source "${SCRIPT_DIR}/lib/common.sh" 2>/dev/null || exit 0
 
 tel_enabled || exit 0
 
+# Fase 1 do plano LBCO-1452: marca o inicio da medicao de tempo total desta
+# rodada (SECONDS e um builtin do bash, nao depende de "date +%N" —
+# ausente no "date" nativo do macOS — nem de nenhum comando externo).
+TOTAL_START=$SECONDS
+
+# Fase 3 do plano LBCO-1452: aquece onef_python UMA unica vez, chamado
+# DIRETAMENTE (nunca dentro de "$(...)", que forca um subshell e descarta o
+# cache ao retornar) — populando _ONEF_PYTHON_CHECKED/_ONEF_PYTHON_RESOLVED
+# (platform.sh) no PROPRIO processo deste script. Toda chamada subsequente a
+# "$(onef_python)" dentro de uma funcao invocada diretamente neste mesmo
+# processo (ex.: tel_extract_markers_all, tel_json_escape) ainda forca seu
+# proprio subshell, mas esse subshell HERDA o estado ja aquecido do processo
+# pai no momento do fork — eliminando uma nova sondagem de interprete
+# ("-c 'import sys'") por sessao candidata.
+if declare -f onef_python &>/dev/null; then
+  onef_python >/dev/null 2>&1 || true
+fi
+
 if ! command -v jq &>/dev/null; then
   tel_log_degraded "jq ausente - agregacao de metricas desabilitada"
   exit 0
@@ -103,17 +121,30 @@ HEAD_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || printf '')
 
 WORK_DIR=$(mktemp -d 2>/dev/null || printf '/tmp/tel-agg-%s' "$$")
 mkdir -p "$WORK_DIR" 2>/dev/null || exit 0
-trap 'rm -rf "$WORK_DIR"' EXIT
+# Combina a limpeza do WORK_DIR com o registro do tempo TOTAL desta rodada
+# (Fase 1, LBCO-1452) em um unico trap EXIT — bash mantem apenas o ULTIMO
+# trap registrado para um dado sinal, entao os dois efeitos precisam viver
+# na mesma chamada de trap.
+trap '
+  tel_log_timing "total" "$((SECONDS - TOTAL_START))" 2>/dev/null || true
+  rm -rf "$WORK_DIR"
+' EXIT
 
 MAX_SESSIONS="${USAGE_TELEMETRY_MAX_SESSIONS:-50}"
 STORAGE_ROOT="$(tel_ide_storage_root)"
 TURNS_DIR="$(tel_home)/turns"
 mkdir -p "$TURNS_DIR" 2>/dev/null || true
+# Fase 4 (LBCO-1452): cache de varredura por sessao — ver tel_scan_signature
+# em lib/common.sh. Vive fora do repositorio, ao lado de turns/cursors
+# (mesmo diretorio raiz da telemetria).
+SCAN_CACHE_DIR="$(tel_home)/scan-cache"
+mkdir -p "$SCAN_CACHE_DIR" 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
 # Passo 1 — resolve workspaceStorage/<hash> deste repositorio e lista
 # transcripts candidatos (tetados aos N mais recentes por mtime).
 # ---------------------------------------------------------------------------
+STAGE_T0=$SECONDS
 CANDIDATE_TRANSCRIPTS_FILE="${WORK_DIR}/candidate_transcripts.txt"
 : > "$CANDIDATE_TRANSCRIPTS_FILE"
 
@@ -130,7 +161,9 @@ if [[ -n "$STORAGE_HASHES" ]]; then
 else
   tel_log_degraded "nenhum workspaceStorage resolvido para este repositorio nesta rodada"
 fi
+tel_log_timing "resolve_storage" "$((SECONDS - STAGE_T0))"
 
+STAGE_T0=$SECONDS
 SORTED_TRANSCRIPTS_FILE="${WORK_DIR}/sorted_transcripts.txt"
 PYTHON_BIN=""
 if declare -f onef_python &>/dev/null; then
@@ -208,16 +241,30 @@ elif [[ -s "$CANDIDATE_TRANSCRIPTS_FILE" ]]; then
 else
   : > "$SORTED_TRANSCRIPTS_FILE"
 fi
+tel_log_timing "sort" "$((SECONDS - STAGE_T0))"
 
 # ---------------------------------------------------------------------------
 # Passo 2 — extrai turnos (cursor incremental) e marcadores de cada
 # transcript candidato.
+#
+# Fase 4 (LBCO-1452): cache de varredura por sessao
+# (~/.1flow/telemetry/scan-cache/<sessionId>.{sig,markers.ndjson}). Se a
+# assinatura do transcript (tamanho + mtime + versao do coletor, ver
+# tel_scan_signature em lib/common.sh) bate com a do cache E o NDJSON de
+# marcadores em cache existe, a sessao e pulada por inteiro: nem
+# extract-usage.sh nem o scan Python de marcadores (tel_extract_markers_all)
+# sao chamados — a sessao nao mudou desde a rodada anterior. Qualquer duvida
+# (assinatura vazia, cache ilegivel) conta como MISS: reprocessa como hoje,
+# nunca perde dado por causa do cache (fail-open).
 # ---------------------------------------------------------------------------
+STAGE_T0=$SECONDS
 CANDIDATE_SESSION_IDS_FILE="${WORK_DIR}/candidate_session_ids.txt"
 : > "$CANDIDATE_SESSION_IDS_FILE"
 NEW_MARKERS_NDJSON="${WORK_DIR}/candidate_markers.ndjson"
 : > "$NEW_MARKERS_NDJSON"
 EXTRACT_SCRIPT="${SCRIPT_DIR}/extract-usage.sh"
+SESSIONS_TOTAL_COUNT=0
+SESSIONS_SKIPPED_COUNT=0
 
 if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
   MISSING_TRANSCRIPTS_COUNT=0
@@ -236,23 +283,75 @@ if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
     fi
     session_id=$(basename "$transcript_path" .jsonl)
     printf '%s\n' "$session_id" >> "$CANDIDATE_SESSION_IDS_FILE"
+    SESSIONS_TOTAL_COUNT=$((SESSIONS_TOTAL_COUNT + 1))
 
-    if [[ -x "$EXTRACT_SCRIPT" ]]; then
-      "$EXTRACT_SCRIPT" --session-id "$session_id" --transcript-path "$transcript_path" \
-        || tel_log_degraded "extract-usage.sh falhou para sessao ${session_id}"
+    # Diretorio "workspaceStorage/<hash>" desta sessao (Fase 2, LBCO-1452) —
+    # derivacao puramente textual, sem I/O (tel_storage_dir_of_transcript).
+    # Repassado a extract-usage.sh (e, por ele, a resolve-model-limits.sh)
+    # para eliminar o "find" recursivo em TODO o workspaceStorage da maquina.
+    session_storage_dir="$(tel_storage_dir_of_transcript "$transcript_path")"
+
+    cache_sig_file="${SCAN_CACHE_DIR}/${session_id}.sig"
+    cache_markers_file="${SCAN_CACHE_DIR}/${session_id}.markers.ndjson"
+    current_sig="$(tel_scan_signature "$transcript_path")"
+    cached_sig=""
+    if [[ -n "$current_sig" && -f "$cache_sig_file" ]]; then
+      if declare -f onef_sanitize_string &>/dev/null; then
+        cached_sig="$(onef_sanitize_string "$(cat "$cache_sig_file" 2>/dev/null)")"
+      else
+        cached_sig="$(cat "$cache_sig_file" 2>/dev/null)"
+      fi
     fi
 
-    tel_extract_markers_all "$transcript_path" "$session_id" >> "$NEW_MARKERS_NDJSON" 2>/dev/null || true
+    if [[ -n "$current_sig" && -n "$cached_sig" && "$current_sig" == "$cached_sig" && -f "$cache_markers_file" ]]; then
+      # HIT: sessao identica a ultima rodada em que foi vista — reaproveita
+      # os marcadores ja extraidos, sem abrir nenhum processo novo.
+      cat "$cache_markers_file" >> "$NEW_MARKERS_NDJSON" 2>/dev/null
+      SESSIONS_SKIPPED_COUNT=$((SESSIONS_SKIPPED_COUNT + 1))
+      continue
+    fi
+
+    # MISS: fluxo de extracao normal (identico ao existente antes da Fase 4),
+    # com --storage-dir repassado (Fase 2).
+    EXTRACT_OK=0
+    if [[ -x "$EXTRACT_SCRIPT" ]]; then
+      if "$EXTRACT_SCRIPT" --session-id "$session_id" --transcript-path "$transcript_path" --storage-dir "$session_storage_dir"; then
+        EXTRACT_OK=1
+      else
+        tel_log_degraded "extract-usage.sh falhou para sessao ${session_id}"
+      fi
+    fi
+
+    SESSION_MARKERS_FILE="${WORK_DIR}/markers_${session_id}.ndjson"
+    : > "$SESSION_MARKERS_FILE"
+    tel_extract_markers_all "$transcript_path" "$session_id" >> "$SESSION_MARKERS_FILE" 2>/dev/null || true
+    cat "$SESSION_MARKERS_FILE" >> "$NEW_MARKERS_NDJSON" 2>/dev/null
+
+    # So grava o cache em caso de sucesso de extract-usage.sh e com
+    # assinatura valida — uma falha aqui deixa a sessao sem cache (ou com o
+    # cache antigo, se ja existia), forcando reprocessamento na proxima
+    # rodada em vez de persistir um estado potencialmente inconsistente.
+    if [[ "$EXTRACT_OK" == "1" && -n "$current_sig" ]]; then
+      if cp "$SESSION_MARKERS_FILE" "${cache_markers_file}.tmp.$$" 2>/dev/null; then
+        if mv -f "${cache_markers_file}.tmp.$$" "$cache_markers_file" 2>/dev/null; then
+          tel_atomic_write "$cache_sig_file" "$current_sig"
+        else
+          rm -f "${cache_markers_file}.tmp.$$" 2>/dev/null
+        fi
+      fi
+    fi
   done < "$SORTED_TRANSCRIPTS_FILE"
   if [[ $MISSING_TRANSCRIPTS_COUNT -gt 0 ]]; then
     tel_log_degraded "${MISSING_TRANSCRIPTS_COUNT} transcript(s) candidato(s) inexistente(s) apos ordenacao"
   fi
 fi
+tel_log_timing "extract" "$((SECONDS - STAGE_T0))" "sessions=${SESSIONS_TOTAL_COUNT}" "skipped=${SESSIONS_SKIPPED_COUNT}"
 
 # ---------------------------------------------------------------------------
 # Passo 3 — ledger de posse: reivindica turnos/marcadores NOVOS das sessoes
 # candidatas para o repo+branch atuais (claims.jq).
 # ---------------------------------------------------------------------------
+STAGE_T0=$SECONDS
 CANDIDATE_TURNS_NDJSON="${WORK_DIR}/candidate_turns.ndjson"
 : > "$CANDIDATE_TURNS_NDJSON"
 if [[ -s "$CANDIDATE_SESSION_IDS_FILE" ]]; then
@@ -321,6 +420,7 @@ VETOED_TURNS_COUNT=$(printf '%s' "$UPDATED_LEDGER" | jq '(._meta.vetoedTurnReque
 VETOED_MARKERS_COUNT=$(printf '%s' "$UPDATED_LEDGER" | jq '(._meta.vetoedMarkerKeys // []) | length' 2>/dev/null || echo 0)
 [[ -z "$VETOED_TURNS_COUNT" ]] && VETOED_TURNS_COUNT=0
 [[ -z "$VETOED_MARKERS_COUNT" ]] && VETOED_MARKERS_COUNT=0
+tel_log_timing "claims" "$((SECONDS - STAGE_T0))"
 
 # ---------------------------------------------------------------------------
 # Passo 4 — junta TODOS os turns/*.json locais (nao apenas os candidatos
@@ -444,6 +544,7 @@ if [[ -z "$FEATURE_KEY" && "$FEATURE_KEY_SOURCE" != "resolved" ]]; then
   DEGRADED_REASONS=$(printf '%s' "$DEGRADED_REASONS" | jq --arg src "$FEATURE_KEY_SOURCE" '. + ["scope.featureKey vazio (motivo: " + $src + ") — ver scope.featureKeySource"]' 2>/dev/null || printf '%s' "$DEGRADED_REASONS")
 fi
 
+STAGE_T0=$SECONDS
 NEW_METRICS=$(jq -n \
   --slurpfile prev "$PREV_METRICS_FILE" \
   --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
@@ -466,6 +567,7 @@ NEW_METRICS=$(jq -n \
   --argjson vetoedTurns "$VETOED_TURNS_COUNT" \
   --argjson vetoedMarkers "$VETOED_MARKERS_COUNT" \
   -f "${SCRIPT_DIR}/aggregate.jq" 2>>"$(tel_home)/collector.log")
+tel_log_timing "aggregate" "$((SECONDS - STAGE_T0))"
 
 if [[ -z "$NEW_METRICS" ]]; then
   tel_log_degraded "aggregate.jq nao produziu saida para ${SLUG}"

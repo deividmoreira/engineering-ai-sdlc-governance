@@ -1588,6 +1588,38 @@ else
   fail "windows-sim falhou — bom=$HAS_BOM_WINSIM cr=$HAS_CR_WINSIM turns=$TURNS_WINSIM arquivo='$FILE_WINSIM' log=$(cat /tmp/winsim-run.log 2>/dev/null) collector=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null)"
 fi
 
+# Fase 5 do plano LBCO-1452: 2ª rodada no MESMO ambiente Windows simulado
+# (jq sem -b emitindo CRLF, python3 quebrado, uname MINGW) — o cache de
+# varredura por sessão (Fase 4) precisa sobreviver a essas peculiaridades
+# sem duplicar o turno nem introduzir BOM/CR. A assinatura (tel_scan_signature)
+# é lida de volta via onef_sanitize_string, então mesmo se o "jq" sem -b
+# tivesse contaminado o arquivo .sig com CRLF, a comparação de igualdade com
+# a assinatura atual (sempre gerada limpa, via bash puro) precisa continuar
+# funcionando — valida justamente essa combinação.
+CONTENT_WINSIM_1=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_WINSIM" 2>/dev/null)
+
+(
+  cd "$REPO_WINSIM" || exit 1
+  export PATH="$STUB_WINSIM:$PATH"
+  export ONEFLOW_IDE_STORAGE_ROOT="$FAKE_HOME/Library/Application Support/Code/User"
+  bash "${SCRIPT_DIR}/aggregate.sh"
+) > /tmp/winsim-run2.log 2>&1
+
+HAS_BOM_WINSIM_2="false"
+[[ -f "$FILE_WINSIM" ]] && [[ "$(head -c 3 "$FILE_WINSIM" | od -An -tx1 | tr -d ' \n')" == "efbbbf" ]] && HAS_BOM_WINSIM_2="true"
+HAS_CR_WINSIM_2="false"
+[[ -f "$FILE_WINSIM" ]] && LC_ALL=C grep -qc $'\r' "$FILE_WINSIM" 2>/dev/null && HAS_CR_WINSIM_2="true"
+TURNS_WINSIM_2=$(jq -r '.totals.turns // 0' "$FILE_WINSIM" 2>/dev/null || printf '0')
+CONTENT_WINSIM_2=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_WINSIM" 2>/dev/null)
+TIMING_WINSIM_2=$(grep 'event.action=collector.timing' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep 'stage=extract' | tail -1)
+
+if [[ "$HAS_BOM_WINSIM_2" == "false" ]] && [[ "$HAS_CR_WINSIM_2" == "false" ]] && [[ "$TURNS_WINSIM_2" == "1" ]] \
+  && [[ "$CONTENT_WINSIM_1" == "$CONTENT_WINSIM_2" ]] && [[ "$TIMING_WINSIM_2" == *"skipped=1"* ]]; then
+  pass "windows-sim: 2ª rodada no mesmo ambiente simulado pula a sessão via cache (skipped=1), sem BOM/CR, sem duplicar o turno"
+else
+  fail "windows-sim (2ª rodada) falhou — bom=$HAS_BOM_WINSIM_2 cr=$HAS_CR_WINSIM_2 turns=$TURNS_WINSIM_2 timing='$TIMING_WINSIM_2' content_igual=$([[ "$CONTENT_WINSIM_1" == "$CONTENT_WINSIM_2" ]] && echo sim || echo nao) log=$(cat /tmp/winsim-run2.log 2>/dev/null)"
+fi
+
 echo "== Cenário 49: uri_to_path (Python embutido) decodifica 'file:///c%3A/...' para 'c:/...' (unitário, isolado de realpath) =="
 PY_FOR_URI_TEST="$TEST_PY"
 if [[ -n "$PY_FOR_URI_TEST" ]]; then
@@ -1856,6 +1888,306 @@ if [[ -f "$FILE_MISSING" ]] && [[ "$TURNS_MISSING" == "1" ]] && [[ "$LOGGED_COUN
   pass "missing-path: transcript inexistente após ordenação gera aviso de CONTAGEM em collector.log, sem vazar o caminho, e não perde o turno real"
 else
   fail "missing-path: esperava turno preservado + aviso sem path — turns=$TURNS_MISSING logged=$LOGGED_COUNT_MISSING leaked=$LEAKED_PATH_MISSING arquivo='$FILE_MISSING' log=$(cat /tmp/missingpath-run.log 2>/dev/null)"
+fi
+
+# =============================================================================
+# Fase 2-4 do plano LBCO-1452 (docs/plans/feature__LBCO-1452_otimizacao-coleta-
+# telemetria-pre-commit-plan_v1.md): caminho derivado (sem find global),
+# reordenação/aquecimento do Python e cache de varredura por sessão.
+# =============================================================================
+
+echo "== Cenário 55: find-spy — nenhuma chamada a 'find' contém 'workspaceStorage' no caminho do commit; isca em outro hash é ignorada (Fase 2, LBCO-1452) =="
+REPO_FIND="$FAKE_HOME/repo-find-spy"
+make_repo "$REPO_FIND"
+register_folder_workspace "hashFind" "$REPO_FIND"
+git -C "$REPO_FIND" checkout -q -b feature/find-spy
+
+T_FIND=$((NOW_MS + 6 * HOUR_MS))
+REQ_FIND=$(make_request "rFind" "$T_FIND" 20 5 2 300 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashFind/chatSessions/sessFind.jsonl" "sessFind" "2020-01-01T00:00:00Z" "m1" "[$REQ_FIND]"
+
+mkdir -p "$STORAGE_BASE/hashFind/GitHub.copilot-chat/transcripts"
+write_structural_subagent_transcript "$STORAGE_BASE/hashFind/GitHub.copilot-chat/transcripts/sessFind.jsonl" "p1" "e1" "call-find-1" "Explore" "2026-09-09T00:00:01Z"
+
+# "Isca": mesmo nome de sessão, em um hash que NÃO pertence a este repositório
+# — nunca deve ser encontrado nem usado (confirma que a resolução direta não
+# depende de nenhuma varredura global que pudesse cruzar hashes).
+mkdir -p "$STORAGE_BASE/hashBaitFind/GitHub.copilot-chat/transcripts"
+write_structural_subagent_transcript "$STORAGE_BASE/hashBaitFind/GitHub.copilot-chat/transcripts/sessFind.jsonl" "pBait" "eBait" "call-bait" "bait-agent" "2026-09-09T00:00:02Z"
+
+FIND_SPY_DIR=$(mktemp -d)
+FIND_SPY_LOG="$FIND_SPY_DIR/find-calls.log"
+: > "$FIND_SPY_LOG"
+REAL_FIND=$(command -v find)
+cat > "$FIND_SPY_DIR/find" <<EOF
+#!/bin/sh
+echo "\$@" >> "$FIND_SPY_LOG"
+exec "$REAL_FIND" "\$@"
+EOF
+chmod +x "$FIND_SPY_DIR/find"
+
+( cd "$REPO_FIND" && PATH="$FIND_SPY_DIR:$PATH" bash "${SCRIPT_DIR}/aggregate.sh" )
+
+FIND_WORKSPACESTORAGE_CALLS=$(grep -c 'workspaceStorage' "$FIND_SPY_LOG" 2>/dev/null)
+[[ -z "$FIND_WORKSPACESTORAGE_CALLS" ]] && FIND_WORKSPACESTORAGE_CALLS=0
+FILE_FIND=$(metrics_file_for "$REPO_FIND" "feature/find-spy")
+STRUCT_IDS_FIND=$(jq -r '[.executions[]? | select(.requestId == null) | .toolCallId] | sort | join(",")' "$FILE_FIND" 2>/dev/null)
+rm -rf "$FIND_SPY_DIR"
+
+if [[ "$FIND_WORKSPACESTORAGE_CALLS" == "0" ]] && [[ "$STRUCT_IDS_FIND" == "call-find-1" ]]; then
+  pass "find-spy: nenhuma chamada a 'find' contém 'workspaceStorage'; subagente estrutural do hash correto foi detectado (isca em outro hash ignorada)"
+else
+  fail "find-spy: esperado 0 chamadas de find com workspaceStorage e toolCallId='call-find-1' — obtido calls=$FIND_WORKSPACESTORAGE_CALLS ids='$STRUCT_IDS_FIND'"
+fi
+
+echo "== Cenário 56: compatibilidade — extract-usage.sh/resolve-model-limits.sh sem --storage-dir continuam funcionando via find legado (invocação manual, Fase 2, LBCO-1452) =="
+REPO_COMPAT="$FAKE_HOME/repo-compat-storage-dir"
+make_repo "$REPO_COMPAT"
+git -C "$REPO_COMPAT" checkout -q -b feature/compat-storage-dir
+
+mkdir -p "$STORAGE_BASE/hashCompat/chatSessions"
+T_COMPAT=$((NOW_MS + 7 * HOUR_MS))
+REQ_COMPAT=$(make_request "rCompat" "$T_COMPAT" 15 3 1 200 "m1" "agent")
+COMPAT_TRANSCRIPT="$STORAGE_BASE/hashCompat/chatSessions/sessCompat.jsonl"
+write_transcript "$COMPAT_TRANSCRIPT" "sessCompat" "2020-01-01T00:00:00Z" "m1" "[$REQ_COMPAT]"
+
+( cd "$REPO_COMPAT" && bash "${SCRIPT_DIR}/extract-usage.sh" --session-id sessCompat )
+
+COMPAT_TURNS_FILE="$USAGE_TELEMETRY_HOME/turns/sessCompat.json"
+COMPAT_REQ_ID=$(jq -r '.turns[0].requestId // empty' "$COMPAT_TURNS_FILE" 2>/dev/null)
+
+mkdir -p "$STORAGE_BASE/hashCompat/GitHub.copilot-chat/debug-logs/sessCompat"
+jq -n '[{id:"m1", capabilities:{limits:{max_prompt_tokens: 50000, max_output_tokens: 4000}}}]' > "$STORAGE_BASE/hashCompat/GitHub.copilot-chat/debug-logs/sessCompat/models.json"
+RESOLVE_OUT_COMPAT=$(bash "${SCRIPT_DIR}/resolve-model-limits.sh" --session-id sessCompat --model-id m1)
+RESOLVE_WINDOW_COMPAT=$(printf '%s' "$RESOLVE_OUT_COMPAT" | jq -r '.contextWindowTokens // empty' 2>/dev/null)
+
+if [[ "$COMPAT_REQ_ID" == "rCompat" ]] && [[ "$RESOLVE_WINDOW_COMPAT" == "50000" ]]; then
+  pass "extract-usage.sh e resolve-model-limits.sh sem --storage-dir continuam funcionando via find legado (compatibilidade preservada)"
+else
+  fail "compatibilidade sem --storage-dir falhou — requestId extraído='$COMPAT_REQ_ID' (esperado rCompat), contextWindowTokens='$RESOLVE_WINDOW_COMPAT' (esperado 50000)"
+fi
+
+echo "== Cenário 57: tel_storage_dir_of_transcript — derivação textual pura, com espaço no caminho e prefixo com barra invertida do Windows (Fase 2, LBCO-1452) =="
+RESULT_57A=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "/c/Users/a b/Library/workspaceStorage/hashX/chatSessions/s.jsonl"' _ "$SCRIPT_DIR")
+RESULT_57B=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "C:\Users\x\AppData\Roaming/Code/User/workspaceStorage/hashY/chatSessions/s.jsonl"' _ "$SCRIPT_DIR")
+RESULT_57C=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "/tmp/sem-chatsessions/s.jsonl"' _ "$SCRIPT_DIR")
+
+if [[ "$RESULT_57A" == "/c/Users/a b/Library/workspaceStorage/hashX" ]] \
+  && [[ "$RESULT_57B" == 'C:\Users\x\AppData\Roaming/Code/User/workspaceStorage/hashY' ]] \
+  && [[ -z "$RESULT_57C" ]]; then
+  pass "tel_storage_dir_of_transcript: deriva corretamente com espaço, prefixo com barra invertida do Windows, e vazio sem '/chatSessions/'"
+else
+  fail "tel_storage_dir_of_transcript — a='$RESULT_57A' b='$RESULT_57B' c='$RESULT_57C'"
+fi
+
+echo "== Cenário 58: python-spy — sondagem de interprete ('-c import sys', onef_python) ocorre no máximo 1 vez por rodada de aggregate.sh (Fase 3, LBCO-1452) =="
+REPO_PYSPY="$FAKE_HOME/repo-python-spy"
+make_repo "$REPO_PYSPY"
+register_folder_workspace "hashPySpy" "$REPO_PYSPY"
+git -C "$REPO_PYSPY" checkout -q -b feature/python-spy
+
+T_PYSPY=$((NOW_MS + 8 * HOUR_MS))
+REQ_PYSPY1=$(make_request "rPySpy1" "$T_PYSPY" 10 2 1 100 "m1" "agent")
+REQ_PYSPY2=$(make_request "rPySpy2" "$T_PYSPY" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPySpy/chatSessions/sessPySpy1.jsonl" "sessPySpy1" "2020-01-01T00:00:00Z" "m1" "[$REQ_PYSPY1]"
+write_transcript "$STORAGE_BASE/hashPySpy/chatSessions/sessPySpy2.jsonl" "sessPySpy2" "2020-01-01T00:00:00Z" "m1" "[$REQ_PYSPY2]"
+
+PY_SPY_DIR=$(mktemp -d)
+PY_SPY_LOG="$PY_SPY_DIR/python-calls.log"
+: > "$PY_SPY_LOG"
+cat > "$PY_SPY_DIR/python3" <<EOF
+#!/bin/sh
+echo "\$@" >> "$PY_SPY_LOG"
+exec "$TEST_PY" "\$@"
+EOF
+chmod +x "$PY_SPY_DIR/python3"
+
+( cd "$REPO_PYSPY" && PATH="$PY_SPY_DIR:$PATH" bash "${SCRIPT_DIR}/aggregate.sh" )
+
+PROBE_CALLS=$(grep -cx -- '-c import sys' "$PY_SPY_LOG" 2>/dev/null || echo 0)
+rm -rf "$PY_SPY_DIR"
+
+if [[ "$PROBE_CALLS" -le 1 ]]; then
+  pass "python-spy: sondagem de interprete ocorreu no máximo 1 vez (obtido: $PROBE_CALLS) em uma rodada com 2 sessões"
+else
+  fail "python-spy: sondagem de interprete deveria ocorrer no máximo 1 vez — ocorreu $PROBE_CALLS vezes"
+fi
+
+echo "== Cenário 59: cache de varredura por sessão — 2ª rodada sem mudança pula extract-usage.sh/scan de marcadores; artefato idêntico exceto generatedAt (Fase 4, LBCO-1452) =="
+REPO_CACHE="$FAKE_HOME/repo-scan-cache"
+make_repo "$REPO_CACHE"
+register_folder_workspace "hashCache" "$REPO_CACHE"
+git -C "$REPO_CACHE" checkout -q -b feature/scan-cache
+
+T_CACHE=$((NOW_MS + 9 * HOUR_MS))
+REQ_CACHE=$(make_request "rCache" "$T_CACHE" 12 4 1.5 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCache/chatSessions/sessCache.jsonl" "sessCache" "2020-01-01T00:00:00Z" "m1" "[$REQ_CACHE]"
+
+run_aggregate "$REPO_CACHE"
+FILE_CACHE=$(metrics_file_for "$REPO_CACHE" "feature/scan-cache")
+# blocks[] cresce a cada rodada por desenho (cada execucao representa uma
+# nova preparacao de commit, ver ADR-0010) mesmo sem turno/marcador novo —
+# nunca e o invariante relevante aqui. O invariante e: dados AGREGADOS
+# (totals/byAgent/byModel) identicos e o CACHE nao reescrito.
+CONTENT_RUN1=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_CACHE" 2>/dev/null)
+
+CACHE_MARKERS_FILE="$USAGE_TELEMETRY_HOME/scan-cache/sessCache.markers.ndjson"
+CACHE_SIG_FILE="$USAGE_TELEMETRY_HOME/scan-cache/sessCache.sig"
+MARKERS_MTIME_1=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_MARKERS_FILE'))" 2>/dev/null)
+SIG_MTIME_1=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_SIG_FILE'))" 2>/dev/null)
+
+run_aggregate "$REPO_CACHE"
+CONTENT_RUN2=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_CACHE" 2>/dev/null)
+MARKERS_MTIME_2=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_MARKERS_FILE'))" 2>/dev/null)
+SIG_MTIME_2=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_SIG_FILE'))" 2>/dev/null)
+EXTRACT_TIMING_LINE=$(grep 'event.action=collector.timing' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep 'stage=extract' | tail -1)
+
+if [[ -n "$MARKERS_MTIME_1" ]] && [[ -n "$SIG_MTIME_1" ]] \
+  && [[ "$CONTENT_RUN1" == "$CONTENT_RUN2" ]] \
+  && [[ "$MARKERS_MTIME_1" == "$MARKERS_MTIME_2" ]] \
+  && [[ "$SIG_MTIME_1" == "$SIG_MTIME_2" ]] \
+  && [[ "$EXTRACT_TIMING_LINE" == *"sessions=1"* ]] \
+  && [[ "$EXTRACT_TIMING_LINE" == *"skipped=1"* ]]; then
+  pass "cache de varredura: 2ª rodada sem mudança não reescreve o cache (mtime idêntico), skipped=1/sessions=1 em collector.timing, artefato idêntico (exceto generatedAt)"
+else
+  fail "cache de varredura — markers_mtime(${MARKERS_MTIME_1}->${MARKERS_MTIME_2}) sig_mtime(${SIG_MTIME_1}->${SIG_MTIME_2}) timing='$EXTRACT_TIMING_LINE' content_igual=$([[ "$CONTENT_RUN1" == "$CONTENT_RUN2" ]] && echo sim || echo nao)"
+fi
+
+echo "== Cenário 60: cache de varredura — append de turno+marcador invalida o cache da sessão; ambos são reivindicados normalmente (Fase 4, LBCO-1452) =="
+REPO_APPEND="$FAKE_HOME/repo-scan-cache-append"
+make_repo "$REPO_APPEND"
+register_folder_workspace "hashAppend" "$REPO_APPEND"
+git -C "$REPO_APPEND" checkout -q -b feature/scan-cache-append
+
+T_APPEND1=$((NOW_MS + 10 * HOUR_MS))
+REQ_APPEND1=$(make_request "rAppend1" "$T_APPEND1" 10 2 1 100 "m1" "agent")
+APPEND_TRANSCRIPT="$STORAGE_BASE/hashAppend/chatSessions/sessAppend.jsonl"
+write_transcript "$APPEND_TRANSCRIPT" "sessAppend" "2020-01-01T00:00:00Z" "m1" "[$REQ_APPEND1]"
+
+run_aggregate "$REPO_APPEND"
+FILE_APPEND=$(metrics_file_for "$REPO_APPEND" "feature/scan-cache-append")
+TURNS_APPEND_1=$(jq -r '.totals.turns' "$FILE_APPEND" 2>/dev/null)
+
+T_APPEND2=$((NOW_MS + 11 * HOUR_MS))
+REQ_APPEND2=$(make_request "rAppend2" "$T_APPEND2" 8 3 2 120 "m1" "agent")
+jq -nc --argjson r "$REQ_APPEND2" '{kind:2, k:["requests"], v:[$r]}' >> "$APPEND_TRANSCRIPT"
+append_marker_line "$APPEND_TRANSCRIPT" 1 '[1flow-usage] agent=fiserv-implementation outcome=completed [/1flow-usage]'
+
+run_aggregate "$REPO_APPEND"
+TURNS_APPEND_2=$(jq -r '.totals.turns' "$FILE_APPEND" 2>/dev/null)
+AGENT_APPEND=$(jq -r '.byAgent[] | select(.agentName=="fiserv-implementation") | .invocations' "$FILE_APPEND" 2>/dev/null)
+
+# Atribuicao por span (ADR-0007): o UNICO marcador da sessao (ordinal 0,
+# sem marcador anterior) cobre TODOS os turnos ate ele — rAppend1 e
+# rAppend2 — entao invocations=2 e o resultado correto, nao um bug.
+if [[ "$TURNS_APPEND_1" == "1" ]] && [[ "$TURNS_APPEND_2" == "2" ]] && [[ "$AGENT_APPEND" == "2" ]]; then
+  pass "cache de varredura: append de turno+marcador invalida o cache (assinatura muda) e ambos são reivindicados normalmente"
+else
+  fail "cache de varredura (append) — turns_1=$TURNS_APPEND_1 turns_2=$TURNS_APPEND_2 agent_invocations=$AGENT_APPEND"
+fi
+
+echo "== Cenário 61: cache de varredura — versão do coletor divergente e cache corrompido (markers ausente) são tratados como 'miss', nunca falham o commit (Fase 4, LBCO-1452) =="
+REPO_STALE="$FAKE_HOME/repo-scan-cache-stale"
+make_repo "$REPO_STALE"
+register_folder_workspace "hashStale" "$REPO_STALE"
+git -C "$REPO_STALE" checkout -q -b feature/scan-cache-stale
+
+T_STALE=$((NOW_MS + 12 * HOUR_MS))
+REQ_STALE=$(make_request "rStale" "$T_STALE" 9 2 1 90 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashStale/chatSessions/sessStale.jsonl" "sessStale" "2020-01-01T00:00:00Z" "m1" "[$REQ_STALE]"
+
+mkdir -p "$USAGE_TELEMETRY_HOME/scan-cache"
+# Assinatura com versão de coletor antiga/diferente — simula uma instalação
+# desatualizada sem precisar alterar o arquivo VERSION real deste repositório.
+echo "999|1|usage-telemetry@v0-stale" > "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.sig"
+echo '{"bogus":true}' > "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.markers.ndjson"
+
+run_aggregate "$REPO_STALE"
+FILE_STALE=$(metrics_file_for "$REPO_STALE" "feature/scan-cache-stale")
+TURNS_STALE=$(jq -r '.totals.turns' "$FILE_STALE" 2>/dev/null)
+REAL_COLLECTOR_VERSION=$(cat "${SCRIPT_DIR}/VERSION" 2>/dev/null | tr -d '\n\r')
+NEW_SIG_STALE=$(cat "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.sig" 2>/dev/null)
+
+REPO_CORRUPT="$FAKE_HOME/repo-scan-cache-corrupt"
+make_repo "$REPO_CORRUPT"
+register_folder_workspace "hashCorrupt" "$REPO_CORRUPT"
+git -C "$REPO_CORRUPT" checkout -q -b feature/scan-cache-corrupt
+
+T_CORRUPT=$((NOW_MS + 13 * HOUR_MS))
+REQ_CORRUPT=$(make_request "rCorrupt" "$T_CORRUPT" 7 1 1 80 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCorrupt/chatSessions/sessCorrupt.jsonl" "sessCorrupt" "2020-01-01T00:00:00Z" "m1" "[$REQ_CORRUPT]"
+
+run_aggregate "$REPO_CORRUPT"
+FILE_CORRUPT=$(metrics_file_for "$REPO_CORRUPT" "feature/scan-cache-corrupt")
+TURNS_CORRUPT_1=$(jq -r '.totals.turns' "$FILE_CORRUPT" 2>/dev/null)
+rm -f "$USAGE_TELEMETRY_HOME/scan-cache/sessCorrupt.markers.ndjson"
+
+RC_CORRUPT=0
+run_aggregate "$REPO_CORRUPT" || RC_CORRUPT=$?
+TURNS_CORRUPT_2=$(jq -r '.totals.turns' "$FILE_CORRUPT" 2>/dev/null)
+MARKERS_REPARADO="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessCorrupt.markers.ndjson" ]] && MARKERS_REPARADO="true"
+
+if [[ "$TURNS_STALE" == "1" ]] && [[ "$NEW_SIG_STALE" == *"$REAL_COLLECTOR_VERSION"* ]] \
+  && [[ "$TURNS_CORRUPT_1" == "1" ]] && [[ "$RC_CORRUPT" == "0" ]] && [[ "$TURNS_CORRUPT_2" == "1" ]] && [[ "$MARKERS_REPARADO" == "true" ]]; then
+  pass "cache de varredura: versão divergente e cache corrompido (markers ausente) são tratados como 'miss' — reprocessa, repara o cache e nunca falha o commit (exit 0)"
+else
+  fail "cache de varredura (versão/corrompido) — turns_stale=$TURNS_STALE sig_novo='$NEW_SIG_STALE' (esperado conter $REAL_COLLECTOR_VERSION) turns_corrupt_1=$TURNS_CORRUPT_1 rc_corrupt=$RC_CORRUPT turns_corrupt_2=$TURNS_CORRUPT_2 markers_reparado=$MARKERS_REPARADO"
+fi
+
+echo "== Cenário 62: privacidade — scan-cache/*.markers.ndjson contém apenas chaves da allowlist do marcador, sem texto de prompt/resposta (Fase 4, LBCO-1452) =="
+REPO_PRIV_CACHE="$FAKE_HOME/repo-scan-cache-privacy"
+make_repo "$REPO_PRIV_CACHE"
+register_folder_workspace "hashPrivCache" "$REPO_PRIV_CACHE"
+git -C "$REPO_PRIV_CACHE" checkout -q -b feature/scan-cache-privacy
+
+T_PRIVC=$((NOW_MS + 14 * HOUR_MS))
+REQ_PRIVC=$(make_request "rPrivCache" "$T_PRIVC" 6 2 1 70 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPrivCache/chatSessions/sessPrivCache.jsonl" "sessPrivCache" "2020-01-01T00:00:00Z" "m1" "[$REQ_PRIVC]" \
+  'texto secreto do usuario nao deve vazar [1flow-usage] agent=fiserv-reviewer outcome=blocked risk=alto [/1flow-usage] mais texto secreto'
+
+run_aggregate "$REPO_PRIV_CACHE"
+
+CACHE_MARKERS_PRIV="$USAGE_TELEMETRY_HOME/scan-cache/sessPrivCache.markers.ndjson"
+LEAK_PRIV=$(grep -F 'secreto' "$CACHE_MARKERS_PRIV" 2>/dev/null || true)
+ALLOWED_KEYS_PRIV=$(jq -r 'keys[]' "$CACHE_MARKERS_PRIV" 2>/dev/null | sort -u | tr '\n' ',')
+
+if [[ -f "$CACHE_MARKERS_PRIV" ]] && [[ -z "$LEAK_PRIV" ]] && [[ "$ALLOWED_KEYS_PRIV" == "agent,ordinal,outcome,riskLevel,sessionId," ]]; then
+  pass "privacidade do cache de varredura: scan-cache/*.markers.ndjson contém apenas chaves da allowlist, sem texto de prompt/resposta"
+else
+  fail "privacidade do cache de varredura — leak='$LEAK_PRIV' keys='$ALLOWED_KEYS_PRIV' arquivo_presente=$([[ -f "$CACHE_MARKERS_PRIV" ]] && echo sim || echo nao)"
+fi
+
+echo "== Cenário 63: EXTRACT_OK fail-open — extract-usage.sh não executável não grava scan-cache falso; restaurar +x reprocessa e recupera o turno (LBCO-1452) =="
+REPO_NOEXEC="$FAKE_HOME/repo-scan-cache-noexec"
+make_repo "$REPO_NOEXEC"
+mkdir -p "$REPO_NOEXEC/.github/hooks"
+cp -R "${SCRIPT_DIR}" "$REPO_NOEXEC/.github/hooks/usage-telemetry"
+cp -R "${SCRIPT_DIR}/../lib" "$REPO_NOEXEC/.github/hooks/lib"
+chmod +x "$REPO_NOEXEC/.github/hooks/usage-telemetry"/*.sh
+chmod -x "$REPO_NOEXEC/.github/hooks/usage-telemetry/extract-usage.sh"
+register_folder_workspace "hashNoExec" "$REPO_NOEXEC"
+git -C "$REPO_NOEXEC" checkout -q -b feature/scan-cache-noexec
+
+T_NOEXEC=$((NOW_MS + 15 * HOUR_MS))
+REQ_NOEXEC=$(make_request "rNoExec" "$T_NOEXEC" 11 3 1 95 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashNoExec/chatSessions/sessNoExec.jsonl" "sessNoExec" "2020-01-01T00:00:00Z" "m1" "[$REQ_NOEXEC]"
+
+( cd "$REPO_NOEXEC" && bash .github/hooks/usage-telemetry/aggregate.sh )
+SIG_AFTER_NOEXEC="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessNoExec.sig" ]] && SIG_AFTER_NOEXEC="true"
+
+chmod +x "$REPO_NOEXEC/.github/hooks/usage-telemetry/extract-usage.sh"
+( cd "$REPO_NOEXEC" && bash .github/hooks/usage-telemetry/aggregate.sh )
+FILE_NOEXEC=$(metrics_file_for "$REPO_NOEXEC" "feature/scan-cache-noexec")
+TURNS_NOEXEC=$(jq -r '.totals.turns // 0' "$FILE_NOEXEC" 2>/dev/null || printf '0')
+SIG_AFTER_RESTORE="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessNoExec.sig" ]] && SIG_AFTER_RESTORE="true"
+
+if [[ "$SIG_AFTER_NOEXEC" == "false" ]] && [[ "$TURNS_NOEXEC" == "1" ]] && [[ "$SIG_AFTER_RESTORE" == "true" ]]; then
+  pass "EXTRACT_OK fail-open: sem bit +x em extract-usage.sh o cache não é gravado; após restaurar +x o turno é extraído e o cache é persistido"
+else
+  fail "EXTRACT_OK fail-open — sig_sem_exec=$SIG_AFTER_NOEXEC turns_apos_restore=$TURNS_NOEXEC sig_apos_restore=$SIG_AFTER_RESTORE"
 fi
 
 echo ""

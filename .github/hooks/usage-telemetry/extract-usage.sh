@@ -17,7 +17,16 @@
 # puro) e a degradação é registrada.
 #
 # Uso:
-#   extract-usage.sh --session-id <id> [--transcript-path <path>]
+#   extract-usage.sh --session-id <id> [--transcript-path <path>] [--storage-dir <dir>]
+#
+# --storage-dir (Fase 2, LBCO-1452): diretorio "workspaceStorage/<hash>" ja
+# resolvido pelo chamador (aggregate.sh resolve isso uma unica vez no Passo
+# 1) — repassado para localizar o transcript estrutural e os limites de
+# modelo em O(1), sem o "find" recursivo em TODO o workspaceStorage da
+# maquina (ver tel_find_workspace_file em lib/common.sh). Opcional: sem ele,
+# e derivado do proprio --transcript-path; se nenhum dos dois resolver,
+# tel_find_workspace_file cai no "find" legado (compatibilidade preservada
+# para invocacao manual de depuracao).
 #
 # Environment variables:
 #   SKIP_USAGE_TELEMETRY - "true" para desabilitar (default: unset)
@@ -32,10 +41,12 @@ tel_enabled || exit 0
 
 SESSION_ID=""
 TRANSCRIPT_PATH=""
+STORAGE_DIR=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --session-id) SESSION_ID="${2:-}"; shift 2 ;;
     --transcript-path) TRANSCRIPT_PATH="${2:-}"; shift 2 ;;
+    --storage-dir) STORAGE_DIR="${2:-}"; shift 2 ;;
     *) shift ;;
   esac
 done
@@ -59,7 +70,7 @@ if [[ -n "$TRANSCRIPT_PATH" && -f "$TRANSCRIPT_PATH" ]]; then
 fi
 
 if [[ -z "$SOURCE_FILE" ]]; then
-  SOURCE_FILE=$(tel_find_workspace_file "chatSessions/${SESSION_ID}.jsonl")
+  SOURCE_FILE=$(tel_find_workspace_file "chatSessions/${SESSION_ID}.jsonl" "$STORAGE_DIR")
 fi
 
 if [[ -z "$SOURCE_FILE" || ! -f "$SOURCE_FILE" ]]; then
@@ -67,13 +78,12 @@ if [[ -z "$SOURCE_FILE" || ! -f "$SOURCE_FILE" ]]; then
   exit 0
 fi
 
-# The Copilot extension stores structural subagent invocations in a separate
-# transcript. Keep them as detected-but-unreconciled until they can be linked
-# to a parent request by stable evidence; never infer ownership by timestamp.
-STRUCTURAL_TRANSCRIPT_FILE=$(tel_find_workspace_file "GitHub.copilot-chat/transcripts/${SESSION_ID}.jsonl")
-SUBAGENT_STATE='[]'
-if [[ -n "$STRUCTURAL_TRANSCRIPT_FILE" && -f "$STRUCTURAL_TRANSCRIPT_FILE" ]]; then
-  SUBAGENT_STATE=$(jq -s -c -f "${SCRIPT_DIR}/extract-subagents.jq" "$STRUCTURAL_TRANSCRIPT_FILE" 2>>"$(tel_home)/collector.log" || printf '[]')
+# --storage-dir (Fase 2, LBCO-1452): quando ausente (invocacao manual), deriva
+# do proprio SOURCE_FILE ja resolvido acima — pura manipulacao de string, sem
+# I/O (tel_storage_dir_of_transcript, lib/common.sh). Vazio aqui apenas faz
+# tel_find_workspace_file cair no "find" legado mais abaixo.
+if [[ -z "$STORAGE_DIR" ]]; then
+  STORAGE_DIR=$(tel_storage_dir_of_transcript "$SOURCE_FILE")
 fi
 
 # ---------------------------------------------------------------------------
@@ -99,6 +109,23 @@ TOTAL_LINES=$(wc -l < "$SOURCE_FILE" 2>/dev/null | tr -d '[:space:]' || echo 0)
 if [[ "$TOTAL_LINES" -le "$PREV_LINES" ]]; then
   # Nada novo desde a última execução — encerra sem trabalho adicional.
   exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Transcript estrutural de subagentes (Fase 3, LBCO-1452: movido para DEPOIS
+# do early-exit acima). SUBAGENT_STATE so e consumido na materializacao mais
+# abaixo (TURNS_OUTPUT) — rodar extract-subagents.jq (jq -s, le o arquivo
+# INTEIRO) sobre o transcript estrutural ANTES de saber se ha linha nova no
+# transcript principal desperdicava um "jq -s" completo a cada commit, para
+# toda sessao ja estacionada (nenhuma linha nova desde a rodada anterior).
+# The Copilot extension stores structural subagent invocations in a separate
+# transcript. Keep them as detected-but-unreconciled until they can be linked
+# to a parent request by stable evidence; never infer ownership by timestamp.
+# ---------------------------------------------------------------------------
+STRUCTURAL_TRANSCRIPT_FILE=$(tel_find_workspace_file "GitHub.copilot-chat/transcripts/${SESSION_ID}.jsonl" "$STORAGE_DIR")
+SUBAGENT_STATE='[]'
+if [[ -n "$STRUCTURAL_TRANSCRIPT_FILE" && -f "$STRUCTURAL_TRANSCRIPT_FILE" ]]; then
+  SUBAGENT_STATE=$(jq -s -c -f "${SCRIPT_DIR}/extract-subagents.jq" "$STRUCTURAL_TRANSCRIPT_FILE" 2>>"$(tel_home)/collector.log" || printf '[]')
 fi
 
 NEW_LINES_FILE=$(mktemp 2>/dev/null || printf '/tmp/tel-newlines-%s' "$$")
@@ -163,7 +190,7 @@ if [[ -x "$RESOLVE_SCRIPT" ]]; then
     MODEL_LIMITS="{}"
     while IFS= read -r mid; do
       [[ -z "$mid" ]] && continue
-      LIMIT_JSON=$("$RESOLVE_SCRIPT" --session-id "$SESSION_ID" --model-id "$mid" 2>>"$(tel_home)/collector.log" || echo "null")
+      LIMIT_JSON=$("$RESOLVE_SCRIPT" --session-id "$SESSION_ID" --model-id "$mid" --storage-dir "$STORAGE_DIR" 2>>"$(tel_home)/collector.log" || echo "null")
       [[ -z "$LIMIT_JSON" || "$LIMIT_JSON" == "null" ]] && continue
       MODEL_LIMITS=$(printf '%s' "$MODEL_LIMITS" | jq --arg mid "$mid" --argjson lim "$LIMIT_JSON" '. + {($mid): $lim}' 2>/dev/null || echo "$MODEL_LIMITS")
     done <<< "$UNIQUE_MODEL_IDS"

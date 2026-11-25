@@ -135,8 +135,34 @@ Isso é garantido estruturalmente: `extract-usage.jq` (tokens/modelo/tempo) nunc
 | Local | Conteúdo | Versionado? |
 |---|---|---|
 | `~/.1flow/telemetry/turns/`, `cursors/` | Turnos distilados (tokens/modelo/tempo) e cursores de extração incremental, por sessão | Não — fora do repositório, local à máquina |
+| `~/.1flow/telemetry/scan-cache/` | Cache de varredura por sessão (`<sessionId>.sig` + `<sessionId>.markers.ndjson`) — ver "Desempenho do pre-commit" abaixo | Não — fora do repositório, local à máquina |
 | `~/.1flow/telemetry/claims.json` | Ledger de posse (atribuição de turnos/marcadores a repo+branch) | Não — local à máquina |
 | `.1flow/metrics/<branch-slug>.json` | Métricas agregadas e distiladas da branch | **Sim** — commitado junto com o código |
+
+## Desempenho do pre-commit
+
+> Contexto completo: [docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md](../../../docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md) (plano da Etapa 1).
+
+Sem otimização, o custo do `aggregate.sh` cresce com o **uso acumulado do VS Code na máquina** (não só com o tamanho deste repositório), por dois motivos: (1) localizar arquivos auxiliares de cada sessão (transcript estrutural de subagentes, limites de modelo) exigia varrer **todo** `workspaceStorage` do VS Code a cada sessão candidata; (2) sessões de chat já estacionadas (sem linha nova desde o último commit) ainda eram revarridas por inteiro a cada rodada em busca de marcadores `[1flow-usage]`. A partir de `usage-telemetry@v11`, dois mecanismos eliminam esse crescimento:
+
+1. **Caminho derivado (sem `find` global)**: o diretório `workspaceStorage/<hash>` de cada sessão já é conhecido no Passo 1 de `aggregate.sh` — `tel_storage_dir_of_transcript`/`tel_find_workspace_file` (`lib/common.sh`) passam a montar o caminho do transcript estrutural e do `models.json` diretamente (`--storage-dir`), em vez de varrer `workspaceStorage` inteiro. `extract-usage.sh` e `resolve-model-limits.sh` continuam aceitando invocação manual sem `--storage-dir` (compatibilidade preservada, com o `find` legado como fallback).
+2. **Cache de varredura por sessão** (`~/.1flow/telemetry/scan-cache/<sessionId>.{sig,markers.ndjson}`): antes de chamar `extract-usage.sh` ou escanear marcadores, `aggregate.sh` compara a assinatura atual do transcript (`tel_scan_signature` — `"<bytes>|<mtime>|<collectorVersion>"`, nunca o conteúdo) com a última assinatura em cache. Idêntica → a sessão é pulada por inteiro (nenhum processo novo), reaproveitando os marcadores já extraídos. Qualquer dúvida (assinatura vazia, cache ausente/corrompido, versão do coletor diferente) é tratada como **miss**: reprocessa normalmente, nunca perde turno/marcador por causa do cache (fail-open).
+
+**Diagnóstico**: cada rodada registra o tempo de cada etapa em `collector.log`, via `event.action=collector.timing` (nunca inclui caminho, `sessionId` ou qualquer dado sensível — apenas `stage=<nome>`, `seconds=<n>` e contadores como `sessions=`/`skipped=`):
+
+```bash
+grep 'collector.timing' ~/.1flow/telemetry/collector.log | tail -20
+```
+
+Etapas registradas: `resolve_storage`, `sort`, `extract` (com `sessions=`/`skipped=`), `claims`, `aggregate`, `total`.
+
+**Limpar o cache manualmente** (nunca necessário em uso normal — o cache é autoinvalidado por assinatura, e uma troca de versão do coletor invalida tudo automaticamente):
+
+```bash
+rm -rf ~/.1flow/telemetry/scan-cache
+```
+
+**Não resolvido nesta etapa** (ver o plano acima, seção "Decisões e Escopo"): `turns/*.json` e `claims.json` continuam crescendo sem poda, e são compartilhados por **todos** os repositórios 1Flow da máquina — tratado em uma etapa futura, ou substituído pela migração do envio de métricas direto via API.
 
 ## Instalação e opt-out
 
