@@ -2190,6 +2190,69 @@ else
   fail "EXTRACT_OK fail-open — sig_sem_exec=$SIG_AFTER_NOEXEC turns_apos_restore=$TURNS_NOEXEC sig_apos_restore=$SIG_AFTER_RESTORE"
 fi
 
+echo "== Cenário 64: marcador [1flow-usage] version= normaliza prefixo v, preserva -dev e rejeita valor inválido =="
+REPO_FWV="$FAKE_HOME/repo-fw-version"
+make_repo "$REPO_FWV"
+mkdir -p "$REPO_FWV/.github/hooks"
+cp -R "${SCRIPT_DIR}" "$REPO_FWV/.github/hooks/usage-telemetry"
+cp -R "${SCRIPT_DIR}/../lib" "$REPO_FWV/.github/hooks/lib"
+chmod +x "$REPO_FWV/.github/hooks/usage-telemetry"/*.sh
+printf '2.0.16\n' > "$REPO_FWV/.github/1flow-version"
+register_folder_workspace "hashFwv" "$REPO_FWV"
+git -C "$REPO_FWV" checkout -q -b feature/fw-version
+
+T_FW1=$((NOW_MS + 16 * HOUR_MS))
+T_FW2=$((NOW_MS + 17 * HOUR_MS))
+T_FW3=$((NOW_MS + 18 * HOUR_MS))
+REQ_FW1=$(make_request "rFwv1" "$T_FW1" 10 2 1 80 "m1" "agent")
+REQ_FW2=$(make_request "rFwv2" "$T_FW2" 10 2 1 80 "m1" "agent")
+REQ_FW3=$(make_request "rFwv3" "$T_FW3" 10 2 1 80 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" "sessFwv" "2020-01-01T00:00:00Z" "m1" "[$REQ_FW1, $REQ_FW2, $REQ_FW3]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 0 "[1flow-usage] agent=fiserv-plan version=v2.0.16 outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 1 "[1flow-usage] agent=fiserv-implementation version=2.0.16-dev outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 2 "[1flow-usage] agent=fiserv-dod version=../../etc/passwd outcome=approved [/1flow-usage]"
+
+( cd "$REPO_FWV" && bash .github/hooks/usage-telemetry/aggregate.sh )
+FILE_FWV=$(metrics_file_for "$REPO_FWV" "feature/fw-version")
+EXEC_VER_0=$(jq -r '.executions[0].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_VER_1=$(jq -r '.executions[1].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_VER_2=$(jq -r '.executions[2].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_AGENT_2=$(jq -r '.executions[2].agentName // "null"' "$FILE_FWV" 2>/dev/null)
+
+if [[ "$EXEC_VER_0" == "2.0.16" ]] && [[ "$EXEC_VER_1" == "2.0.16-dev" ]] && [[ "$EXEC_VER_2" == "null" ]] && [[ "$EXEC_AGENT_2" == "fiserv-dod" ]]; then
+  pass "marcador version=: normaliza v2.0.16 -> 2.0.16, preserva 2.0.16-dev e descarta valor malformado mantendo agent/outcome"
+else
+  fail "marcador version= falhou — v0=$EXEC_VER_0 v1=$EXEC_VER_1 v2=$EXEC_VER_2 a2=$EXEC_AGENT_2"
+fi
+
+echo "== Cenário 65: cascata tel_framework_version e imutabilidade de blocks[].frameworkVersion entre commits =="
+printf '2.0.15\n' > "$REPO_FWV/.github/1flow-version"
+cat > "$REPO_FWV/.github/.onefiserv-ai-flow-install.json" <<'EOF'
+{"cliVersion":"2.0.15-dev","installedAt":"2026-11-25T00:00:00.000Z","presets":["all"],"includes":[],"excludes":[],"fileCount":1}
+EOF
+RESOLVED_RECEIPT=$(cd "$REPO_FWV" && source .github/hooks/usage-telemetry/lib/common.sh && tel_framework_version "$REPO_FWV")
+rm -f "$REPO_FWV/.github/.onefiserv-ai-flow-install.json"
+RESOLVED_FILE=$(cd "$REPO_FWV" && source .github/hooks/usage-telemetry/lib/common.sh && tel_framework_version "$REPO_FWV")
+
+# Simula segundo commit apos bump 2.0.16 -> 2.0.17
+printf '2.0.17\n' > "$REPO_FWV/.github/1flow-version"
+T_FW4=$((NOW_MS + 19 * HOUR_MS))
+REQ_FW4=$(make_request "rFwv4" "$T_FW4" 10 2 1 80 "m1" "agent")
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 3 "[1flow-usage] agent=fiserv-release version=2.0.17 outcome=approved [/1flow-usage]"
+# Adiciona o 4o request via kind:2 append no transcript
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_FW4" >> "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl"
+
+( cd "$REPO_FWV" && bash .github/hooks/usage-telemetry/aggregate.sh )
+TOP_FW_VER=$(jq -r '.frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+BLK0_FW_VER=$(jq -r '.blocks[0].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+BLK1_FW_VER=$(jq -r '.blocks[1].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+
+if [[ "$RESOLVED_RECEIPT" == "2.0.15-dev" ]] && [[ "$RESOLVED_FILE" == "2.0.15" ]] && [[ "$TOP_FW_VER" == "2.0.17" ]] && [[ "$BLK0_FW_VER" == "2.0.16" ]] && [[ "$BLK1_FW_VER" == "2.0.17" ]]; then
+  pass "cascata e imutabilidade: recibo > 1flow-version, topo atualizado para 2.0.17 e block[0] preservado em 2.0.16"
+else
+  fail "cascata/imutabilidade falhou — receipt=$RESOLVED_RECEIPT file=$RESOLVED_FILE top=$TOP_FW_VER b0=$BLK0_FW_VER b1=$BLK1_FW_VER"
+fi
+
 echo ""
 if [[ "$FAILURES" -eq 0 ]]; then
   echo "Todos os cenários passaram."

@@ -783,6 +783,658 @@
         "turns": 5,
         "wallClockMs": 6671914
       }
+    },
+    {
+      "blockId": "blk-000002",
+      "blockOrigin": "collector",
+      "byAgent": [
+        {
+          "agentName": "fiserv-ask",
+          "completionTokens": 9522,
+          "copilotCredits": 41.255370000000006,
+          "durationMs": 522481,
+          "invocations": 1,
+          "promptTokens": 83506
+        },
+        {
+          "agentName": "fiserv-implementation",
+          "completionTokens": 14865,
+          "copilotCredits": 109.05788249999998,
+          "durationMs": 405808,
+          "invocations": 1,
+          "promptTokens": 313804
+        }
+      ],
+      "byModel": [
+        {
+          "avgContextUtilizationPct": 8.923554675018941,
+          "completionTokens": 9522,
+          "contextOverflow": false,
+          "contextWindowTokens": 935793,
+          "copilotCredits": 41.255370000000006,
+          "family": "gemini-4-carbon",
+          "maxOutputTokens": 64000,
+          "modelId": "copilot/gemini-4-carbon",
+          "peakContextUtilizationPct": 8.923554675018941,
+          "promptTokens": 83506,
+          "reasoningEffort": "medium",
+          "turns": 1
+        },
+        {
+          "avgContextUtilizationPct": 31.928614307662567,
+          "completionTokens": 14865,
+          "contextOverflow": false,
+          "contextWindowTokens": 982830,
+          "copilotCredits": 109.05788249999998,
+          "family": "gemini-4-hydrogen",
+          "maxOutputTokens": 65536,
+          "modelId": "copilot/gemini-4-hydrogen",
+          "peakContextUtilizationPct": 31.928614307662567,
+          "promptTokens": 313804,
+          "reasoningEffort": "medium",
+          "turns": 1
+        }
+      ],
+      "codeContributions": [
+        {
+          "detectedAt": "2026-11-26T18:24:58Z",
+          "evidenceStatus": "agent-declared-corroborated",
+          "id": "3b8e4d12",
+          "modelDeclared": "gemini-4-hydrogen",
+          "operation": "created"
+        },
+        {
+          "detectedAt": "2026-11-26T18:24:58Z",
+          "evidenceStatus": "agent-declared-corroborated",
+          "id": "4f1a9c02",
+          "modelDeclared": "gemini-4-hydrogen",
+          "operation": "created"
+        },
+        {
+          "detectedAt": "2026-11-26T18:24:58Z",
+          "evidenceStatus": "agent-declared-corroborated",
+          "id": "7c9f2a10",
+          "modelDeclared": "gemini-4-hydrogen",
+          "operation": "created"
+        },
+        {
+          "detectedAt": "2026-11-26T18:24:58Z",
+          "evidenceStatus": "agent-declared-corroborated",
+          "id": "9a21f408",
+          "modelDeclared": "gemini-4-hydrogen",
+          "operation": "created"
+        }
+      ],
+      "contextProfile": {
+        "avgPromptTokenDetailsPct": {
+          "attachments": 0,
+          "history": 35.333333333333336,
+          "other": 34,
+          "system": 25.333333333333332,
+          "toolDefinitions": 5.333333333333333
+        }
+      },
+      "executionSummary": {
+        "agentNames": [
+          "fiserv-ask",
+          "fiserv-implementation"
+        ],
+        "attribution": "exact",
+        "detectedSubagentCount": 0,
+        "executionCount": 2,
+        "instructions": [
+          "agent-model-policy",
+          "agent-tools-policy",
+          "ai-usage-telemetry"
+        ],
+        "maxDepth": 0,
+        "modelIds": [
+          "copilot/gemini-4-carbon",
+          "copilot/gemini-4-hydrogen"
+        ],
+        "reconciledSubagentCount": 0,
+        "rootAgentName": "mixed",
+        "skills": [
+          "agent-customization",
+          "environment-preflight",
+          "framework-update-preflight",
+          "hooks-preflight",
+          "task-context-discovery"
+        ],
+        "subagentCount": 0,
+        "unreconciledSubagentCount": 0
+      },
+      "executions": [
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-ask",
+          "completionTokens": 9522,
+          "copilotCredits": 41.255370000000006,
+          "depth": 0,
+          "executionId": "exec:unknown:request_508385a5-71ba-4a91-950b-0d819394e885",
+          "frameworkVersion": null,
+          "instructions": [
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "agent-model-policy",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "ai-usage-telemetry",
+              "status": "declared"
+            }
+          ],
+          "limitations": [],
+          "modelId": "copilot/gemini-4-carbon",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 83506,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_508385a5-71ba-4a91-950b-0d819394e885",
+          "role": "orchestrator",
+          "sequence": 0,
+          "sessionId": null,
+          "skills": [
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "environment-preflight",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "agent-customization",
+              "status": "declared"
+            }
+          ],
+          "toolCallId": null,
+          "turnState": "completed"
+        },
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-implementation",
+          "completionTokens": 14865,
+          "copilotCredits": 109.05788249999998,
+          "depth": 0,
+          "executionId": "exec:unknown:request_254046bb-de99-46bc-ae82-3517a8317222",
+          "frameworkVersion": "2.0.16",
+          "instructions": [
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "agent-model-policy",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "agent-tools-policy",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "ai-usage-telemetry",
+              "status": "declared"
+            }
+          ],
+          "limitations": [],
+          "modelId": "copilot/gemini-4-hydrogen",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 313804,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_254046bb-de99-46bc-ae82-3517a8317222",
+          "role": "orchestrator",
+          "sequence": 1,
+          "sessionId": null,
+          "skills": [
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "environment-preflight",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "hooks-preflight",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "framework-update-preflight",
+              "status": "declared"
+            },
+            {
+              "evidence": [
+                "marker"
+              ],
+              "name": "task-context-discovery",
+              "status": "declared"
+            }
+          ],
+          "toolCallId": null,
+          "turnState": "completed"
+        }
+      ],
+      "frameworkVersion": "2.0.16",
+      "sdlc": {
+        "agentsInvoked": [
+          "fiserv-ask",
+          "fiserv-implementation"
+        ],
+        "dodApproved": 0,
+        "dodRuns": 0,
+        "gateBlocks": []
+      },
+      "sequence": 2,
+      "sessions": [
+        {
+          "endedAt": "2026-11-25T18:52:01Z",
+          "hostType": "vscode",
+          "sessionId": "c7c13f27-480d-45fb-9a7e-49c65deec246",
+          "startedAt": 1795631518845,
+          "structuralSubagentCalls": [],
+          "turns": [
+            {
+              "agentName": "fiserv-ask",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795632721199,
+              "context": {
+                "utilizationPct": 8.923554675018941,
+                "windowTokens": 935793
+              },
+              "credits": 41.255370000000006,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-ask.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/gemini-4-carbon",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 30
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 5
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 13
+                },
+                {
+                  "category": "User Context",
+                  "label": "Files",
+                  "percentageOfPrompt": 10
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 43
+                }
+              ],
+              "requestId": "request_508385a5-71ba-4a91-950b-0d819394e885",
+              "startedAt": 1795631842572,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 522481,
+                "totalElapsedMs": 878530,
+                "ttftMs": 17053
+              },
+              "tokens": {
+                "completion": 9522,
+                "prompt": 83506
+              },
+              "turnState": "completed"
+            }
+          ]
+        },
+        {
+          "endedAt": "2026-11-25T20:23:33Z",
+          "hostType": "vscode",
+          "sessionId": "f12ee1be-f42c-47e9-a7fc-626169356a35",
+          "startedAt": 1795632965445,
+          "structuralSubagentCalls": [
+            {
+              "accountingScope": "unallocated",
+              "agentName": "Explore",
+              "confidence": "none",
+              "eventId": "c7d32df7-273b-4ff2-bf89-e7ad4a3a9a10",
+              "metricSource": "copilot-transcript",
+              "observedCredits": null,
+              "parentEventId": "3d928e90-988d-4837-8ed7-b0430ae94ba2",
+              "reconciliationStatus": "unreconciled",
+              "timestamp": "2026-11-25T19:03:45.880Z",
+              "toolCallId": "call_M3xFd1U0cG9yb05SYjRCc0o2d3k",
+              "toolName": "runSubagent"
+            },
+            {
+              "accountingScope": "unallocated",
+              "agentName": "Explore",
+              "confidence": "none",
+              "eventId": "f8100935-3179-4c52-b7d9-18b819d53c4e",
+              "metricSource": "copilot-transcript",
+              "observedCredits": null,
+              "parentEventId": "3fbe6849-0cc3-4f8e-9bc5-920d347995cd",
+              "reconciliationStatus": "unreconciled",
+              "timestamp": "2026-11-25T19:03:45.880Z",
+              "toolCallId": "call_MXw1blo2Zm1tVU9waUdpcGNCTXM",
+              "toolName": "runSubagent"
+            },
+            {
+              "accountingScope": "unallocated",
+              "agentName": "Explore",
+              "confidence": "none",
+              "eventId": "3d928e90-988d-4837-8ed7-b0430ae94ba2",
+              "metricSource": "copilot-transcript",
+              "observedCredits": null,
+              "parentEventId": "f8100935-3179-4c52-b7d9-18b819d53c4e",
+              "reconciliationStatus": "unreconciled",
+              "timestamp": "2026-11-25T19:03:45.880Z",
+              "toolCallId": "call_MnxIMG5vR1lJc0NxYjB5WUJMdXQ",
+              "toolName": "runSubagent"
+            }
+          ],
+          "turns": [
+            {
+              "agentName": "fiserv-implementation",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795638213540,
+              "context": {
+                "utilizationPct": 31.928614307662567,
+                "windowTokens": 982830
+              },
+              "credits": 109.05788249999998,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-implementation.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/gemini-4-hydrogen",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 8
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 3
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 40
+                },
+                {
+                  "category": "User Context",
+                  "label": "Files",
+                  "percentageOfPrompt": 4
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 45
+                }
+              ],
+              "requestId": "request_254046bb-de99-46bc-ae82-3517a8317222",
+              "startedAt": 1795637360486,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 405808,
+                "totalElapsedMs": 852900,
+                "ttftMs": 95261
+              },
+              "tokens": {
+                "completion": 14865,
+                "prompt": 313804
+              },
+              "turnState": "completed"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "completionTokens": 24387,
+        "copilotCredits": 150.31325249999998,
+        "filesTouched": 45,
+        "linesAdded": 833,
+        "linesRemoved": 41,
+        "promptTokens": 397310,
+        "sessions": 2,
+        "totalTokens": 421697,
+        "ttftMsP50": 17053,
+        "ttftMsP95": 17053,
+        "turns": 2,
+        "wallClockMs": 928289
+      }
+    },
+    {
+      "blockId": "blk-000003",
+      "blockOrigin": "collector",
+      "byAgent": [
+        {
+          "agentName": "fiserv-ask",
+          "completionTokens": 13787,
+          "copilotCredits": 110.28714000000001,
+          "durationMs": 141167,
+          "invocations": 1,
+          "promptTokens": 97319
+        }
+      ],
+      "byModel": [
+        {
+          "avgContextUtilizationPct": 11.163085732507602,
+          "completionTokens": 13787,
+          "contextOverflow": false,
+          "contextWindowTokens": 871793,
+          "copilotCredits": 110.28714000000001,
+          "family": "claude-opus-5.5",
+          "maxOutputTokens": 128000,
+          "modelId": "copilot/claude-opus-5.5",
+          "peakContextUtilizationPct": 11.163085732507602,
+          "promptTokens": 97319,
+          "reasoningEffort": "high",
+          "turns": 1
+        }
+      ],
+      "codeContributions": [],
+      "contextProfile": {
+        "avgPromptTokenDetailsPct": {
+          "attachments": 0,
+          "history": 14,
+          "other": 43,
+          "system": 36,
+          "toolDefinitions": 7
+        }
+      },
+      "executionSummary": {
+        "agentNames": [
+          "fiserv-ask"
+        ],
+        "attribution": "exact",
+        "detectedSubagentCount": 0,
+        "executionCount": 1,
+        "instructions": [],
+        "maxDepth": 0,
+        "modelIds": [
+          "copilot/claude-opus-5.5"
+        ],
+        "reconciledSubagentCount": 0,
+        "rootAgentName": "fiserv-ask",
+        "skills": [],
+        "subagentCount": 0,
+        "unreconciledSubagentCount": 0
+      },
+      "executions": [
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-ask",
+          "completionTokens": 13787,
+          "copilotCredits": 110.28714000000001,
+          "depth": 0,
+          "executionId": "exec:unknown:request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
+          "frameworkVersion": "2.0.16",
+          "instructions": [],
+          "limitations": [],
+          "modelId": "copilot/claude-opus-5.5",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 97319,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
+          "role": "orchestrator",
+          "sequence": 0,
+          "sessionId": null,
+          "skills": [],
+          "toolCallId": null,
+          "turnState": "completed"
+        }
+      ],
+      "frameworkVersion": "2.0.16",
+      "sdlc": {
+        "agentsInvoked": [
+          "fiserv-ask"
+        ],
+        "dodApproved": 0,
+        "dodRuns": 0,
+        "gateBlocks": []
+      },
+      "sequence": 3,
+      "sessions": [
+        {
+          "endedAt": "2026-11-26T18:24:24Z",
+          "hostType": "vscode",
+          "sessionId": "ced90c76-9500-4539-91c0-d12b1173e58e",
+          "startedAt": 1795706633943,
+          "structuralSubagentCalls": [],
+          "turns": [
+            {
+              "agentName": "fiserv-ask",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795717464606,
+              "context": {
+                "utilizationPct": 11.163085732507602,
+                "windowTokens": 871793
+              },
+              "credits": 110.28714000000001,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-ask.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/claude-opus-5.5",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 36
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 7
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 14
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 43
+                }
+              ],
+              "requestId": "request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
+              "startedAt": 1795717323439,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 141167,
+                "totalElapsedMs": 141053,
+                "ttftMs": 3981
+              },
+              "tokens": {
+                "completion": 13787,
+                "prompt": 97319
+              },
+              "turnState": "completed"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "completionTokens": 13787,
+        "copilotCredits": 110.28714000000001,
+        "filesTouched": 46,
+        "linesAdded": 1718,
+        "linesRemoved": 97,
+        "promptTokens": 97319,
+        "sessions": 1,
+        "totalTokens": 111106,
+        "ttftMsP50": 3981,
+        "ttftMsP95": 3981,
+        "turns": 1,
+        "wallClockMs": 141167
+      }
     }
   ],
   "byAgent": [
@@ -790,17 +1442,20 @@
       "agentKind": "fiserv",
       "agentName": "fiserv-ask",
       "attributionSource": "turns",
-      "completionTokens": 2946,
-      "copilotCredits": 138.83149,
-      "durationMs": 42486,
-      "invocations": 1,
+      "completionTokens": 26255,
+      "copilotCredits": 290.374,
+      "durationMs": 706134,
+      "invocations": 3,
       "outcomes": {
         "approved": 0,
         "blocked": 0,
         "error": 0
       },
-      "promptTokens": 438927,
-      "skillsUsed": []
+      "promptTokens": 619752,
+      "skillsUsed": [
+        "agent-customization",
+        "environment-preflight"
+      ]
     },
     {
       "agentKind": "fiserv",
@@ -811,12 +1466,13 @@
       "durationMs": 0,
       "invocations": 0,
       "outcomes": {
-        "approved": 2,
+        "approved": 6,
         "blocked": 2,
         "error": 0
       },
       "promptTokens": 0,
       "skillsUsed": [
+        "coverage-enforcement",
         "environment-preflight",
         "hooks-preflight",
         "pr-review-corporate",
@@ -829,19 +1485,21 @@
       "agentKind": "fiserv",
       "agentName": "fiserv-implementation",
       "attributionSource": "turns",
-      "completionTokens": 37946,
-      "copilotCredits": 792.6428799999996,
-      "durationMs": 1930731,
-      "invocations": 1,
+      "completionTokens": 52811,
+      "copilotCredits": 901.7007624999997,
+      "durationMs": 2336539,
+      "invocations": 2,
       "outcomes": {
         "approved": 0,
         "blocked": 0,
         "error": 0
       },
-      "promptTokens": 444599,
+      "promptTokens": 758403,
       "skillsUsed": [
+        "environment-preflight",
         "framework-update-preflight",
-        "hooks-preflight"
+        "hooks-preflight",
+        "task-context-discovery"
       ]
     },
     {
@@ -883,6 +1541,22 @@
         "hooks-preflight",
         "task-context-discovery"
       ]
+    },
+    {
+      "agentKind": "fiserv",
+      "agentName": "fiserv-release",
+      "attributionSource": "marker-only",
+      "completionTokens": 0,
+      "copilotCredits": 0,
+      "durationMs": 0,
+      "invocations": 0,
+      "outcomes": {
+        "approved": 2,
+        "blocked": 0,
+        "error": 0
+      },
+      "promptTokens": 0,
+      "skillsUsed": []
     },
     {
       "agentKind": "fiserv",
@@ -949,7 +1623,7 @@
       "durationMs": 0,
       "invocations": 0,
       "outcomes": {
-        "approved": 4,
+        "approved": 6,
         "blocked": 0,
         "error": 0
       },
@@ -962,18 +1636,18 @@
   ],
   "byModel": [
     {
-      "avgContextUtilizationPct": 20.860062000891222,
-      "completionTokens": 34288,
+      "avgContextUtilizationPct": 16.01157386669941,
+      "completionTokens": 48075,
       "contextOverflow": false,
       "contextWindowTokens": 935793,
-      "copilotCredits": 226.71344000000002,
+      "copilotCredits": 337.00058,
       "family": "claude-opus-5.5",
       "maxOutputTokens": 128000,
       "modelId": "copilot/claude-opus-5.5",
       "peakContextUtilizationPct": 20.860062000891222,
-      "promptTokens": 195207,
+      "promptTokens": 292526,
       "reasoningEffort": "high",
-      "turns": 1
+      "turns": 2
     },
     {
       "avgContextUtilizationPct": 49.306880189671574,
@@ -990,33 +1664,77 @@
       "turns": 3
     },
     {
-      "avgContextUtilizationPct": 32.0581581610463,
-      "completionTokens": 19342,
+      "avgContextUtilizationPct": 20.49085641803262,
+      "completionTokens": 28864,
       "contextOverflow": false,
       "contextWindowTokens": 935793,
-      "copilotCredits": 184.09559000000007,
+      "copilotCredits": 225.35096000000007,
       "family": "gemini-4-carbon",
       "maxOutputTokens": 64000,
       "modelId": "copilot/gemini-4-carbon",
       "peakContextUtilizationPct": 32.0581581610463,
-      "promptTokens": 299998,
+      "promptTokens": 383504,
+      "reasoningEffort": "medium",
+      "turns": 2
+    },
+    {
+      "avgContextUtilizationPct": 31.928614307662567,
+      "completionTokens": 14865,
+      "contextOverflow": false,
+      "contextWindowTokens": 982830,
+      "copilotCredits": 109.05788249999998,
+      "family": "gemini-4-hydrogen",
+      "maxOutputTokens": 65536,
+      "modelId": "copilot/gemini-4-hydrogen",
+      "peakContextUtilizationPct": 31.928614307662567,
+      "promptTokens": 313804,
       "reasoningEffort": "medium",
       "turns": 1
     }
   ],
-  "codeContributions": [],
-  "collectorVersion": "usage-telemetry@v11",
+  "codeContributions": [
+    {
+      "detectedAt": "2026-11-26T18:24:58Z",
+      "evidenceStatus": "agent-declared-corroborated",
+      "id": "3b8e4d12",
+      "modelDeclared": "gemini-4-hydrogen",
+      "operation": "created"
+    },
+    {
+      "detectedAt": "2026-11-26T18:24:58Z",
+      "evidenceStatus": "agent-declared-corroborated",
+      "id": "4f1a9c02",
+      "modelDeclared": "gemini-4-hydrogen",
+      "operation": "created"
+    },
+    {
+      "detectedAt": "2026-11-26T18:24:58Z",
+      "evidenceStatus": "agent-declared-corroborated",
+      "id": "7c9f2a10",
+      "modelDeclared": "gemini-4-hydrogen",
+      "operation": "created"
+    },
+    {
+      "detectedAt": "2026-11-26T18:24:58Z",
+      "evidenceStatus": "agent-declared-corroborated",
+      "id": "9a21f408",
+      "modelDeclared": "gemini-4-hydrogen",
+      "operation": "created"
+    }
+  ],
+  "collectorVersion": "usage-telemetry@v12",
   "contextProfile": {
     "avgPromptTokenDetailsPct": {
       "attachments": 0,
-      "history": 35.4,
-      "other": 49.2,
-      "system": 11.6,
-      "toolDefinitions": 3.8
+      "history": 33.757609297177645,
+      "other": 43.27614831211954,
+      "system": 18.262313226342005,
+      "toolDefinitions": 4.70392916436082
     }
   },
   "executionSummary": {
     "agentNames": [
+      "explore",
       "fiserv-ask",
       "fiserv-implementation",
       "fiserv-logger",
@@ -1027,26 +1745,32 @@
       "fiserv-tester"
     ],
     "attribution": "exact",
-    "detectedSubagentCount": 10,
-    "executionCount": 15,
-    "instructions": [],
+    "detectedSubagentCount": 13,
+    "executionCount": 21,
+    "instructions": [
+      "agent-model-policy",
+      "agent-tools-policy",
+      "ai-usage-telemetry"
+    ],
     "maxDepth": 0,
     "modelIds": [
       "copilot/claude-opus-5.5",
       "copilot/claude-sonnet-5",
-      "copilot/gemini-4-carbon"
+      "copilot/gemini-4-carbon",
+      "copilot/gemini-4-hydrogen"
     ],
     "reconciledSubagentCount": 0,
     "rootAgentName": "mixed",
     "skills": [
+      "agent-customization",
       "environment-preflight",
       "framework-update-preflight",
       "hooks-preflight",
       "plsql-bw-table-function-standards",
       "task-context-discovery"
     ],
-    "subagentCount": 10,
-    "unreconciledSubagentCount": 10
+    "subagentCount": 13,
+    "unreconciledSubagentCount": 13
   },
   "executions": [
     {
@@ -1057,6 +1781,7 @@
       "copilotCredits": 226.71344000000002,
       "depth": 0,
       "executionId": "exec:unknown:request_6f157272-badc-4207-b9e2-98b45b284ba5",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [],
       "modelId": "copilot/claude-opus-5.5",
@@ -1119,6 +1844,7 @@
       "copilotCredits": 792.6428799999996,
       "depth": 0,
       "executionId": "exec:unknown:request_2db10911-8aa8-44ad-81e1-dc5b3eafc662",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [],
       "modelId": "copilot/claude-sonnet-5",
@@ -1167,6 +1893,7 @@
       "copilotCredits": 138.83149,
       "depth": 0,
       "executionId": "exec:unknown:request_21e95538-3317-489b-b8ef-b13f638c5630",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [],
       "modelId": "copilot/claude-sonnet-5",
@@ -1200,6 +1927,7 @@
       "copilotCredits": 636.6859900000001,
       "depth": 0,
       "executionId": "exec:unknown:request_9309b857-85bc-431d-93fd-ebd8a3309740",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [],
       "modelId": "copilot/claude-sonnet-5",
@@ -1241,6 +1969,7 @@
       "copilotCredits": 184.09559000000007,
       "depth": 0,
       "executionId": "exec:unknown:request_88791565-c9ee-4566-a699-6631b644ba3d",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [],
       "modelId": "copilot/gemini-4-carbon",
@@ -1283,6 +2012,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:1013cfc2-d86a-4ace-8588-567359e90b97",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1322,6 +2052,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:d5ffd208-57d9-43c6-9976-604c9b46de3a",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1361,6 +2092,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:f70c3e39-98ad-4f8c-8e69-59ecd775f0f6",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1400,6 +2132,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:fa640002-d4e4-4d2e-a12b-e162bd3f4b0c",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1439,6 +2172,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:a4aab1cd-5904-40e0-a53b-b5b135736fe9",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1478,6 +2212,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:6a79c241-dc97-456d-b3e1-d824ad208b8c",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1517,6 +2252,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:d99901ab-22b9-4d60-9f5d-dcb401580306",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1556,6 +2292,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:220171b8-30a7-40c3-8c6f-7498fad62478",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1595,6 +2332,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:67de2dfb-783a-47b8-a283-cd29705d5267",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1634,6 +2372,7 @@
       "copilotCredits": null,
       "depth": 0,
       "executionId": "exec:unknown:struct:d900d037-c85d-49e4-aea0-3315a1149030",
+      "frameworkVersion": null,
       "instructions": [],
       "limitations": [
         "subagent-parent-unresolved"
@@ -1663,9 +2402,313 @@
       "skills": [],
       "toolCallId": "toolu_01Gma6Jc5edVtEZQcE1ZdMUp",
       "turnState": null
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
+      "agentName": "fiserv-ask",
+      "completionTokens": 9522,
+      "copilotCredits": 41.255370000000006,
+      "depth": 0,
+      "executionId": "exec:unknown:request_508385a5-71ba-4a91-950b-0d819394e885",
+      "frameworkVersion": null,
+      "instructions": [
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "agent-model-policy",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "ai-usage-telemetry",
+          "status": "declared"
+        }
+      ],
+      "limitations": [],
+      "modelId": "copilot/gemini-4-carbon",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 83506,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_508385a5-71ba-4a91-950b-0d819394e885",
+      "role": "orchestrator",
+      "sequence": 15,
+      "sessionId": null,
+      "skills": [
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "environment-preflight",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "agent-customization",
+          "status": "declared"
+        }
+      ],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
+      "agentName": "fiserv-ask",
+      "completionTokens": 13787,
+      "copilotCredits": 110.28714000000001,
+      "depth": 0,
+      "executionId": "exec:unknown:request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
+      "frameworkVersion": "2.0.16",
+      "instructions": [],
+      "limitations": [],
+      "modelId": "copilot/claude-opus-5.5",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 97319,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
+      "role": "orchestrator",
+      "sequence": 16,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
+      "agentName": "fiserv-implementation",
+      "completionTokens": 14865,
+      "copilotCredits": 109.05788249999998,
+      "depth": 0,
+      "executionId": "exec:unknown:request_254046bb-de99-46bc-ae82-3517a8317222",
+      "frameworkVersion": "2.0.16",
+      "instructions": [
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "agent-model-policy",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "agent-tools-policy",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "ai-usage-telemetry",
+          "status": "declared"
+        }
+      ],
+      "limitations": [],
+      "modelId": "copilot/gemini-4-hydrogen",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 313804,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_254046bb-de99-46bc-ae82-3517a8317222",
+      "role": "orchestrator",
+      "sequence": 17,
+      "sessionId": null,
+      "skills": [
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "environment-preflight",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "hooks-preflight",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "framework-update-preflight",
+          "status": "declared"
+        },
+        {
+          "evidence": [
+            "marker"
+          ],
+          "name": "task-context-discovery",
+          "status": "declared"
+        }
+      ],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "unallocated",
+      "agentKind": "vscode-native",
+      "agentName": "explore",
+      "completionTokens": null,
+      "confidence": "none",
+      "copilotCredits": null,
+      "depth": 0,
+      "executionId": "exec:unknown:struct:c7d32df7-273b-4ff2-bf89-e7ad4a3a9a10",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [
+        "subagent-parent-unresolved"
+      ],
+      "metricSource": "copilot-transcript",
+      "modelId": null,
+      "modelSource": "copilot-transcript",
+      "observedCredits": null,
+      "outcome": null,
+      "parentExecutionId": null,
+      "promptTokens": null,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "copilot-transcript"
+        },
+        "modelId": {
+          "confidence": "none",
+          "source": "copilot-transcript"
+        }
+      },
+      "reconciliationStatus": "unreconciled",
+      "requestId": null,
+      "role": "subagent",
+      "sequence": 18,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": "call_M3xFd1U0cG9yb05SYjRCc0o2d3k",
+      "turnState": null
+    },
+    {
+      "accountingScope": "unallocated",
+      "agentKind": "vscode-native",
+      "agentName": "explore",
+      "completionTokens": null,
+      "confidence": "none",
+      "copilotCredits": null,
+      "depth": 0,
+      "executionId": "exec:unknown:struct:f8100935-3179-4c52-b7d9-18b819d53c4e",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [
+        "subagent-parent-unresolved"
+      ],
+      "metricSource": "copilot-transcript",
+      "modelId": null,
+      "modelSource": "copilot-transcript",
+      "observedCredits": null,
+      "outcome": null,
+      "parentExecutionId": null,
+      "promptTokens": null,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "copilot-transcript"
+        },
+        "modelId": {
+          "confidence": "none",
+          "source": "copilot-transcript"
+        }
+      },
+      "reconciliationStatus": "unreconciled",
+      "requestId": null,
+      "role": "subagent",
+      "sequence": 19,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": "call_MXw1blo2Zm1tVU9waUdpcGNCTXM",
+      "turnState": null
+    },
+    {
+      "accountingScope": "unallocated",
+      "agentKind": "vscode-native",
+      "agentName": "explore",
+      "completionTokens": null,
+      "confidence": "none",
+      "copilotCredits": null,
+      "depth": 0,
+      "executionId": "exec:unknown:struct:3d928e90-988d-4837-8ed7-b0430ae94ba2",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [
+        "subagent-parent-unresolved"
+      ],
+      "metricSource": "copilot-transcript",
+      "modelId": null,
+      "modelSource": "copilot-transcript",
+      "observedCredits": null,
+      "outcome": null,
+      "parentExecutionId": null,
+      "promptTokens": null,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "copilot-transcript"
+        },
+        "modelId": {
+          "confidence": "none",
+          "source": "copilot-transcript"
+        }
+      },
+      "reconciliationStatus": "unreconciled",
+      "requestId": null,
+      "role": "subagent",
+      "sequence": 20,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": "call_MnxIMG5vR1lJc0NxYjB5WUJMdXQ",
+      "turnState": null
     }
   ],
-  "generatedAt": "2026-11-25T18:28:37Z",
+  "frameworkVersion": "2.0.16",
+  "generatedAt": "2026-11-26T18:27:20Z",
   "generator": "1flow-usage-telemetry",
   "identity": {
     "hostType": "vscode",
@@ -1674,12 +2717,12 @@
   },
   "quality": {
     "agentAttribution": "partial",
-    "branchMarkerMismatches": 2,
+    "branchMarkerMismatches": 4,
     "completeness": "partial",
     "degradedReasons": [
       "scope.featureKey vazio (motivo: no-contexts-dir) — ver scope.featureKeySource",
-      "quality.branchMarkerMismatches=2 — marcador(es) sem requestId resolvido declararam branch/repo diferente do atual (fallback por sessao, nao vetavel por requestId — ver ADR-0009)",
-      "quality.vetoedTurns=2 quality.vetoedMarkers=57 — turno(s)/marcador(es) excluidos nesta rodada por declararem branch/repo diferente do atual (ver ADR-0009)"
+      "quality.branchMarkerMismatches=4 — marcador(es) sem requestId resolvido declararam branch/repo diferente do atual (fallback por sessao, nao vetavel por requestId — ver ADR-0009)",
+      "quality.vetoedTurns=4 quality.vetoedMarkers=94 — turno(s)/marcador(es) excluidos nesta rodada por declararem branch/repo diferente do atual (ver ADR-0009)"
     ],
     "limitationCodes": [
       "no-agent-hooks",
@@ -1692,18 +2735,18 @@
       "turn-state-includes-failed",
       "subagent-unreconciled"
     ],
-    "vetoedMarkers": 57,
-    "vetoedTurns": 2
+    "vetoedMarkers": 94,
+    "vetoedTurns": 4
   },
   "schemaVersion": "1.0",
   "scope": {
-    "baseCommit": "052e2d0",
+    "baseCommit": "3a7f968",
     "branch": "feature/LBCO-1452",
     "branchStartMs": 1795612124000,
     "branchStartSource": "reflog",
     "featureKey": null,
     "featureKeySource": "no-contexts-dir",
-    "headCommit": "052e2d0",
+    "headCommit": "3a7f968",
     "jiraKey": "LBCO-1452",
     "remoteHash": "57b092aff83ffe9cc762c71df2f487a7c3296fffabc3e3361167b7c8d1fcea13",
     "repository": "onefiserv-flow-framework"
@@ -1715,13 +2758,14 @@
       "fiserv-implementation",
       "fiserv-logger",
       "fiserv-plan",
+      "fiserv-release",
       "fiserv-reviewer",
       "fiserv-security",
       "fiserv-techdocs",
       "fiserv-tester"
     ],
-    "dodApproved": 2,
-    "dodRuns": 4,
+    "dodApproved": 6,
+    "dodRuns": 8,
     "gateBlocks": [
       "fiserv-dod",
       "fiserv-reviewer"
@@ -1730,29 +2774,29 @@
   "totals": {
     "byTurnState": [
       {
-        "completionTokens": 119579,
-        "copilotCredits": 1978.96939,
-        "promptTokens": 1879436,
+        "completionTokens": 157753,
+        "copilotCredits": 2239.5697824999997,
+        "promptTokens": 2374065,
         "turnState": "completed",
-        "turns": 5
+        "turns": 8
       }
     ],
-    "completionTokens": 119579,
-    "copilotCredits": 1978.96939,
-    "filesTouched": 0,
-    "linesAdded": 0,
-    "linesRemoved": 0,
-    "promptTokens": 1879436,
-    "sessions": 1,
-    "totalTokens": 1999015,
-    "ttftMsP50": 35852,
-    "ttftMsP95": 40317,
-    "turns": 5,
-    "wallClockMs": 6671914
+    "completionTokens": 157753,
+    "copilotCredits": 2239.5697824999997,
+    "filesTouched": 13,
+    "linesAdded": 3157,
+    "linesRemoved": 22,
+    "promptTokens": 2374065,
+    "sessions": 4,
+    "totalTokens": 2531818,
+    "ttftMsP50": 17053,
+    "ttftMsP95": 95261,
+    "turns": 8,
+    "wallClockMs": 7741370
   },
   "window": {
-    "activeDays": 1,
+    "activeDays": 2,
     "firstEventAt": 1795003723385,
-    "lastEventAt": "2026-11-25T18:28:37Z"
+    "lastEventAt": "2026-11-26T18:27:20Z"
   }
 }

@@ -29,7 +29,7 @@ Se este agente foi invocado por um handoff/conversa do usuário (top-level), res
 
 ## Sequência de orquestração
 
-Execute **sempre** na ordem abaixo. Toda delegação a `fiserv-tester`/`fiserv-security`/`fiserv-architect`/`fiserv-reviewer`/`fiserv-logger`/`fiserv-techdocs` inclui a linha `Branch: <branch desta execução>` (e `Repo: <nome>` em multi-root) no prompt — contrato de `.github/skills/environment-preflight/SKILL.md` (seção B); cada subagente usa essa mesma branch no próprio marcador. As regras de parada variam por etapa:
+Execute **sempre** na ordem abaixo. Toda delegação a `fiserv-tester`/`fiserv-security`/`fiserv-architect`/`fiserv-reviewer`/`fiserv-logger`/`fiserv-techdocs` inclui as linhas `Branch: <branch desta execução>` e `Framework-Version: <versão resolvida via environment-preflight seção F>` (e `Repo: <nome>` em multi-root) no prompt — contrato de `.github/skills/environment-preflight/SKILL.md` (seção B); cada subagente usa esses valores no próprio marcador. As regras de parada variam por etapa:
 
 ```
 Etapa 1 — Cobertura de testes (sempre)
@@ -190,6 +190,7 @@ Após executar todas as etapas, emita o relatório final **obrigatoriamente** ne
 
 **Tarefa**: [nome/descrição]
 **Data**: [data atual]
+**Framework**: v[frameworkVersion]
 **Revisor AI**: fiserv-dod
 **Task Context**: [path do arquivo de contexto | Nenhum]
 
@@ -226,7 +227,8 @@ Este caminho é relativo à raiz do workspace atual. Antes de usá-lo como refer
 
 Campos obrigatórios:
 
-- `schemaVersion`, `source`, `taskId`, `branchName`, `commitSha`, `generatedAt`, `agentVersion`, `rulesVersion`, `author`, `finalDecision`
+- `schemaVersion`, `source`, `taskId`, `branchName`, `commitSha`, `generatedAt`, `frameworkVersion`, `agentVersion`, `rulesVersion`, `author`, `finalDecision`
+  - `frameworkVersion`: versão semver do `onefiserv-ai-flow` **sem** prefixo `v` (ex.: `"2.0.16"`), resolvida via `.github/skills/environment-preflight/SKILL.md` (seção F), ou `"unknown"` em fail-open; nunca altera `agentVersion` (`"fiserv-dod@v1"`) nem `rulesVersion` (`"dod-rules@v1"`).
 - `stageResults[]` com exatamente os estágios: `refinement`, `implementation`, `tests`, `security`, `documentation`, `approval`, `merge-request`
 - `criterionResults[]` com exatamente os critérios:
   - `refinement-ready`
@@ -393,4 +395,4 @@ Após persistir o JSON, execute:
 
 ## Telemetria de Uso 1Flow
 
-Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.
+Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `version`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.

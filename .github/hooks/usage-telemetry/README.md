@@ -64,7 +64,8 @@ Os transcripts entregam os **números** (tokens, tempo, modelo). Os próprios ag
 - Tempo de execução (wall-clock), tempo até a primeira resposta (TTFT)
 - Modelo usado, família, janela de contexto e utilização percentual
 - Créditos Copilot consumidos (custo), total, por modelo e **por agente 1Flow** (`byAgent[].copilotCredits`)
-- Nome do agente 1Flow ativo (`fiserv-plan`, `fiserv-dod` etc.), desfecho (`approved`/`blocked`/`error`) e skills aplicadas, via marcador semântico
+- Nome do agente 1Flow ativo (`fiserv-plan`, `fiserv-dod` etc.), versão do framework (`version=<semver>` → `executions[].frameworkVersion`), desfecho (`approved`/`blocked`/`error`) e skills aplicadas, via marcador semântico
+- Versão instalada do framework (`frameworkVersion`) no topo do arquivo e em cada novo bloco incremental (`blocks[].frameworkVersion`), resolvida via `.github/.onefiserv-ai-flow-install.json` → `.github/1flow-version` → `app/package.json`
 - **Estado de conclusão de cada turno** (`turnState`: `completed`/`cancelled`/`error` — schema 3.1, ver [ADR-0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md)): turnos cancelados pelo usuário ou que falharam após consumir tokens/créditos deixaram de ser descartados e passam a compor `totals`/`totals.byTurnState`
 - **Uso de modos nativos do VS Code** (Agent/Ask/Plan, sem exigir um agente `fiserv-*`), resolvido a partir de `modeInfo` quando nenhum marcador correlaciona o turno (schema 3.1) — `byAgent[].agentKind`
 - Escopo: repositório, branch, chave Jira extraída da branch, chave de feature (`docs/contexts/task/<FEATURE-KEY>/`) **com motivo explícito quando ausente** (`scope.featureKeySource`, schema 3.1), commit base

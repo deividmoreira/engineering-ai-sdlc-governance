@@ -37,7 +37,7 @@ Nunca leia `~/.1flow/telemetry/events/*.ndjson`, `turns/*.json` ou `markers/*.nd
 5. Para perguntas de **modelo**: use `byModel[]` — compare `avgContextUtilizationPct` (quanto da janela é usada) e `copilotCredits`/`turns` (custo por turno)
 6. Para perguntas de **comportamento do fluxo SDLC**: use `sdlc.agentsInvoked`, `sdlc.dodRuns` vs `sdlc.dodApproved` (taxa de aprovação), `sdlc.gateBlocks`
 7. Para perguntas de **desperdício de contexto**: use `contextProfile.avgPromptTokenDetailsPct` — um valor alto em `toolDefinitions` sugere que muitas ferramentas estão registradas desnecessariamente; um valor alto em `history` sugere sessões muito longas sem compactação
-8. Sempre cite o **período coberto** (`window.firstEventAt`/`lastEventAt`) e o **escopo** (`scope.repository`/`branch`) na resposta
+8. Sempre cite o **período coberto** (`window.firstEventAt`/`lastEventAt`), o **escopo** (`scope.repository`/`branch`) e, quando presente, a **versão do framework** (`frameworkVersion` no topo, em `blocks[]` ou em `executions[]`) na resposta
 9. Nunca infira ou peça para expor `identity.userHash` como identificador de pessoa em relatórios amplos — trate como pseudônimo técnico, não reverse-engineer o e-mail
 
 # Checklist de verificação

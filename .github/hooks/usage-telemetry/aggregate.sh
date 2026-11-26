@@ -545,6 +545,7 @@ if [[ -z "$FEATURE_KEY" && "$FEATURE_KEY_SOURCE" != "resolved" ]]; then
 fi
 
 STAGE_T0=$SECONDS
+FRAMEWORK_VERSION="$(tel_framework_version "$REPO_ROOT")"
 NEW_METRICS=$(jq -n \
   --slurpfile prev "$PREV_METRICS_FILE" \
   --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
@@ -563,6 +564,7 @@ NEW_METRICS=$(jq -n \
   --arg repo "$REPO_NAME" \
   --arg remoteHash "$REMOTE_HASH" \
   --arg collectorVersion "$TEL_COLLECTOR_VERSION" \
+  --arg frameworkVersion "$FRAMEWORK_VERSION" \
   --arg headCommit "$HEAD_COMMIT" \
   --argjson vetoedTurns "$VETOED_TURNS_COUNT" \
   --argjson vetoedMarkers "$VETOED_MARKERS_COUNT" \

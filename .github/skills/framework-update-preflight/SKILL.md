@@ -89,7 +89,7 @@ Após configurar, repetir `1flow-sdlc update --yes`.
 
 ## Telemetria
 
-- Não adicionar nenhum rótulo novo ao marcador `[1flow-usage]` (allowlist fechada — ver `.github/instructions/ai-usage-telemetry.instructions.md`).
+- Não adicionar rótulos fora da allowlist oficial ao marcador `[1flow-usage]` (ver `.github/instructions/ai-usage-telemetry.instructions.md`; o campo `version=<semver>` registra a versão do framework instalada no repositório).
 - Quando este protocolo efetivamente executar (não for pulado), incluir `framework-update-preflight` na lista de `skills=` do marcador emitido ao final da execução.
 
 ## Escopo desta skill

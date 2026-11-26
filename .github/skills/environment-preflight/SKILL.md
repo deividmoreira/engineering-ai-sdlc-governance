@@ -62,11 +62,12 @@ Todo agente que não foi invocado como subagente por outro agente `fiserv-*` exe
 Antes de invocar qualquer subagente `fiserv-*` (via ferramenta `agent`/subagente), o agente pai:
 
 1. Já executou o fluxo A nesta execução (ou reaproveitou o cache revalidado) — portanto já tem uma branch.
-2. Inclui, no texto do prompt de delegação, a linha literal:
+2. Inclui, no texto do prompt de delegação, as linhas literais:
    ```
    Branch: <branch-original>
+   Framework-Version: <frameworkVersion>
    ```
-   usando o nome **original** da branch (sem qualquer conversão de slug — cada consumidor aplica o próprio formato de slug quando precisar). Em workspace multi-root, inclui também `Repo: <nome-do-repositório>` para desambiguar.
+   usando o nome **original** da branch (sem qualquer conversão de slug — cada consumidor aplica o próprio formato de slug quando precisar) e a versão semver resolvida na seção F (sem prefixo `v`, omitindo a linha se não resolvida). Em workspace multi-root, inclui também `Repo: <nome-do-repositório>` para desambiguar.
 
 Esta linha é texto simples dentro do prompt — não é um campo estruturado da ferramenta de subagente, mas uma convenção de conteúdo que todo agente `fiserv-*` reconhece.
 
@@ -76,8 +77,8 @@ Esta linha é texto simples dentro do prompt — não é um campo estruturado da
 
 Um agente `fiserv-*` invocado como subagente (por `fiserv-dod`, `fiserv-plan`, `fiserv-implementation` ou `fiserv-dba`, entre outros):
 
-1. **Usa a branch recebida na linha `Branch:`** do prompt de delegação — para o campo `branch=` do próprio marcador `[1flow-usage]` e, quando aplicável (ex.: `fiserv-dod` rodando como subagente de si mesmo em um fluxo aninhado), para o `branch_slug` de nomes de arquivo.
-2. **Não pergunta ao usuário** a branch quando a linha `Branch:` está presente, e **não substitui** esse valor por uma leitura própria de `.git/HEAD` — o pai é a fonte de verdade desta execução.
+1. **Usa a branch recebida na linha `Branch:`** e a versão recebida na linha **`Framework-Version:`** do prompt de delegação — para os campos `branch=` e `version=` do próprio marcador `[1flow-usage]` e, quando aplicável (ex.: `fiserv-dod` rodando como subagente de si mesmo em um fluxo aninhado), para o `branch_slug` de nomes de arquivo e `frameworkVersion`.
+2. **Não pergunta ao usuário** a branch quando a linha `Branch:` está presente, e **não substitui** esse valor por uma leitura própria de `.git/HEAD` — o pai é a fonte de verdade desta execução. Se `Framework-Version:` estiver ausente, aplica a seção F por leitura direta de arquivo (nunca pergunta ao usuário).
 3. **Salvaguarda — linha `Branch:` ausente** (violação do contrato, ex.: agente pai desatualizado): o subagente resolve sozinho pelos passos A.1–A.3 (leitura de `.git/HEAD`, depois terminal se disponível) — **nunca pergunta ao usuário** (subagentes tipicamente não têm turno interativo próprio) e **nunca assume `main`**. No retorno ao pai, inclui a observação: "branch não recebida do agente pai — resolvida via `<branch_source>`". Se mesmo a leitura e o terminal falharem, omite `branch=` do próprio marcador e devolve o aviso de capacidade reduzida (seção D) ao pai, que decide se pergunta ao usuário e reinvoca.
 
 ### Tabela de slugs (referência — três regras distintas, cada uma já em uso; não unificar)
@@ -188,6 +189,23 @@ Responda "continuar" para prosseguir neste ambiente, ou reabra a tarefa no Chat 
 - **Falso positivo em Local**: se o usuário desmarcou manualmente as ferramentas `vscode/*` no seletor do próprio VS Code, o aviso aparece mesmo estando no harness correto — basta responder `continuar` ou reabilitar as ferramentas.
 - **Sem distinção Copilot CLI vs. Cloud**: a detecção identifica apenas "Local" vs. "não-Local"; não há sinal confiável documentado para diferenciar os dois ambientes não-Local entre si.
 - **Sessões Cloud sem humano disponível**: se não houver ninguém para responder `continuar`, a execução permanece parada no aviso — comportamento aceito, não um bug.
+
+---
+
+## F. Resolução da versão do framework (`frameworkVersion`)
+
+Todo agente `fiserv-*` que precisar preencher `version=` no marcador `[1flow-usage]`, a assinatura em planos `.md` ou `frameworkVersion` no relatório JSON do DoD resolve a versão do pacote `onefiserv-ai-flow` **sem depender de terminal** (leitura direta de arquivo, fail-open):
+
+1. **Se invocado como subagente** com linha `Framework-Version: <valor>` no prompt de delegação → use esse valor diretamente (sem releitura de disco).
+2. **Recibo de instalação do consumidor**: ler `<raiz-do-repo>/.github/.onefiserv-ai-flow-install.json` → campo `cliVersion` (prioritário porque reflete a instalação exata executada no repositório, incluindo sufixo `-dev`).
+3. **Arquivo canônico distribuído**: se o recibo não existir ou não tiver `cliVersion` válido, ler `<raiz-do-repo>/.github/1flow-version` (remover espaços, `\r` e `\n` e eventual prefixo `v`).
+4. **Fallback do próprio repositório framework (dogfooding)**: ler `<raiz-do-repo>/app/package.json` → usar `version` apenas se `name == "onefiserv-ai-flow"`.
+5. **Fallback fail-open**: se nenhum arquivo existir ou tiver semver válido (`^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$`):
+   - No marcador `[1flow-usage]`: **omita** o rótulo `version=` (nunca invente nem envie vazio);
+   - Em JSONs que exigem o campo (DoD): use `"unknown"`;
+   - Em planos Markdown: use `_ai generated by fiserv-plan_` (sem sufixo de versão).
+
+> **Nunca** execute `1flow-sdlc --help` no terminal para obter a versão do repositório — o CLI global da máquina pode estar em outra versão diferente dos assets `.github/` efetivamente instalados no repositório.
 
 ---
 

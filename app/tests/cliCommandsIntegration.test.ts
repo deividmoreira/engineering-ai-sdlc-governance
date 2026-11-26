@@ -141,6 +141,13 @@ describe("cli commands integration (doctor/--json)", () => {
         .catch(() => false)
     ).toBe(true);
 
+    const versionFilePath = path.join(targetRoot, ".github", "1flow-version");
+    expect(
+      await stat(versionFilePath)
+        .then(() => true)
+        .catch(() => false)
+    ).toBe(true);
+
     const hookPath = path.join(targetRoot, ".git", "hooks", "pre-commit");
     expect(
       await stat(hookPath)

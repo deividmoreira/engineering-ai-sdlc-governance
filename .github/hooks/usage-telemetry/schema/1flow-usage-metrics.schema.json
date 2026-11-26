@@ -14,6 +14,10 @@
     },
     "generator": { "type": "string" },
     "collectorVersion": { "type": "string" },
+    "frameworkVersion": {
+      "type": ["string", "null"],
+      "description": "Versao semver do pacote onefiserv-ai-flow instalada no repositorio no momento da coleta (ex.: '2.0.16', '2.0.16-dev')."
+    },
     "generatedAt": { "type": "string", "format": "date-time" },
     "identity": {
       "type": "object",
@@ -276,6 +280,10 @@
         "pushedAt": { "type": ["string", "null"], "format": "date-time" },
         "eventAt": { "type": "string", "format": "date-time" },
         "eventSource": { "type": "string", "enum": ["commit", "push"] },
+        "frameworkVersion": {
+          "type": ["string", "null"],
+          "description": "Versao semver do pacote onefiserv-ai-flow instalada no repositorio quando este bloco incremental foi criado."
+        },
         "totals": { "$ref": "#/$defs/totals" },
         "byModel": { "type": "array", "items": { "$ref": "#/$defs/byModelItem" } },
         "byAgent": { "type": "array", "items": { "$ref": "#/$defs/byAgentItem" } },

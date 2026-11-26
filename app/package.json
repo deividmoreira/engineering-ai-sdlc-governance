@@ -12,6 +12,7 @@
     "dist",
     "docs",
     "manifest",
+    ".github/1flow-version",
     ".github/agents",
     ".github/hooks",
     ".github/instructions",
@@ -26,6 +27,7 @@
     "build": "rimraf dist && tsc -p tsconfig.json && chmod +x dist/cli/index.js",
     "test": "vitest run",
     "dev": "tsc -w -p tsconfig.json",
+    "version": "node scripts/sync-framework-version.js && git add ../.github/1flow-version ../VERSION",
     "prepack": "npm run build && node scripts/prepare-package-assets.js",
     "postpack": "node scripts/cleanup-package-assets.js"
   },

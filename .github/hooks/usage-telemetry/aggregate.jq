@@ -106,6 +106,7 @@ def emptyBase:
     schemaVersion: "1.0",
     generator: "1flow-usage-telemetry",
     collectorVersion: $collectorVersion,
+    frameworkVersion: ($ARGS.named.frameworkVersion // null | if . == "" then null else . end),
     generatedAt: null,
     identity: {},
     scope: {},
@@ -420,6 +421,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
             role: "orchestrator",
             agentName: $rootAgent,
             agentKind: agentKindFor($rootAgent),
+            frameworkVersion: ($rootMarker.frameworkVersion // null),
             modelId: ($t.modelId // null),
             modelSource: "transcript-request",
             outcome: ($rootMarker.outcome // null),
@@ -452,6 +454,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
                 role: "subagent",
                 agentName: $childAgent,
                 agentKind: agentKindFor($childAgent),
+                frameworkVersion: ($childMarker.frameworkVersion // null),
                 modelId: ($sc.modelName // null),
                 modelSource: "transcript-subagent-tool",
                 outcome: ($childMarker.outcome // null),
@@ -483,6 +486,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
             depth: 0,
             role: "subagent",
             agentName: (.agentName | normalizeAgentName),
+            frameworkVersion: null,
             agentKind: agentKindFor((.agentName // null) | normalizeAgentName),
             modelId: null,
             modelSource: "copilot-transcript",
@@ -682,11 +686,18 @@ def executionSummaryFor($executions):
     | map(select(claimedByUs(.)))
     | map(
         . as $claimedMarker
-        | ($freshMarkersByKey[(($claimedMarker.sessionId // "") + "#" + (($claimedMarker.ordinal // 0) | tostring))].requestId) as $freshRequestId
-        | if ($claimedMarker.requestId == null) and ($freshRequestId != null)
-          then ($claimedMarker + { requestId: $freshRequestId })
-          else $claimedMarker
-          end
+        | ($freshMarkersByKey[(($claimedMarker.sessionId // "") + "#" + (($claimedMarker.ordinal // 0) | tostring))]) as $freshMarker
+        | ($freshMarker.requestId) as $freshRequestId
+        | ($freshMarker.frameworkVersion // null) as $freshFrameworkVersion
+        | $claimedMarker
+        | (if (.requestId == null) and ($freshRequestId != null)
+           then . + { requestId: $freshRequestId }
+           else .
+           end)
+        | (if (.frameworkVersion // null) == null and ($freshFrameworkVersion != null)
+           then . + { frameworkVersion: $freshFrameworkVersion }
+           else .
+           end)
       )
   ) as $markersIn
 
@@ -1064,6 +1075,7 @@ def resolveNativeMode($turn):
         blockId: blockIdFor($nextSequence),
         sequence: $nextSequence,
         blockOrigin: "collector",
+        frameworkVersion: ($ARGS.named.frameworkVersion // null | if . == "" then null else . end),
         totals: {
           sessions: ($stagedSessions | length),
           turns: ($stagedTurns | length),
@@ -1185,6 +1197,7 @@ def resolveNativeMode($turn):
 | $base
 | .schemaVersion = "1.0"
 | .generator = "1flow-usage-telemetry"
+| .frameworkVersion = ($ARGS.named.frameworkVersion // null | if . == "" then null else . end)
 | .collectorVersion = $collectorVersion
 | .generatedAt = $generatedAt
 | .identity = $identity
