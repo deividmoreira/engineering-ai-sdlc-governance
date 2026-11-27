@@ -1,4 +1,4 @@
-import { stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadManifest } from "../src/manifest/loadManifest";
@@ -11,6 +11,39 @@ async function assetExists(assetRelativePath: string): Promise<boolean> {
   const absolutePath = path.join(GITHUB_ROOT, assetRelativePath);
   const metadata = await stat(absolutePath).catch(() => null);
   return metadata !== null;
+}
+
+async function collectMarkdownFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const out: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...(await collectMarkdownFiles(full)));
+    } else if (entry.isFile() && full.endsWith(".md")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+/**
+ * Deriva a chave de asset (no mesmo formato usado em manifest.dependencies) a partir do
+ * caminho absoluto de um arquivo .md sob .github/agents ou .github/skills. Ex.:
+ * '.github/agents/fiserv-dod.agent.md' -> 'agents/fiserv-dod.agent.md';
+ * '.github/skills/task-context-discovery/SKILL.md' -> 'skills/task-context-discovery'.
+ */
+function deriveReferencingAssetKey(absoluteMarkdownPath: string): string | null {
+  const relative = path.relative(GITHUB_ROOT, absoluteMarkdownPath).replace(/\\/g, "/");
+  const agentsMatch = relative.match(/^agents\/(.+\.agent\.md)$/);
+  if (agentsMatch) {
+    return `agents/${agentsMatch[1]}`;
+  }
+  const skillsMatch = relative.match(/^skills\/([^/]+)\//);
+  if (skillsMatch) {
+    return `skills/${skillsMatch[1]}`;
+  }
+  return null;
 }
 
 describe("manifest integrity", () => {
@@ -81,8 +114,13 @@ describe("manifest integrity", () => {
       // "hooks/usage-telemetry" e um hook de Git puro (wired via dependencies ->
       // pre-commit-dispatcher.sh), nao um agent hook do VS Code — nao segue a convencao
       // <nome>.json usada pelos demais (coverage-guard.json, dod-gate.json, lint-guard.json etc.).
+      // "hooks/lib" e "hooks/json-normalize" sao bibliotecas/scripts de suporte
+      // compartilhados (portabilidade Windows e normalizacao de JSON do
+      // DoD/telemetria — ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md),
+      // sem registro de agent hook proprio.
+      const HOOK_FOLDERS_WITHOUT_OWN_REGISTRY = ["hooks/usage-telemetry", "hooks/lib", "hooks/json-normalize"];
       const selectedHookFolders = selectedAssets.filter(
-        (asset) => /^hooks\/[^./]+$/.test(asset) && asset !== "hooks/usage-telemetry"
+        (asset) => /^hooks\/[^./]+$/.test(asset) && !HOOK_FOLDERS_WITHOUT_OWN_REGISTRY.includes(asset)
       );
       for (const hookFolder of selectedHookFolders) {
         expect(
@@ -186,6 +224,130 @@ describe("manifest integrity", () => {
         `preset '${presetName}' selects an advisory guard but is missing the pre-tool-use dispatcher script`
       ).toContain("hooks/pre-tool-use-guard-dispatcher.sh");
     }
+  });
+
+  it("preset 'all' resolves the templates group (dod + checkpoint)", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const { selectedAssets, errors } = resolveSelection({
+      manifest,
+      presets: ["all"],
+      includes: [],
+      excludes: []
+    });
+
+    expect(errors).toEqual([]);
+    expect(selectedAssets).toContain("templates");
+    expect(selectedAssets).toContain("1flow-version");
+  });
+
+  it("every selective preset includes 1flow-version so consumers always receive the framework version file", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const selectivePresets = Object.keys(manifest.presets).filter(
+      (presetName) => !["all", "governance-maintainer"].includes(presetName)
+    );
+
+    expect(selectivePresets.length).toBeGreaterThan(0);
+
+    for (const presetName of selectivePresets) {
+      const { selectedAssets, errors } = resolveSelection({
+        manifest,
+        presets: [presetName],
+        includes: [],
+        excludes: []
+      });
+
+      expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
+      expect(
+        selectedAssets,
+        `preset '${presetName}' should include 1flow-version`
+      ).toContain("1flow-version");
+    }
+  });
+
+  it("every selective preset that lists agents/fiserv-dod.agent.md resolves its required templates via dependencies", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const selectivePresets = Object.keys(manifest.presets).filter(
+      (presetName) => presetName !== "all" && manifest.presets[presetName].includes("agents/fiserv-dod.agent.md")
+    );
+
+    expect(selectivePresets.length).toBeGreaterThan(0);
+
+    for (const presetName of selectivePresets) {
+      const { selectedAssets, errors } = resolveSelection({
+        manifest,
+        presets: [presetName],
+        includes: [],
+        excludes: []
+      });
+
+      expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
+      expect(
+        selectedAssets,
+        `preset '${presetName}' selects fiserv-dod but is missing the DoD JSON template`
+      ).toContain("templates/dod/fiserv-dod-report.template.json");
+      expect(
+        selectedAssets,
+        `preset '${presetName}' selects fiserv-dod but is missing the checkpoint template`
+      ).toContain("templates/checkpoint/task-checkpoint.template.md");
+    }
+  });
+
+  it("a preset without agents/skills that depend on templates does not pull them in", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const { selectedAssets, errors } = resolveSelection({
+      manifest,
+      presets: ["zephyr-qtest-migration"],
+      includes: [],
+      excludes: []
+    });
+
+    expect(errors).toEqual([]);
+    expect(selectedAssets.some((asset) => asset.startsWith("templates/"))).toBe(false);
+  });
+
+  it("every '.github/templates/...' reference inside agents/skills exists and is declared as a dependency of the referencing asset", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const dependencies = manifest.dependencies ?? {};
+    const markdownFiles = [
+      ...(await collectMarkdownFiles(path.join(GITHUB_ROOT, "agents"))),
+      ...(await collectMarkdownFiles(path.join(GITHUB_ROOT, "skills")))
+    ];
+
+    const problems: string[] = [];
+
+    for (const markdownFile of markdownFiles) {
+      const content = await readFile(markdownFile, "utf8");
+      const matches = content.match(/\.github\/templates\/[A-Za-z0-9_\-./]+/g) ?? [];
+      if (matches.length === 0) {
+        continue;
+      }
+
+      const referencingAssetKey = deriveReferencingAssetKey(markdownFile);
+      const relativeMarkdownPath = path.relative(GITHUB_ROOT, markdownFile).replace(/\\/g, "/");
+
+      for (const match of new Set(matches)) {
+        const templateRelativePath = match.replace(/^\.github\//, "");
+
+        if (!(await assetExists(templateRelativePath))) {
+          problems.push(`${relativeMarkdownPath} referencia '${match}' mas o arquivo nao existe sob .github`);
+          continue;
+        }
+
+        if (!referencingAssetKey) {
+          problems.push(`${relativeMarkdownPath} referencia '${match}' mas nao foi possivel derivar sua chave de asset`);
+          continue;
+        }
+
+        const declaredDependencies = dependencies[referencingAssetKey] ?? [];
+        if (!declaredDependencies.includes(templateRelativePath)) {
+          problems.push(
+            `${relativeMarkdownPath} referencia '${match}' mas 'dependencies.${referencingAssetKey}' nao declara '${templateRelativePath}'`
+          );
+        }
+      }
+    }
+
+    expect(problems).toEqual([]);
   });
 });
 

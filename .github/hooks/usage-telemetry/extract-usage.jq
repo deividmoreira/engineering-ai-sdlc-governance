@@ -23,11 +23,20 @@
 # extractSubagentCalls abaixo.
 #
 # Uso:
-#   jq -n --argjson prev "$PREV_STATE_JSON" -f extract-usage.jq -- "$NEW_LINES_FILE"
+#   jq -n --slurpfile prevIn "$PREV_STATE_FILE" -f extract-usage.jq -- "$NEW_LINES_FILE"
 #
-# Onde $PREV_STATE_JSON é o estado persistido de uma execução anterior (ou
-# "null" na primeira execução) e $NEW_LINES_FILE contém apenas as linhas ainda
-# não processadas (uma linha JSON por invocação de "inputs").
+# Onde $PREV_STATE_FILE é um arquivo contendo o estado persistido de uma
+# execução anterior (ou "null" na primeira execução) e $NEW_LINES_FILE
+# contém apenas as linhas ainda não processadas (uma linha JSON por
+# invocação de "inputs"). $prevIn chega via --slurpfile (nunca --argjson)
+# porque o estado acumulado cresce com o tamanho da sessão (tokens,
+# subagentCalls, promptTokenDetails de cada request) e eventualmente estoura
+# o limite de linha de comando do SO — bem menor no Windows (CreateProcess,
+# ~32KB) do que em Linux/macOS (ARG_MAX, tipicamente na casa de MB) — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md (emenda
+# ADR-0012, que corrigiu o mesmo problema em aggregate.sh/claims.jq).
+# --slurpfile sempre embrulha o conteúdo do arquivo em um array de um
+# elemento: o estado real é $prevIn[0].
 #
 # Saída: um único objeto JSON — o novo estado acumulado — em stdout.
 
@@ -39,6 +48,24 @@ def emptyState:
     modeId: null,
     requestsList: []
   };
+
+# normalizeModelDisplayName($name): converte o nome de EXIBIÇÃO do modelo
+# gravado em toolSpecificData.modelName (ex.: "Claude Sonnet 5") para o
+# mesmo formato de slug usado em modelId dos turnos (ex.:
+# "copilot/claude-sonnet-5") — permite casar subagentCalls[].modelName com
+# byModel[].modelId sem introduzir um campo novo no estado interno (RC1,
+# ver docs/plans/feature__LBCO-1452_correcao-coleta-subagentes-skills-
+# telemetria-plan_v1.md). `null` é preservado como `null`.
+def normalizeModelDisplayName($name):
+  if $name == null then null
+  else
+    ($name
+      | gsub("[()]"; "")
+      | gsub("[ \t]+"; "-")
+      | ascii_downcase
+    ) as $slug
+    | if ($slug | startswith("copilot/")) then $slug else ("copilot/" + $slug) end
+  end;
 
 # extractSubagentCalls($value): projeta, de um array de partes de resposta
 # (streaming), APENAS as entradas estruturais de invocação de subagente —
@@ -53,6 +80,16 @@ def emptyState:
 # injeção) é descartado por completo aqui, nunca propagado adiante. Se
 # `$value` não for um array (ex.: string bruta usada por fixtures de
 # marcador), retorna vazio sem erro.
+#
+# RC1 (ver plano LBCO-1452): `modelName` chega do VS Code como o nome de
+# EXIBIÇÃO do modelo (ex.: "Claude Sonnet 5", com espaço/parênteses) — a
+# validação antiga exigia o charset de slug (`^[A-Za-z0-9][A-Za-z0-9._:-]
+# {0,127}$`), que um espaço sempre reprova, descartando a entrada INTEIRA
+# (não só o campo `modelName`) e zerando `subagentCalls` em 100% dos casos
+# reais. A validação abaixo usa um charset mais permissivo SOMENTE para
+# aceitar o nome de exibição; o valor persistido é sempre o slug
+# normalizado por `normalizeModelDisplayName`, nunca o texto de exibição
+# cru.
 def extractSubagentCalls($value):
   ($value | if type == "array" then . else [] end) as $items
   | [ $items[]
@@ -69,7 +106,8 @@ def extractSubagentCalls($value):
       | select((.modelName == null) or (.modelName | type) == "string")
       | select(.toolCallId | test("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"))
       | select(.agentName | test("^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"))
-      | select((.modelName == null) or (.modelName | test("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")))
+      | select((.modelName == null) or (.modelName | test("^[A-Za-z0-9][A-Za-z0-9 ._:()-]{0,127}$")))
+      | .modelName |= normalizeModelDisplayName(.)
     ];
 
 # mergeSubagentCalls($existing; $incoming): upsert por `toolCallId` — o
@@ -237,6 +275,7 @@ def applyLine(state; $line):
       state
     end;
 
-reduce inputs as $line
+($prevIn[0] // null) as $prev
+| reduce inputs as $line
   ($prev // emptyState;
    applyLine(.; $line))

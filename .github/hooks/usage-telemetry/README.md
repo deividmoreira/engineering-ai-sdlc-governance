@@ -1,6 +1,6 @@
 # 1Flow Usage Telemetry
 
-> Feature: `1flow-usage-telemetry` · Data: 2026-08-21 (atualizado 2026-09-03) · Autor: AI SDLC · ADRs: [0001](adr/0001-1flow-ai-usage-telemetry.md) (proposta original), [0002](adr/0002-telemetria-sem-agent-hooks.md) (arquitetura sem agent hooks), [0003](adr/0003-schema-metricas-1flow-v2.md) (histórico — schema 2.0, superada por 0011), [0004](adr/0004-layout-portavel-self-contained.md) (layout portável self-contained), [0005](adr/0005-telemetria-habilitada-por-padrao.md) (coleta habilitada por padrão), [0006](adr/0006-correlacao-marcador-turno-por-requestid.md) (join exato marcador↔turno), [0007](adr/0007-metricas-granulares-por-commit.md) (histórico — schema 3.0, superada por 0011), [0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md) (turnos incompletos, resolução por modeInfo, featureKeySource), [0009](adr/0009-atribuicao-por-nascimento-de-branch.md) (nascimento real da branch, veto por branch/repo, posse de marcador por requestId, reparo do ledger), [0010](adr/0010-blocos-incrementais-por-commit.md) (blocks[] incrementais com identidade interna estável, sem carimbo de post-commit), [0011](adr/0011-consolidacao-schema-1-0.md) (schema 1.0 — reinício do contrato sem migração, árvore de execução, remoção do fluxo post-commit/stamp morto)
+> Feature: `1flow-usage-telemetry` · Data: 2026-08-21 (atualizado 2026-09-03) · Autor: AI SDLC · ADRs: [0001](adr/0001-1flow-ai-usage-telemetry.md) (proposta original), [0002](adr/0002-telemetria-sem-agent-hooks.md) (arquitetura sem agent hooks), [0003](adr/0003-schema-metricas-1flow-v2.md) (histórico — schema 2.0, superada por 0011), [0004](adr/0004-layout-portavel-self-contained.md) (layout portável self-contained), [0005](adr/0005-telemetria-habilitada-por-padrao.md) (coleta habilitada por padrão), [0006](adr/0006-correlacao-marcador-turno-por-requestid.md) (join exato marcador↔turno), [0007](adr/0007-metricas-granulares-por-commit.md) (histórico — schema 3.0, superada por 0011), [0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md) (turnos incompletos, resolução por modeInfo, featureKeySource), [0009](adr/0009-atribuicao-por-nascimento-de-branch.md) (nascimento real da branch, veto por branch/repo, posse de marcador por requestId, reparo do ledger), [0010](adr/0010-blocos-incrementais-por-commit.md) (blocks[] incrementais com identidade interna estável, sem carimbo de post-commit), [0011](adr/0011-consolidacao-schema-1-0.md) (schema 1.0 — reinício do contrato sem migração, árvore de execução, remoção do fluxo post-commit/stamp morto), [0012](adr/0012-suporte-windows-e-lib-compartilhada.md) (suporte a Windows e biblioteca compartilhada), [0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md) (estado do extrator via arquivo no Windows e canonicalização tolerante de `branch=`)
 
 ## Este diretório é autocontido (self-contained)
 
@@ -64,7 +64,8 @@ Os transcripts entregam os **números** (tokens, tempo, modelo). Os próprios ag
 - Tempo de execução (wall-clock), tempo até a primeira resposta (TTFT)
 - Modelo usado, família, janela de contexto e utilização percentual
 - Créditos Copilot consumidos (custo), total, por modelo e **por agente 1Flow** (`byAgent[].copilotCredits`)
-- Nome do agente 1Flow ativo (`fiserv-plan`, `fiserv-dod` etc.), desfecho (`approved`/`blocked`/`error`) e skills aplicadas, via marcador semântico
+- Nome do agente 1Flow ativo (`fiserv-plan`, `fiserv-dod` etc.), versão do framework (`version=<semver>` → `executions[].frameworkVersion`), desfecho (`approved`/`blocked`/`error`) e skills aplicadas, via marcador semântico
+- Versão instalada do framework (`frameworkVersion`) no topo do arquivo e em cada novo bloco incremental (`blocks[].frameworkVersion`), resolvida via `.github/.onefiserv-ai-flow-install.json` → `.github/1flow-version` → `app/package.json`
 - **Estado de conclusão de cada turno** (`turnState`: `completed`/`cancelled`/`error` — schema 3.1, ver [ADR-0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md)): turnos cancelados pelo usuário ou que falharam após consumir tokens/créditos deixaram de ser descartados e passam a compor `totals`/`totals.byTurnState`
 - **Uso de modos nativos do VS Code** (Agent/Ask/Plan, sem exigir um agente `fiserv-*`), resolvido a partir de `modeInfo` quando nenhum marcador correlaciona o turno (schema 3.1) — `byAgent[].agentKind`
 - Escopo: repositório, branch, chave Jira extraída da branch, chave de feature (`docs/contexts/task/<FEATURE-KEY>/`) **com motivo explícito quando ausente** (`scope.featureKeySource`, schema 3.1), commit base
@@ -135,8 +136,34 @@ Isso é garantido estruturalmente: `extract-usage.jq` (tokens/modelo/tempo) nunc
 | Local | Conteúdo | Versionado? |
 |---|---|---|
 | `~/.1flow/telemetry/turns/`, `cursors/` | Turnos distilados (tokens/modelo/tempo) e cursores de extração incremental, por sessão | Não — fora do repositório, local à máquina |
+| `~/.1flow/telemetry/scan-cache/` | Cache de varredura por sessão (`<sessionId>.sig` + `<sessionId>.markers.ndjson`) — ver "Desempenho do pre-commit" abaixo | Não — fora do repositório, local à máquina |
 | `~/.1flow/telemetry/claims.json` | Ledger de posse (atribuição de turnos/marcadores a repo+branch) | Não — local à máquina |
 | `.1flow/metrics/<branch-slug>.json` | Métricas agregadas e distiladas da branch | **Sim** — commitado junto com o código |
+
+## Desempenho do pre-commit
+
+> Contexto completo: [docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md](../../../docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md) (plano da Etapa 1).
+
+Sem otimização, o custo do `aggregate.sh` cresce com o **uso acumulado do VS Code na máquina** (não só com o tamanho deste repositório), por dois motivos: (1) localizar arquivos auxiliares de cada sessão (transcript estrutural de subagentes, limites de modelo) exigia varrer **todo** `workspaceStorage` do VS Code a cada sessão candidata; (2) sessões de chat já estacionadas (sem linha nova desde o último commit) ainda eram revarridas por inteiro a cada rodada em busca de marcadores `[1flow-usage]`. A partir de `usage-telemetry@v11`, dois mecanismos eliminam esse crescimento:
+
+1. **Caminho derivado (sem `find` global)**: o diretório `workspaceStorage/<hash>` de cada sessão já é conhecido no Passo 1 de `aggregate.sh` — `tel_storage_dir_of_transcript`/`tel_find_workspace_file` (`lib/common.sh`) passam a montar o caminho do transcript estrutural e do `models.json` diretamente (`--storage-dir`), em vez de varrer `workspaceStorage` inteiro. `extract-usage.sh` e `resolve-model-limits.sh` continuam aceitando invocação manual sem `--storage-dir` (compatibilidade preservada, com o `find` legado como fallback).
+2. **Cache de varredura por sessão** (`~/.1flow/telemetry/scan-cache/<sessionId>.{sig,markers.ndjson}`): antes de chamar `extract-usage.sh` ou escanear marcadores, `aggregate.sh` compara a assinatura atual do transcript (`tel_scan_signature` — `"<bytes>|<mtime>|<collectorVersion>"`, nunca o conteúdo) com a última assinatura em cache. Idêntica → a sessão é pulada por inteiro (nenhum processo novo), reaproveitando os marcadores já extraídos. Qualquer dúvida (assinatura vazia, cache ausente/corrompido, versão do coletor diferente) é tratada como **miss**: reprocessa normalmente, nunca perde turno/marcador por causa do cache (fail-open).
+
+**Diagnóstico**: cada rodada registra o tempo de cada etapa em `collector.log`, via `event.action=collector.timing` (nunca inclui caminho, `sessionId` ou qualquer dado sensível — apenas `stage=<nome>`, `seconds=<n>` e contadores como `sessions=`/`skipped=`):
+
+```bash
+grep 'collector.timing' ~/.1flow/telemetry/collector.log | tail -20
+```
+
+Etapas registradas: `resolve_storage`, `sort`, `extract` (com `sessions=`/`skipped=`), `claims`, `aggregate`, `total`.
+
+**Limpar o cache manualmente** (nunca necessário em uso normal — o cache é autoinvalidado por assinatura, e uma troca de versão do coletor invalida tudo automaticamente):
+
+```bash
+rm -rf ~/.1flow/telemetry/scan-cache
+```
+
+**Não resolvido nesta etapa** (ver o plano acima, seção "Decisões e Escopo"): `turns/*.json` e `claims.json` continuam crescendo sem poda, e são compartilhados por **todos** os repositórios 1Flow da máquina — tratado em uma etapa futura, ou substituído pela migração do envio de métricas direto via API.
 
 ## Instalação e opt-out
 
@@ -157,15 +184,16 @@ mkdir -p ~/.1flow/telemetry && touch ~/.1flow/telemetry/disabled
 SKIP_USAGE_TELEMETRY=true git commit -m "..."
 ```
 
-**Requisitos**: `jq` (obrigatório) e `python3` (usado para resolver `workspaceStorage` multi-root e para extrair marcadores semânticos — sem ele, a coleta degrada graciosamente e registra o motivo em `collector.log`).
+**Requisitos**: `jq` (obrigatório) e um interpretador Python funcional — `python3`, `python` ou o launcher `py -3` no Windows (resolvido por `onef_python` em `hooks/lib/platform.sh`, usado para resolver `workspaceStorage` multi-root e para extrair marcadores semânticos — sem nenhum interpretador funcional, a coleta degrada graciosamente e registra o motivo em `collector.log`). No Windows, ver a seção "Suporte a Windows" abaixo.
 
 ## Portar para outro repositório
 
-Este diretório foi desenhado para ser copiado tal como está para qualquer outro repositório, junto com 2 pequenos arquivos de wiring que ficam fora dele (dispatcher genérico de pre-commit e step da telemetria):
+Este diretório foi desenhado para ser copiado tal como está para qualquer outro repositório, junto com 3 pequenos arquivos/pastas de wiring que ficam fora dele: o dispatcher genérico de pre-commit, o step da telemetria, e a biblioteca de portabilidade compartilhada (ver [ADR-0012](adr/0012-suporte-windows-e-lib-compartilhada.md), que amenda o [ADR-0004](adr/0004-layout-portavel-self-contained.md)):
 
 ```bash
 # A partir da raiz do repositório de origem:
 cp -R .github/hooks/usage-telemetry <repo-destino>/.github/hooks/usage-telemetry
+cp -R .github/hooks/lib <repo-destino>/.github/hooks/lib
 cp .github/hooks/pre-commit-dispatcher.sh <repo-destino>/.github/hooks/pre-commit-dispatcher.sh
 mkdir -p <repo-destino>/.github/hooks/pre-commit.d
 cp .github/hooks/pre-commit.d/10-usage-telemetry.sh <repo-destino>/.github/hooks/pre-commit.d/10-usage-telemetry.sh
@@ -174,9 +202,52 @@ cp .github/hooks/pre-commit.d/10-usage-telemetry.sh <repo-destino>/.github/hooks
 cd <repo-destino> && bash .github/hooks/usage-telemetry/install.sh
 ```
 
-Nada mais é necessário. Não há dependência de Node/npm, de nomes de repositório específicos, nem de caminho absoluto — os únicos requisitos são `git`, `jq` e `python3` (este último com degradação graciosa se ausente). As únicas convenções assumidas pelo coletor (não bloqueantes, fail-open se ausentes): a lista de branches base para estatísticas de diff (`ONEFLOW_BASE_BRANCHES`, default `develop main master`) e, opcionalmente, `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md` para resolver `scope.featureKey` (convenção do 1Flow SDLC — sem esse diretório, o campo permanece `null`).
+Não há dependência de Node/npm, de nomes de repositório específicos, nem de caminho absoluto — os requisitos são `git`, `jq` e um interpretador Python funcional (com degradação graciosa se ausente). As únicas convenções assumidas pelo coletor (não bloqueantes, fail-open se ausentes): a lista de branches base para estatísticas de diff (`ONEFLOW_BASE_BRANCHES`, default `develop main master`) e, opcionalmente, `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-task.context.md` para resolver `scope.featureKey` (convenção do 1Flow SDLC — sem esse diretório, o campo permanece `null`).
 
-## Instalação verificável e reparo (install.sh --check)
+## Suporte a Windows (Git Bash)
+
+Ver [ADR-0012](adr/0012-suporte-windows-e-lib-compartilhada.md) para o detalhamento completo. Resumo:
+
+- **Instalação**: `.git/hooks/pre-commit` é um **shim gerenciado** (script `sh` simples), não mais um symlink — no Git Bash/MSYS sem modo desenvolvedor, `ln -s` é silenciosamente convertido numa cópia do dispatcher, o que quebrava a instalação. `install.sh` reconhece e migra automaticamente symlinks e cópias legadas.
+- **`jq`**: o Git for Windows não o empacota — instale com `winget install jqlang.jq`. Quando instalado sem suporte a `-b`/`--binary`, `hooks/lib/platform.sh` filtra o CRLF que ele emite.
+- **Python**: instale com `winget install Python.Python.3.12`. A resolução aceita `python3`, `python` ou `py -3`, rejeitando o stub quebrado da Microsoft Store.
+- **Diagnóstico**: `1flow-sdlc doctor --target .` reporta o estado de todos os pré-requisitos acima, incluindo o wrapper `run-hook.ps1` dos agent hooks e a resolução do Git Bash pelo CLI (nunca o bash do WSL).
+- **Sintoma: `claims.json` com `turns` sempre vazio e nenhuma métrica gerada, sem nenhum erro em `collector.log`**. Causa: o `python.exe` nativo do Windows traduz `\n` para CRLF no stdout redirecionado — mesmo dentro do Git Bash — o que corrompia a lista de transcripts ordenados por data de modificação com um `\r` residual no final de cada caminho; a checagem de existência do arquivo falhava silenciosamente para todas as sessões. Um segundo ponto relacionado: a resolução de `workspaceStorage` convertia apenas o caminho do repositório para a forma mista do Windows (`C:/Users/...`), mas não a raiz de armazenamento do VS Code, uma assimetria que também podia impedir a resolução do hash em certos layouts de caminho. Corrigido (ver [ADR-0012, adendo](adr/0012-suporte-windows-e-lib-compartilhada.md#adendo-2026-11-lbco-1432)): todo script Python cuja saída é lida pelo bash agora desativa a tradução de newline (`sys.stdout.reconfigure(newline='\n', encoding='utf-8')`) e todo caminho repassado ao Python nativo é convertido de forma simétrica. Se mesmo assim a suspeita persistir, rode `1flow-sdlc update --target .` para garantir a versão mais recente dos hooks e verifique `~/.1flow/telemetry/collector.log` — uma falha na ordenação por data passou a ser registrada lá (`ordenacao por mtime falhou`), em vez de silenciosa.
+- **Sintoma: sessões longas/com muitos subagentes (típico do `fiserv-plan`) nunca aparecem em `byAgent[]`/`byModel[]`, mesmo em máquina sem nenhum dos sintomas acima**. Causa (ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md)): antes desta correção, `extract-usage.sh` repassava o estado acumulado da sessão (tokens, chamadas de subagente) como argumento de linha de comando (`--argjson`) ao `jq` — no Windows esse limite é de ~32 KB (bem menor que o `ARG_MAX` do Linux/macOS), e sessões grandes excediam o limite silenciosamente. Pior: o cursor da sessão era avançado ANTES de os turnos serem materializados, então a sessão nunca mais era reprocessada. Diagnóstico em `~/.1flow/telemetry/collector.log`: `extract-usage.jq falhou (exit ...)` ou `nao foi possivel montar turns/<sessionId>.json`. Corrigido: o estado passa a trafegar por arquivo temporário (`--slurpfile`) e o cursor só avança após os turnos serem gravados com sucesso; uma sessão cujo cursor avançou sem o arquivo de turnos correspondente (efeito residual de versões anteriores a esta correção) é detectada e reprocessada do zero automaticamente, sem ação manual.
+- **Sintoma: para sessões muito grandes (centenas de turnos acumulados), `extract-usage.sh` trava por vários minutos sem erro em `collector.log`, mesmo após a correção acima**. Causa (ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md)): `tel_atomic_write`/`tel_read_json_file` sanitizavam BOM/CR em memória via *parameter expansion* do bash (`onef_sanitize_string`), que tem comportamento quadrático observado para strings grandes (centenas de KB+) com muitos caracteres estruturais de JSON — especialmente quando a string atravessa múltiplos escopos `local` aninhados entre funções. Corrigido: a sanitização passa a ocorrer sempre no **arquivo** (via `onef_strip_bom_cr`/`tail`+`tr`, externos, sempre O(n)), nunca sobre a string em memória.
+
+## Atribuição de subagentes embutidos (ver [ADR-0014](adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-embutidos.md))
+
+- **Sintoma: um agente que invoca subagentes (ex.: `fiserv-dod` → `fiserv-tester`/`fiserv-security`/
+  `fiserv-reviewer`/`fiserv-techdocs`) não aparece em `executions[]`/`executionSummary` do bloco
+  correspondente — só os agentes invocados diretamente pelo usuário aparecem, e as skills dos
+  subagentes somem; ou pior, o turno do agente pai aparece atribuído ao nome de um dos
+  subagentes.** Causa: seis causas-raiz independentes no coletor (nunca no agente nem no
+  formato do artefato) — ver ADR-0014 para o detalhamento completo (RC1-RC6): regex de
+  `modelName` rejeitava o nome de exibição do modelo e descartava `subagentCalls` inteiro; um
+  ramo de streaming (`kind:2` em `response`) não era reconhecido pelo extrator de marcadores,
+  deixando o `requestId` não resolvido; a regra "maior `ordinal` vence" podia eleger um
+  subagente (serializado depois do pai na reconstrução final do turno) como dono do turno
+  inteiro; o conteúdo do **prompt** do usuário (`renderedUserMessage`) era varrido em busca de
+  marcador; o mesmo marcador de subagente gravado em pontos não consecutivos do transcript
+  inflava `byAgent[].outcomes`; e um subagente já reconciliado via `turn.subagentCalls`
+  continuava sendo contado também pelo caminho estrutural separado. Corrigido em
+  `usage-telemetry@v14` — nenhuma migração de dado é necessária (ledgers locais sem o campo
+  interno `origin` continuam funcionando, fail-open). **Limitação permanente**: blocos já
+  commitados (`blocks[]`) são imutáveis (ADR-0010) — esta correção nunca reprocessa
+  retroativamente um bloco já gravado antes do upgrade; apenas o topo cumulativo do arquivo e os
+  próximos blocos novos refletem a atribuição correta.
+
+## Canonicalização de `branch=` no marcador `[1flow-usage]`
+
+Ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md) para o racional completo. O contrato (`ai-usage-telemetry.instructions.md`) exige que todo agente emita `branch=` já na forma de `tel_branch_slug()` (`/` → `-`). Como defesa em profundidade — nunca como um contrato alternativo —, o coletor tolera formatos equivalentes da MESMA branch emitidos antes desta correção ou por terceiros:
+
+- Prefixo `refs/heads/` é removido antes de normalizar.
+- `/` e demais caracteres fora de `[A-Za-z0-9._-]` viram `-` (equivalente a `tel_branch_slug()`), e `__` é tratado como equivalente a `-` na comparação (cobre o slug de nome de arquivo usado por `fiserv-plan`/`fiserv-dod`).
+- A comparação de branch é case-insensitive e também aceita a chave Jira isolada da branch atual (ex.: `LBCO-1033` para a branch `feature/LBCO-1033`).
+- Valores sem significado de branch (`none`, `null`, `unknown`, `undefined`, `n/a`, `-`, `HEAD`, `detached-<sha>`) são tratados como **ausentes**, nunca como uma branch divergente — cobre marcadores emitidos por subagentes genéricos (ex.: Explore) que não seguem o protocolo de `environment-preflight`.
+- Branch **realmente** diferente (incluindo a branch base `main`/`develop`/`master`) continua divergindo e vetando a reivindicação do turno (ADR-0009, mantida sem alteração) — esta tolerância só amplia a igualdade entre formas equivalentes da mesma branch.
+- Quando um turno tem mais de um marcador correlacionado (agente pai + subagentes embutidos no mesmo `requestId`), apenas o de **maior `ordinal`** (o último emitido, por contrato o do agente pai) decide o veto — um subagente cujo `branch=` não segue o protocolo não veta mais o turno inteiro do agente pai.
 
 A partir da [ADR-0009](../../../docs/adr/0009-instalacao-verificavel-de-hooks.md), `install.sh` também suporta um modo somente leitura que verifica (sem jamais escrever) se a cadeia inteira está instalada, resolvendo o caminho real que o Git executa — honra `core.hooksPath` customizado (recusa alterar, nunca finge sucesso) e worktrees (hooks compartilhados, não por worktree):
 
@@ -309,7 +380,7 @@ Schema completo: `.github/hooks/usage-telemetry/schema/1flow-usage-metrics.schem
 - **Atribuição por ledger de posse**: turnos/marcadores anteriores ao primeiro commit após a adoção desta versão não são atribuídos retroativamente a nenhuma branch (proteção anti-retroativo — evita despejar meses de histórico local na primeira branch que commitar)
 - **Multi-root**: uma sessão de chat que toca mais de um repositório do workspace tem seus turnos atribuídos ao repositório cujo commit reivindicar primeiro; se o marcador semântico declarar `repo=` (schema 3.1), esse rótulo pode desempatar por `requestId` — sem ele, o comportamento é o mesmo de antes
 - **Copilot CLI** tem cobertura parcial — não testado nesta iteração (ver alternativas na ADR-0002)
-- Requer `jq` e, para resolução de workspace multi-root e extração de marcadores, `python3` — sem eles, a coleta degrada graciosamente
+- Requer `jq` e, para resolução de workspace multi-root e extração de marcadores, um interpretador Python funcional (`python3`/`python`/`py -3` no Windows) — sem eles, a coleta degrada graciosamente
 - **`totals.*` inclui, a partir do schema 3.1, o custo de turnos `cancelled`/`error`** (ver [ADR-0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md)) — não é diretamente comparável, numericamente, com artefatos commitados antes desta versão. Turnos persistidos por coletores anteriores não têm `turnState`/`modeInfo` e caem em `"unknown"`, sem correção retroativa possível
 - **Janela de nascimento da branch (`scope.branchStartMs`/`branchStartSource`) usa uma cascata desde o schema 3.2** (reflog local -> primeiro commit exclusivo -> merge-base -> teto de lookback `ONEFLOW_CLAIM_MAX_LOOKBACK_H`, default 48h — ver [ADR-0009](adr/0009-atribuicao-por-nascimento-de-branch.md)), substituindo a âncora anterior (apenas a data do commit do merge-base), que podia superatribuir turnos de dias/semanas antes do trabalho real começar
 - **`branch=`/`repo=` do marcador passam a VETAR (nunca conceder) a posse de um turno específico** quando divergem do branch/repo atuais, desde o schema 3.2 — marcadores sem `requestId` resolvido não são vetados por este mecanismo (fallback por sessão, limitação conhecida documentada na ADR-0009)

@@ -8,19 +8,24 @@
 #   post-commit -> não utilizado por este instalador (telemetria sem carimbo
 #                  de commit no bloco).
 #
-# Idempotente e compatível com uma instalação anterior direta do DoD Gate
-# (symlink apontando para .github/hooks/dod-gate/pre-commit.sh): nesse caso,
-# migra automaticamente o symlink para o dispatcher, preservando o
-# comportamento de bloqueio do DoD Gate (agora executado como
-# .github/hooks/pre-commit.d/20-dod-gate.sh).
+# O hook de pre-commit é um SHIM GERENCIADO (ver hooks/lib/platform.sh e
+# .github/hooks/usage-telemetry/adr/0012-suporte-windows-e-lib-compartilhada.md),
+# não mais um symlink: no Windows (Git Bash/MSYS sem modo desenvolvedor),
+# "ln -s" é silenciosamente convertido em uma CÓPIA do arquivo-alvo, o que
+# quebrava a verificação de instalação baseada em symlink. O shim é um script
+# `sh` simples (`exec bash <dispatcher>`), portável em qualquer SO,
+# identificado por um marcador de comentário. Idempotente e compatível com
+# instalações anteriores:
+#   - symlink apontando para o dispatcher (macOS/Linux): migrado para o shim
+#   - symlink legado do DoD Gate (.github/hooks/dod-gate/pre-commit.sh): migrado
+#   - cópia legada feita pelo MSYS (efeito de "ln -s" sem privilégio no
+#     Windows, conteúdo referenciando o dispatcher): reconhecida e migrada
+#   - hook de terceiro / core.hooksPath customizado: nunca alterado automaticamente
 #
 # O destino do hook é resolvido via `git rev-parse --git-path hooks/pre-commit`
 # em vez de um caminho fixo ".git/hooks/pre-commit" — isso garante o caminho
 # correto também em worktrees (hooks vivem no diretório comum, não por
-# worktree). Um `core.hooksPath` customizado (aponta para fora de
-# `$GIT_DIR/hooks`) nunca é alterado automaticamente: a instalação recusa e
-# orienta integração manual, em vez de escrever em um caminho que o Git
-# efetivamente ignora.
+# worktree).
 #
 # Uso:
 #   bash .github/hooks/usage-telemetry/install.sh          # instala (idempotente)
@@ -40,7 +45,16 @@ DISPATCHER_SRC=".github/hooks/pre-commit-dispatcher.sh"
 SHIM_SRC=".github/hooks/pre-commit.d/10-usage-telemetry.sh"
 COLLECTOR_STEP_SRC=".github/hooks/usage-telemetry/pre-commit-step.sh"
 COLLECTOR_AGGREGATE_SRC=".github/hooks/usage-telemetry/aggregate.sh"
-LEGACY_TARGET="../../.github/hooks/dod-gate/pre-commit.sh"
+PLATFORM_LIB_SRC=".github/hooks/lib/platform.sh"
+
+# Biblioteca de portabilidade compartilhada (shim gerenciado, jq sem CRLF,
+# resolver de Python). Fail-open: se ausente (instalação desatualizada), este
+# instalador cai para o comportamento legado baseado em symlink.
+# shellcheck source=../lib/platform.sh
+# IMPORTANTE: sob "set -e", "source <arquivo-inexistente> || true" NÃO protege
+# — o erro de source e fatal antes mesmo do "|| true" ser avaliado. A checagem
+# de existência precisa vir ANTES do source (ver /memories/bash-set-e-source-gotcha.md).
+[[ -f "$PLATFORM_LIB_SRC" ]] && source "$PLATFORM_LIB_SRC" 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
 # Pre-requisitos: git disponivel e CWD dentro de um repositorio Git.
@@ -89,11 +103,13 @@ fi
 # (".git/hooks/pre-commit" -> "../../.github/hooks/pre-commit-dispatcher.sh").
 # Fora desse layout (ex.: worktree secundario cujo CWD nao e a raiz do
 # repositorio principal), usamos alvo absoluto — ainda correto, apenas menos
-# portavel se o repositorio inteiro for movido de lugar depois.
+# portavel se o repositorio inteiro for movido de lugar depois. Usado apenas
+# pelo fallback legado baseado em symlink (sem platform.sh).
 DISPATCHER_TARGET="../../${DISPATCHER_SRC}"
 if [[ "$HOOK_DST" != ".git/hooks/pre-commit" ]]; then
   DISPATCHER_TARGET="${REPO_ROOT}/${DISPATCHER_SRC}"
 fi
+LEGACY_TARGET="../../.github/hooks/dod-gate/pre-commit.sh"
 
 POST_HOOK_DST=".git/hooks/post-commit"
 
@@ -106,36 +122,98 @@ if [[ "$MODE" == "check" ]]; then
   report_ok() { printf '✅ %s\n' "$1"; }
   report_fail() { printf '❌ %s\n' "$1"; PROBLEMS=$((PROBLEMS + 1)); }
 
-  if [[ -L "$HOOK_DST" ]]; then
-    CURRENT_TARGET=$(readlink "$HOOK_DST" 2>/dev/null || printf '')
-    if [[ "$CURRENT_TARGET" == "$DISPATCHER_TARGET" ]]; then
-      report_ok "pre-commit resolvido pelo Git ($HOOK_DST) aponta para o dispatcher gerenciado"
-    elif [[ "$CURRENT_TARGET" == "$LEGACY_TARGET" ]]; then
-      report_fail "pre-commit aponta para a instalacao legada do DoD Gate (precisa migrar: rode sem --check)"
-    else
-      report_fail "pre-commit aponta para um destino nao reconhecido ($CURRENT_TARGET) — hook de terceiro, nao sera alterado automaticamente"
-    fi
-  elif [[ -f "$HOOK_DST" ]]; then
-    report_fail "pre-commit existe como arquivo customizado (nao symlink gerenciado) em $HOOK_DST"
+  if declare -f onef_precommit_status &>/dev/null; then
+    HOOK_STATUS=$(onef_precommit_status ".github/hooks/pre-commit-dispatcher.sh" ".github/hooks/dod-gate/pre-commit.sh")
+    case "$HOOK_STATUS" in
+      shim)
+        report_ok "pre-commit resolvido pelo Git ($HOOK_DST) e o shim gerenciado do 1flow-sdlc"
+        ;;
+      symlink-dispatcher)
+        report_ok "pre-commit resolvido pelo Git ($HOOK_DST) aponta para o dispatcher gerenciado (symlink)"
+        ;;
+      symlink-legacy)
+        report_fail "pre-commit aponta para a instalacao legada do DoD Gate (precisa migrar: rode sem --check)"
+        ;;
+      copy-managed)
+        report_fail "pre-commit e uma copia legada do dispatcher (efeito tipico de 'ln -s' sem privilegio no Windows) — rode sem --check para migrar para o shim gerenciado"
+        ;;
+      symlink-unknown|file-unknown)
+        report_fail "pre-commit aponta para um destino nao reconhecido — hook de terceiro, nao sera alterado automaticamente"
+        ;;
+      missing)
+        report_fail "pre-commit ausente em $HOOK_DST (telemetria e DoD Gate nunca executam neste clone)"
+        ;;
+      *)
+        report_fail "nao foi possivel determinar o estado do hook pre-commit (${HOOK_STATUS})"
+        ;;
+    esac
   else
-    report_fail "pre-commit ausente em $HOOK_DST (telemetria e DoD Gate nunca executam neste clone)"
+    # Fallback legado (platform.sh ausente): verificacao baseada em symlink.
+    if [[ -L "$HOOK_DST" ]]; then
+      CURRENT_TARGET=$(readlink "$HOOK_DST" 2>/dev/null || printf '')
+      if [[ "$CURRENT_TARGET" == "$DISPATCHER_TARGET" ]]; then
+        report_ok "pre-commit resolvido pelo Git ($HOOK_DST) aponta para o dispatcher gerenciado"
+      elif [[ "$CURRENT_TARGET" == "$LEGACY_TARGET" ]]; then
+        report_fail "pre-commit aponta para a instalacao legada do DoD Gate (precisa migrar: rode sem --check)"
+      else
+        report_fail "pre-commit aponta para um destino nao reconhecido ($CURRENT_TARGET) — hook de terceiro, nao sera alterado automaticamente"
+      fi
+    elif [[ -f "$HOOK_DST" ]]; then
+      report_fail "pre-commit existe como arquivo customizado (nao symlink gerenciado) em $HOOK_DST"
+    else
+      report_fail "pre-commit ausente em $HOOK_DST (telemetria e DoD Gate nunca executam neste clone)"
+    fi
   fi
 
   for src in "$DISPATCHER_SRC" "$SHIM_SRC" "$COLLECTOR_STEP_SRC" "$COLLECTOR_AGGREGATE_SRC"; do
     if [[ ! -f "$src" ]]; then
       report_fail "arquivo da cadeia ausente: $src"
-    elif [[ ! -x "$src" ]]; then
-      report_fail "arquivo da cadeia sem permissao de execucao: $src"
-    else
-      report_ok "cadeia presente e executavel: $src"
+      continue
     fi
+    # bash -n (checagem de sintaxe) no lugar de "[[ -x ]]": o bit +x e um
+    # no-op no Windows (NTFS/core.fileMode=false) e nao reflete se o arquivo
+    # esta integro.
+    if ! bash -n "$src" 2>/dev/null; then
+      report_fail "arquivo da cadeia com erro de sintaxe: $src"
+      continue
+    fi
+    if declare -f onef_has_crlf &>/dev/null && onef_has_crlf "$src"; then
+      report_fail "arquivo da cadeia com CRLF (pode ter sido commitado por um clone com core.autocrlf=true): $src — rode 'git add --renormalize .'"
+      continue
+    fi
+    report_ok "cadeia presente e integra: $src"
   done
 
   if ! command -v bash &>/dev/null; then
     report_fail "bash nao encontrado no PATH (necessario para toda a cadeia)"
   fi
-  if ! command -v jq &>/dev/null; then
-    printf '⚠️  jq ausente no PATH — coleta roda em modo melhor-esforco (fail-open), mas com qualidade reduzida\n'
+
+  if command -v jq &>/dev/null; then
+    report_ok "jq disponivel no PATH"
+  else
+    report_fail "jq ausente no PATH — coleta de telemetria inoperante (instale: 'winget install jqlang.jq' no Windows, ou o gerenciador de pacotes da sua distro)"
+  fi
+
+  if declare -f onef_python &>/dev/null; then
+    PYTHON_RESOLVED=$(onef_python || printf '')
+    if [[ -n "$PYTHON_RESOLVED" ]]; then
+      report_ok "Python funcional resolvido para resolucao de workspaceStorage (${PYTHON_RESOLVED})"
+    else
+      report_fail "nenhum Python funcional encontrado (python3/python/py -3) — resolucao de workspaceStorage desabilitada (instale: 'winget install Python.Python.3.12' no Windows)"
+    fi
+  elif command -v python3 &>/dev/null; then
+    report_ok "python3 disponivel no PATH"
+  else
+    report_fail "python3 ausente no PATH — resolucao de workspaceStorage desabilitada"
+  fi
+
+  if declare -f tel_ide_storage_root &>/dev/null; then
+    IDE_STORAGE_ROOT=$(tel_ide_storage_root)
+    if [[ -n "$IDE_STORAGE_ROOT" && -d "$IDE_STORAGE_ROOT" ]]; then
+      report_ok "raiz de workspaceStorage do IDE localizada (${IDE_STORAGE_ROOT})"
+    else
+      printf 'ℹ️  raiz de workspaceStorage do IDE nao localizada (%s) — normal se o VS Code nunca foi aberto nesta maquina\n' "${IDE_STORAGE_ROOT:-desconhecida}"
+    fi
   fi
 
   if [[ -f "${HOME:-/tmp}/.1flow/telemetry/disabled" ]]; then
@@ -147,7 +225,7 @@ if [[ "$MODE" == "check" ]]; then
     exit 1
   fi
 
-  printf '\n✅ Instalacao verificada: cadeia completa e executavel, Git resolve o hook correto.\n'
+  printf '\n✅ Instalacao verificada: cadeia completa e integra, Git resolve o hook correto.\n'
   exit 0
 fi
 
@@ -169,41 +247,79 @@ if [[ -L "$POST_HOOK_DST" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# pre-commit (coleta)
+# pre-commit (coleta) — shim gerenciado (ver platform.sh), com fallback para
+# symlink quando a biblioteca de portabilidade nao estiver disponivel.
 # ---------------------------------------------------------------------------
 mkdir -p "$(dirname "$HOOK_DST")"
 
-if [[ -L "$HOOK_DST" ]]; then
-  CURRENT_TARGET=$(readlink "$HOOK_DST" 2>/dev/null || printf '')
-  if [[ "$CURRENT_TARGET" == "$DISPATCHER_TARGET" ]]; then
-    echo "✅ Dispatcher de pre-commit já instalado: $HOOK_DST → $DISPATCHER_SRC"
-    exit 0
+if declare -f onef_precommit_status &>/dev/null && declare -f onef_install_precommit_shim &>/dev/null; then
+  HOOK_STATUS=$(onef_precommit_status ".github/hooks/pre-commit-dispatcher.sh" ".github/hooks/dod-gate/pre-commit.sh")
+
+  case "$HOOK_STATUS" in
+    shim)
+      echo "✅ Shim de pre-commit já instalado: $HOOK_DST"
+      exit 0
+      ;;
+    symlink-dispatcher)
+      echo "🔄 Migrando symlink existente (dispatcher) para o shim gerenciado..."
+      ;;
+    symlink-legacy)
+      echo "🔄 Migrando instalação anterior do DoD Gate (symlink) para o shim gerenciado..."
+      ;;
+    copy-managed)
+      echo "🔄 Migrando cópia legada do dispatcher (efeito de 'ln -s' sem privilégio no Windows) para o shim gerenciado..."
+      ;;
+    missing)
+      : # segue para instalar
+      ;;
+    symlink-unknown|file-unknown|*)
+      echo "⚠️  Já existe um pre-commit customizado apontando para outro destino em $HOOK_DST"
+      echo "   Faça backup antes de substituir:"
+      echo "   cp $HOOK_DST ${HOOK_DST}.backup && rm $HOOK_DST"
+      exit 1
+      ;;
+  esac
+
+  if ! onef_install_precommit_shim "$REPO_ROOT"; then
+    echo "❌ Falha ao instalar o shim de pre-commit em $HOOK_DST."
+    exit 1
   fi
-  if [[ "$CURRENT_TARGET" == "$LEGACY_TARGET" ]]; then
-    echo "🔄 Migrando instalação anterior do DoD Gate para o dispatcher..."
-    ln -sf "$DISPATCHER_TARGET" "$HOOK_DST"
-    echo "✅ Migrado: $HOOK_DST → $DISPATCHER_SRC (DoD Gate preservado em pre-commit.d/20-dod-gate.sh)"
-    exit 0
+  echo "✅ Shim de pre-commit instalado: $HOOK_DST (exec bash ${DISPATCHER_SRC})"
+else
+  # Fallback legado (platform.sh ausente): symlink, como antes desta mudança.
+  if [[ -L "$HOOK_DST" ]]; then
+    CURRENT_TARGET=$(readlink "$HOOK_DST" 2>/dev/null || printf '')
+    if [[ "$CURRENT_TARGET" == "$DISPATCHER_TARGET" ]]; then
+      echo "✅ Dispatcher de pre-commit já instalado: $HOOK_DST → $DISPATCHER_SRC"
+      exit 0
+    fi
+    if [[ "$CURRENT_TARGET" == "$LEGACY_TARGET" ]]; then
+      echo "🔄 Migrando instalação anterior do DoD Gate para o dispatcher..."
+      ln -sf "$DISPATCHER_TARGET" "$HOOK_DST"
+      echo "✅ Migrado: $HOOK_DST → $DISPATCHER_SRC (DoD Gate preservado em pre-commit.d/20-dod-gate.sh)"
+      exit 0
+    fi
+    echo "⚠️  Já existe um symlink de pre-commit apontando para outro destino ($CURRENT_TARGET)"
+    echo "   Faça backup antes de substituir:"
+    echo "   rm $HOOK_DST"
+    exit 1
   fi
-  echo "⚠️  Já existe um symlink de pre-commit apontando para outro destino ($CURRENT_TARGET)"
-  echo "   Faça backup antes de substituir:"
-  echo "   rm $HOOK_DST"
-  exit 1
+
+  if [[ -f "$HOOK_DST" ]]; then
+    echo "⚠️  Já existe um pre-commit hook customizado em $HOOK_DST"
+    echo "   Faça backup antes de substituir:"
+    echo "   cp $HOOK_DST ${HOOK_DST}.backup"
+    exit 1
+  fi
+
+  ln -sf "$DISPATCHER_TARGET" "$HOOK_DST"
+  echo "✅ Dispatcher de pre-commit instalado: $HOOK_DST → $DISPATCHER_SRC"
 fi
 
-if [[ -f "$HOOK_DST" ]]; then
-  echo "⚠️  Já existe um pre-commit hook customizado em $HOOK_DST"
-  echo "   Faça backup antes de substituir:"
-  echo "   cp $HOOK_DST ${HOOK_DST}.backup"
-  exit 1
-fi
-
-ln -sf "$DISPATCHER_TARGET" "$HOOK_DST"
-
-echo "✅ Dispatcher de pre-commit instalado: $HOOK_DST → $DISPATCHER_SRC"
 echo ""
 echo "   Ordem de execução:"
 echo "   pre-commit  10-usage-telemetry.sh       — nunca bloqueia; materializa .1flow/metrics/*.json"
+echo "   pre-commit  15-normalize-1flow-json.sh  — nunca bloqueia; remove BOM/CRLF do DoD/telemetria"
 echo "   pre-commit  20-dod-gate.sh              — pode bloquear o commit (Definition of Done)"
 echo ""
 echo "   A telemetria de uso de IA já está habilitada por padrão (ver README.md)."

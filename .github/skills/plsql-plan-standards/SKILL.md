@@ -36,6 +36,7 @@ version: 1.0.0
 | Épico / Feature | *link ou código* |
 | Autor da análise | *nome* |
 | Data | *AAAA-MM-DD* |
+| Framework | *v<versão>* |
 | Sistemas/Módulos impactados | *ex.: BW3, processo SOA 001438, EDI* |
 | Bandeiras/Adquirentes afetados | *ex.: Visa, Master, ELO* |
 

@@ -34,6 +34,28 @@ Atualmente o comando `--list-presets` retorna:
 
 - Node.js 18+
 
+### Windows (Git for Windows / Git Bash)
+
+Os agent hooks (guards consultivos, DoD Gate, task-context) e a telemetria de uso de IA dependem de alguns pré-requisitos além do Node.js (ver [ADR-0012](../../docs/adr/0012-suporte-windows-hooks.md) e [ADR-0012 da telemetria](../../.github/hooks/usage-telemetry/adr/0012-suporte-windows-e-lib-compartilhada.md)):
+
+```powershell
+winget install --id Git.Git -e
+winget install --id jqlang.jq -e
+winget install --id Python.Python.3.12 -e
+```
+
+- **Git for Windows**: fornece o `bash.exe` usado pelo wrapper `.github/hooks/run-hook.ps1` para executar os hooks `.sh`. O bash do WSL **não é usado** (detectado e ignorado automaticamente).
+- **jq**: o Git for Windows não o empacota. Sem ele, a telemetria e os guards degradam graciosamente (fail-open), mas com funcionalidade reduzida.
+- **Python**: usado pela telemetria para resolver o histórico de chat local. O resolvedor aceita `python3`, `python` ou o launcher `py -3` (rejeitando o stub quebrado da Microsoft Store).
+
+Após instalar, valide com:
+
+```powershell
+npx 1flow-sdlc doctor --target .
+```
+
+O `doctor` reporta explicitamente se o `bash.exe` do Git for Windows foi localizado, se `jq`/Python estão funcionais e se a `ExecutionPolicy` do PowerShell permite a execução do wrapper (GPO corporativa pode restringir isso — nesse caso, o `doctor` emite aviso).
+
 ## Build local do pacote
 
 ```bash
@@ -92,6 +114,34 @@ Usar um registry diferente do padrao:
 npx 1flow-sdlc update --yes --registry https://outro-registry.exemplo.com/repository/npm/
 ```
 
+### `update --check --json` e o cache de versao (`--max-age`)
+
+Alem da checagem textual acima, `update --check --json` retorna um resultado estruturado, consumido pelos agentes `fiserv-*` (ver `.github/skills/framework-update-preflight/SKILL.md`):
+
+```json
+{
+  "updateAvailable": true,
+  "message": "Nova versao disponivel: 2.1.0 (atual: 2.0.15). Execute '1flow-sdlc update --yes' para atualizar.",
+  "currentVersion": "2.0.15",
+  "latestVersion": "2.1.0",
+  "source": "registry",
+  "checkedAt": 1731780000000
+}
+```
+
+- `source`: `cache` (reaproveitou o cache local sem consultar o registry), `registry` (consultou agora), `unavailable` (registry fora do ar — fail-open, `updateAvailable: false`) ou `disabled` (kill-switch `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1` ativo).
+- `--max-age <segundos>` (so valido com `--check`, incompativel com `--yes`/`--target`) reaproveita o mesmo cache de 24h do banner passivo (`~/.onefiserv-ai-flow/version-check.json`) se dentro da idade informada, evitando uma chamada de rede a cada execucao:
+
+```bash
+npx 1flow-sdlc update --check --json --max-age 86400
+```
+
+`update --yes --json` retorna os mesmos campos acrescidos de `installed: boolean` e, em caso de falha, `errorCode`: `EACCES` (sem permissao para instalar globalmente — o CLI nunca sugere `sudo`, apenas orienta configurar um prefixo de instalacao do proprio usuario), `NPM_NOT_FOUND` (npm ausente do PATH), `UNSAFE_ARGS` (Windows: argumentos do registry com caractere invalido para o fallback com shell) ou `NPM_FAILED` (demais falhas).
+
+### Invocacao do `npm` no Windows
+
+No Windows, `npm` e um script (`npm.cmd`), nao um executavel — rodar com `shell:false` falha (`ENOENT`). O CLI invoca primeiro o `node` atual diretamente contra o `npm-cli.js` instalado junto (sem shell, sem risco de injecao de comando), cobrindo o instalador oficial do Node, nvm-windows, Volta e fnm. So cai para `npm.cmd` com shell quando o `npm-cli.js` nao e encontrado — e somente apos validar que nenhum argumento contem caractere perigoso para o shell (`&`, `|`, `"`, `%`, etc.); um argumento reprovado nunca chega a ser executado (`errorCode: "UNSAFE_ARGS"`).
+
 ### Notificacao automatica de nova versao
 
 Ao final de `init` e `help`, o CLI verifica silenciosamente (com cache de 24h) se ha uma versao mais nova disponivel e exibe um aviso em `stderr`, sem interromper o comando. Essa checagem:
@@ -105,7 +155,7 @@ O registry usado na checagem/atualizacao segue esta precedencia: flag `--registr
 
 ### Uso por agentes de IA
 
-Se um agente de IA (ex: GitHub Copilot, Claude) estiver operando este CLI em nome de um usuario, ele **nao deve** executar `update --yes` (ou qualquer instalacao global) sem antes pedir aprovacao explicita do usuario. O aviso de nova versao e as mensagens do comando `update` reforcam essa instrucao.
+Se um agente de IA (ex: GitHub Copilot, Claude) estiver operando este CLI em nome de um usuario, ele **nao deve** executar `update --yes` (ou qualquer instalacao global) sem antes pedir aprovacao explicita do usuario. O aviso de nova versao e as mensagens do comando `update` reforcam essa instrucao. Os agentes `fiserv-*` deste framework seguem esse protocolo automaticamente via `.github/skills/framework-update-preflight/SKILL.md` — verificam uma vez por conversa e perguntam antes de atualizar.
 
 ## Experiencia de terminal
 
@@ -147,6 +197,19 @@ npx 1flow-sdlc doctor --target ../meu-repo --json
 ```
 
 O comando encerra com exit code `1` se encontrar qualquer problema de pre-requisito ou de assets — pode ser usado como gate de CI antes do `init`. A comparacao de versao nunca falha o comando (e apenas informativa); desative-a com `ONEFISERV_AI_FLOW_NO_UPDATE_CHECK=1`.
+
+O painel "Pre-requisitos" tambem reporta dois itens de encoding (ver [ADR-0011](../../docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md)):
+
+- **Bloco .gitattributes (encoding/EOL)** — status do bloco gerenciado pelo 1flow-sdlc no `.gitattributes` da raiz do repositorio alvo (forca `eol=lf` para os artefatos do framework). E **preventivo/opcional**: sua ausencia nunca reprova o `doctor`.
+- **Encoding de artefatos 1Flow (BOM/CRLF)** — varre `.1flow/metrics/*.json`, `docs/reports/dod/*.json` e os scripts de hook (`.sh`/`.ps1`) em busca de BOM UTF-8 (reprova o `doctor`) ou CRLF (apenas aviso no detalhe).
+
+Use `doctor --fix` para aplicar/reparar o bloco e corrigir os arquivos com BOM/CRLF encontrados:
+
+```bash
+npx 1flow-sdlc doctor --target ../meu-repo --fix
+```
+
+Apos a primeira aplicacao do bloco `.gitattributes`, se o repositorio alvo ja tinha arquivos do framework commitados com CRLF, rode `git add --renormalize .` e revise o diff resultante antes de commitar.
 
 ## Recibo de instalacao
 
@@ -464,4 +527,10 @@ Duas situacoes sao sempre reportadas como erro explicito (nunca resolvidas silen
 - **Exclusao conflitante**: usar `--exclude` em um asset que ainda e dependencia obrigatoria de outro asset selecionado nao remove o asset — ele e mantido e o conflito e reportado, para que o `--exclude` do asset dependente seja explicito.
 
 Manifestos existentes sem o campo `dependencies` continuam funcionando sem nenhuma mudanca de comportamento (campo aditivo e opcional).
+
+### Grupo `templates` (`.github/templates`)
+
+O manifesto declara o grupo `templates` (`.github/templates/dod` e `.github/templates/checkpoint`), incluido no preset `all` e amarrado via `dependencies` aos assets que o exigem: `agents/fiserv-dod.agent.md` (template do relatorio JSON do DoD e do checkpoint), `agents/fiserv-plan.agent.md`, `agents/fiserv-implementation.agent.md` e `skills/task-context-discovery` (template de checkpoint). Qualquer preset que selecione esses agentes/skill recebe os templates automaticamente pelo fechamento transitivo de `dependencies` — nao e necessario listar `templates` em cada preset individualmente.
+
+**Migracao para instalacoes existentes**: repositorios que ja rodaram `1flow-sdlc init` antes desta versao nao recebem os templates retroativamente — `update` continua reparando apenas a cadeia de hooks de Git, sem copiar assets novos. Para obter os templates, reexecute `1flow-sdlc init` com o mesmo preset usado originalmente.
 

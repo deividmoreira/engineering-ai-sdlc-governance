@@ -44,6 +44,20 @@ make_repo() {
 install_in() { ( cd "$1" && bash .github/hooks/usage-telemetry/install.sh ); }
 check_in() { ( cd "$1" && bash .github/hooks/usage-telemetry/install.sh --check ); }
 
+# make_repo_with_lib <dir>: igual a make_repo, mas também copia
+# .github/hooks/lib/platform.sh — exercita o caminho NOVO (shim gerenciado),
+# diferente de make_repo (sem a lib), que exercita o fallback legado
+# (symlink) e garante que ele continua funcionando quando a instalação
+# consumidora ainda não tem platform.sh.
+make_repo_with_lib() {
+  local dir="$1"
+  make_repo "$dir"
+  mkdir -p "$dir/.github/hooks/lib"
+  cp "$HOOKS_ROOT/lib/platform.sh" "$dir/.github/hooks/lib/platform.sh"
+  git -C "$dir" add .github/hooks/lib
+  git -C "$dir" commit -q -m "adiciona lib de portabilidade"
+}
+
 echo "== Cenário 1: --check antes de instalar reporta ausência e exit 1, sem escrever nada =="
 REPO1="$WORKDIR/repo1"
 make_repo "$REPO1"
@@ -189,6 +203,62 @@ if git -C "$REPO7" worktree add -q -b feature/worktree-check "$WORKTREE_DIR" >/t
   fi
 else
   echo "  SKIP: git worktree não suportado neste ambiente"
+fi
+
+echo "== Cenário 11: com hooks/lib/platform.sh presente, instalação limpa cria o SHIM gerenciado (não symlink) =="
+REPO8="$WORKDIR/repo8"
+make_repo_with_lib "$REPO8"
+install_in "$REPO8" >/tmp/t-install-c11.log 2>&1
+INSTALL9_EXIT=$?
+IS_SYMLINK="false"
+[[ -L "$REPO8/.git/hooks/pre-commit" ]] && IS_SYMLINK="true"
+HAS_MARKER="false"
+grep -qF "1flow-sdlc managed pre-commit shim" "$REPO8/.git/hooks/pre-commit" 2>/dev/null && HAS_MARKER="true"
+if [[ "$INSTALL9_EXIT" -eq 0 ]] && [[ "$IS_SYMLINK" == "false" ]] && [[ "$HAS_MARKER" == "true" ]] && [[ -x "$REPO8/.git/hooks/pre-commit" ]]; then
+  pass "com platform.sh presente, instalação cria o shim gerenciado (arquivo regular, executável, com marcador) em vez de symlink"
+else
+  fail "esperava shim gerenciado — exit=$INSTALL9_EXIT symlink=$IS_SYMLINK marcador=$HAS_MARKER $(cat /tmp/t-install-c11.log)"
+fi
+
+check_in "$REPO8" >/tmp/t-install-c11b.log 2>&1
+CHECK6_EXIT=$?
+if [[ "$CHECK6_EXIT" -eq 0 ]] && grep -qF "shim gerenciado do 1flow-sdlc" /tmp/t-install-c11b.log; then
+  pass "--check com shim gerenciado presente: exit 0 e reconhece o shim"
+else
+  fail "--check deveria reconhecer o shim gerenciado — exit=$CHECK6_EXIT $(cat /tmp/t-install-c11b.log)"
+fi
+
+echo "== Cenário 12: com hooks/lib/platform.sh presente, symlink existente (dispatcher) é migrado para o shim na instalação =="
+REPO9="$WORKDIR/repo9"
+make_repo_with_lib "$REPO9"
+mkdir -p "$REPO9/.git/hooks"
+ln -sf "../../.github/hooks/pre-commit-dispatcher.sh" "$REPO9/.git/hooks/pre-commit"
+install_in "$REPO9" >/tmp/t-install-c12.log 2>&1
+INSTALL10_EXIT=$?
+IS_SYMLINK_AFTER="false"
+[[ -L "$REPO9/.git/hooks/pre-commit" ]] && IS_SYMLINK_AFTER="true"
+HAS_MARKER_AFTER="false"
+grep -qF "1flow-sdlc managed pre-commit shim" "$REPO9/.git/hooks/pre-commit" 2>/dev/null && HAS_MARKER_AFTER="true"
+if [[ "$INSTALL10_EXIT" -eq 0 ]] && [[ "$IS_SYMLINK_AFTER" == "false" ]] && [[ "$HAS_MARKER_AFTER" == "true" ]]; then
+  pass "symlink existente (dispatcher) migrado para o shim gerenciado quando platform.sh está presente"
+else
+  fail "esperava migração de symlink para shim — exit=$INSTALL10_EXIT symlink=$IS_SYMLINK_AFTER marcador=$HAS_MARKER_AFTER $(cat /tmp/t-install-c12.log)"
+fi
+
+echo "== Cenário 13: com hooks/lib/platform.sh presente, cópia legada (efeito de 'ln -s' sem privilégio no Windows) é migrada para o shim =="
+REPO10="$WORKDIR/repo10"
+make_repo_with_lib "$REPO10"
+mkdir -p "$REPO10/.git/hooks"
+cp "$REPO10/.github/hooks/pre-commit-dispatcher.sh" "$REPO10/.git/hooks/pre-commit"
+chmod +x "$REPO10/.git/hooks/pre-commit"
+install_in "$REPO10" >/tmp/t-install-c13.log 2>&1
+INSTALL11_EXIT=$?
+HAS_MARKER_C13="false"
+grep -qF "1flow-sdlc managed pre-commit shim" "$REPO10/.git/hooks/pre-commit" 2>/dev/null && HAS_MARKER_C13="true"
+if [[ "$INSTALL11_EXIT" -eq 0 ]] && [[ "$HAS_MARKER_C13" == "true" ]]; then
+  pass "cópia legada do dispatcher (efeito de 'ln -s' sem privilégio) migrada para o shim gerenciado"
+else
+  fail "esperava migração de cópia legada para shim — exit=$INSTALL11_EXIT marcador=$HAS_MARKER_C13 $(cat /tmp/t-install-c13.log)"
 fi
 
 echo ""

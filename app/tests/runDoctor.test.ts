@@ -289,5 +289,82 @@ describe("runDoctor", () => {
       expect(reportCheckAgain.ok).toBe(true);
     });
   });
+
+  describe("bloco .gitattributes e encoding de artefatos 1Flow (ADR-0011)", () => {
+    it("reporta gitattributes='missing' sem --fix, mas nao reprova o relatorio geral (preventivo/opcional)", async () => {
+      const targetRoot = await createTempRoot();
+
+      const report = await doctor(targetRoot);
+
+      expect(report.gitattributes.ok).toBe(false);
+      expect(report.ok).toBe(true);
+    });
+
+    it("fix=true cria o bloco .gitattributes", async () => {
+      const targetRoot = await createTempRoot();
+
+      const reportAfterFix = await doctor(targetRoot, { fix: true });
+      expect(reportAfterFix.gitattributes.ok).toBe(true);
+
+      const reportCheckAgain = await doctor(targetRoot, { fix: false });
+      expect(reportCheckAgain.gitattributes.ok).toBe(true);
+    });
+
+    it("reporta encoding.ok=true e nao reprova o relatorio geral quando nao ha artefatos com BOM/CRLF", async () => {
+      const targetRoot = await createTempRoot();
+
+      const report = await doctor(targetRoot);
+
+      expect(report.encoding.ok).toBe(true);
+      expect(report.ok).toBe(true);
+    });
+
+    it("reporta encoding.ok=false e reprova o relatorio geral quando ha BOM em .1flow/metrics", async () => {
+      const targetRoot = await createTempRoot();
+      const metricsDir = path.join(targetRoot, ".1flow", "metrics");
+      await mkdir(metricsDir, { recursive: true });
+      await writeFile(
+        path.join(metricsDir, "feature-x.json"),
+        Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('{"a":1}')])
+      );
+
+      const report = await doctor(targetRoot);
+
+      expect(report.encoding.ok).toBe(false);
+      expect(report.ok).toBe(false);
+      expect(formatDoctorReport(report)).toContain("PROBLEMAS ENCONTRADOS");
+    });
+
+    it("fix=true corrige o BOM em .1flow/metrics e o relatorio seguinte fica ok", async () => {
+      const targetRoot = await createTempRoot();
+      const metricsDir = path.join(targetRoot, ".1flow", "metrics");
+      await mkdir(metricsDir, { recursive: true });
+      const filePath = path.join(metricsDir, "feature-x.json");
+      await writeFile(filePath, Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('{"a":1}')]));
+
+      const reportAfterFix = await doctor(targetRoot, { fix: true });
+      expect(reportAfterFix.encoding.ok).toBe(true);
+
+      const reportCheckAgain = await doctor(targetRoot, { fix: false });
+      expect(reportCheckAgain.encoding.ok).toBe(true);
+      expect(reportCheckAgain.ok).toBe(true);
+    });
+  });
+
+  describe("agent hooks no Windows (ADR-0012)", () => {
+    it("agentHooksWindows e null (N/A) fora do Windows e nao afeta o relatorio geral", async () => {
+      // Este teste roda no SO do executor de CI (macOS/Linux) — o caso
+      // win32 e coberto exaustivamente por resolveBash.test.ts, que injeta
+      // a plataforma diretamente.
+      const targetRoot = await createTempRoot();
+
+      const report = await doctor(targetRoot);
+
+      if (process.platform !== "win32") {
+        expect(report.agentHooksWindows).toBeNull();
+      }
+      expect(report.ok).toBe(true);
+    });
+  });
 });
 

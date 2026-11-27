@@ -28,9 +28,9 @@
 #
 # Uso:
 #   jq -n \
-#     --argjson prev "$PREV_OR_NULL" \
+#     --slurpfile prev "$PREV_METRICS_FILE" \
 #     --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
-#     --argjson ledger "$LEDGER_JSON" \
+#     --slurpfile ledger "$UPDATED_LEDGER_FILE" \
 #     --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
 #     --slurpfile aiProvenanceMarkers "$AI_PROVENANCE_NDJSON" \
 #     --argjson identity "$IDENTITY_JSON" \
@@ -42,9 +42,18 @@
 #     --argjson degradedReasons "$DEGRADED_REASONS_JSON_ARRAY" \
 #     --arg branch "$BRANCH" \
 #     --arg branchSlug "$SLUG" \
+#     --arg jiraKey "$JIRA_KEY" \
 #     --arg repo "$REPO_NAME" \
 #     --arg remoteHash "$REMOTE_HASH" \
 #     --arg collectorVersion "$TEL_COLLECTOR_VERSION" \
+#
+# $prev e $ledger chegam via --slurpfile (nunca --argjson): ambos podem
+# crescer sem teto (metricas acumuladas da branch / ledger global de posse)
+# e um dia estourariam o limite de tamanho de linha de comando do SO — bem
+# menor no Windows (CreateProcess) do que em Linux/macOS. slurpfile le do
+# arquivo, nao do argv, entao o tamanho deixa de importar aqui (mesmo
+# raciocinio de claims.jq/ADR-0012). Ambos sao arrays de um elemento —
+# desembrulhados logo no topo do pipeline principal abaixo.
 #     --arg headCommit "$HEAD_COMMIT_OR_EMPTY" \
 #     --argjson vetoedTurns "$VETOED_TURNS_COUNT" \
 #     --argjson vetoedMarkers "$VETOED_MARKERS_COUNT" \
@@ -98,6 +107,7 @@ def emptyBase:
     schemaVersion: "1.0",
     generator: "1flow-usage-telemetry",
     collectorVersion: $collectorVersion,
+    frameworkVersion: ($ARGS.named.frameworkVersion // null | if . == "" then null else . end),
     generatedAt: null,
     identity: {},
     scope: {},
@@ -263,6 +273,28 @@ def claimedByUs($entry):
     or (($entry.remoteHash // "") == "" and ($entry.repo // "") == $repo)
   );
 
+# branchMatches($declared; $currentBranchSlug; $jiraKey): copia IDENTICA da
+# definicao em claims.jq (ver comentario la para a motivacao completa e o
+# teste de paridade) — comparacao TOLERANTE usada aqui apenas para o
+# cross-check de quality.branchMarkerMismatches, nunca para conceder posse.
+def branchMatches($declared; $currentBranchSlug; $jiraKey):
+  ($declared // "" | ascii_downcase | gsub("__"; "-")) as $d
+  | ($currentBranchSlug // "" | ascii_downcase | gsub("__"; "-")) as $b
+  | ($jiraKey // "") as $jk
+  | ($d == $b) or ($jk != "" and $d == ($jk | ascii_downcase));
+
+# ownerMarker($group): copia IDENTICA da definicao em claims.jq (RC3, ver
+# adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-embutidos.md) —
+# entre os marcadores de um mesmo requestId, prefere o de maior `ordinal`
+# cujo origin NAO seja "subagent" (o agente pai); sem nenhum candidato
+# assim (ledger anterior a esta correcao, sem o campo `origin`), cai no
+# comportamento anterior (maior ordinal do grupo inteiro).
+def ownerMarker($group):
+  ( [ $group[] | select((.origin // null) != "subagent") ] ) as $nonSubagent
+  | if ($nonSubagent | length) > 0 then ($nonSubagent | max_by(.ordinal))
+    else ($group | max_by(.ordinal))
+    end;
+
 # computeByModel/$turns: agrupa turnos ja filtrados por modelId — mesma forma
 # usada tanto no bloco cumulativo do topo quanto em cada entrada de
 # commits[]/pending (ver ADR-0007). $sessionModels vem de $allSessionsRaw
@@ -362,6 +394,37 @@ def markerForNode($markersAtIdx; $agentNameNormalized):
     | if ($matches | length) > 0 then $matches[-1] else null end
   end;
 
+# markerForRoot: variante de markerForNode para o NO RAIZ (RC3, ver
+# adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-embutidos.md) —
+# entre os marcadores do mesmo agente neste indice, prefere os que NAO sao
+# origin="subagent" (o proprio marcador do agente pai, nunca o de um
+# subagente embutido que por acaso normalize para o mesmo nome). Quando
+# nenhum marcador carrega `origin` (sessao anterior a esta correcao) o
+# filtro e um no-op — comportamento identico a markerForNode.
+def markerForRoot($markersAtIdx; $agentNameNormalized):
+  if $agentNameNormalized == null then null
+  else
+    ( [ $markersAtIdx[] | select((.agent | normalizeAgentName) == $agentNameNormalized) ] ) as $byName
+    | ( [ $byName[] | select((.origin // null) != "subagent") ] ) as $preferred
+    | ( if ($preferred | length) > 0 then $preferred else $byName end ) as $candidates
+    | if ($candidates | length) > 0 then $candidates[-1] else null end
+  end;
+
+# markerForChild: variante de markerForNode para um NO FILHO (RC3) — casa
+# primeiro pelo `toolCallId` da propria chamada de subagente (identificador
+# estrutural, nunca ambiguo entre duas invocacoes do mesmo agente no mesmo
+# turno); se nenhum marcador carregar esse `toolCallId` (sessao anterior a
+# esta correcao, sem o campo), cai no comportamento anterior de
+# markerForNode (casamento por nome).
+def markerForChild($markersAtIdx; $agentNameNormalized; $toolCallId):
+  ( if $toolCallId != null then
+      [ $markersAtIdx[] | select((.toolCallId // null) == $toolCallId) ]
+    else [] end
+  ) as $byToolCallId
+  | if ($byToolCallId | length) > 0 then $byToolCallId[-1]
+    else markerForNode($markersAtIdx; $agentNameNormalized)
+    end;
+
 # skills/instructions do marcador correlacionado a este no — sempre
 # status="declared" (auto-declarado pelo agente): esta fatia nunca cruza com
 # leitura observada de arquivo ("observed-read"/"confirmed" ficam para uma
@@ -395,12 +458,13 @@ def provenanceForRootAgent($resolvedVia):
 # exatamente como antes desta mudanca).
 def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
   markersAtEachIndex($turns; $markers) as $markersAtIdx
+  | ( $turns | map(.modelId) | map(select(. != null)) | unique ) as $sessionModelIds
   | [ range(0; ($turns | length)) as $i
       | ($turns[$i]) as $t
       | ($markersAtIdx[$i]) as $atIdx
       | ($t.agentName // null) as $rootAgent
       | execIdRoot($t.sessionId; $t.requestId) as $rootId
-      | (markerForNode($atIdx; $rootAgent)) as $rootMarker
+      | (markerForRoot($atIdx; $rootAgent)) as $rootMarker
       | (
           {
             executionId: $rootId,
@@ -412,6 +476,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
             role: "orchestrator",
             agentName: $rootAgent,
             agentKind: agentKindFor($rootAgent),
+            frameworkVersion: ($rootMarker.frameworkVersion // null),
             modelId: ($t.modelId // null),
             modelSource: "transcript-request",
             outcome: ($rootMarker.outcome // null),
@@ -433,7 +498,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
           [ ($t.subagentCalls // [])[]
             | . as $sc
             | ($sc.agentName | normalizeAgentName) as $childAgent
-            | (markerForNode($atIdx; $childAgent)) as $childMarker
+            | (markerForChild($atIdx; $childAgent; $sc.toolCallId)) as $childMarker
             | {
                 executionId: execIdChild($t.sessionId; $t.requestId; $sc.toolCallId),
                 parentExecutionId: $rootId,
@@ -444,6 +509,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
                 role: "subagent",
                 agentName: $childAgent,
                 agentKind: agentKindFor($childAgent),
+                frameworkVersion: ($childMarker.frameworkVersion // null),
                 modelId: ($sc.modelName // null),
                 modelSource: "transcript-subagent-tool",
                 outcome: ($childMarker.outcome // null),
@@ -456,7 +522,21 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
                 instructions: instructionsFromMarker($childMarker),
                 provenance: {
                   agentName: { source: "transcript-subagent-tool", confidence: "high" },
-                  modelId: (if ($sc.modelName // null) != null then { source: "transcript-subagent-tool", confidence: "high" } else { source: "transcript-subagent-tool", confidence: "none" } end)
+                  # modelId do filho vem de toolSpecificData.modelName, ja
+                  # normalizado para o mesmo formato de slug dos turnos
+                  # (RC1, ver extractSubagentCalls/normalizeModelDisplayName
+                  # em extract-usage.jq) — confidence="high" quando o slug
+                  # bate com algum modelId OBSERVADO estruturalmente nesta
+                  # mesma sessao (corrobora a normalizacao), "medium" quando
+                  # nao ha correspondencia (normalizado mas nao confirmado
+                  # por outro turno), "none" quando o VS Code nao informou
+                  # modelName algum para esta chamada.
+                  modelId: (
+                    if ($sc.modelName // null) == null then { source: "transcript-subagent-tool", confidence: "none" }
+                    elif ($sessionModelIds | index($sc.modelName)) != null then { source: "transcript-subagent-tool", confidence: "high" }
+                    else { source: "transcript-subagent-tool", confidence: "medium" }
+                    end
+                  )
                 },
                 limitations: ["subagent-metrics-inclusive"]
               }
@@ -465,7 +545,20 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
       | [$rootNode] + $childNodes
     ]
   | flatten as $turnExecutions
+  # RC6 (ver adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-
+  # embutidos.md): apos a correcao de RC1, o MESMO subagente passa a ser
+  # reconciliado via turn.subagentCalls (no filho "rico", com skills) E
+  # continuaria aparecendo no transcript ESTRUTURAL separado
+  # (extract-subagents.jq) com o MESMO toolCallId — sem este filtro, o
+  # mesmo subagente seria contado duas vezes (um no filho reconciliado, um
+  # no estrutural "unreconciled"). Um evento estrutural so vira no quando o
+  # proprio toolCallId NAO foi reconciliado por nenhum turno desta sessao.
+  | ( [ $turnExecutions[] | select(.role == "subagent") | (.toolCallId // null) ] | map(select(. != null)) ) as $reconciledToolCallIds
   | ( [ ($structuralSubagentCalls // [])[]
+        | . as $structEvent
+        | ($structEvent.toolCallId // null) as $structToolCallId
+        | select($structToolCallId == null or ($reconciledToolCallIds | index($structToolCallId)) == null)
+        | $structEvent
         | {
             executionId: execIdStructural($turns[0].sessionId // null; .eventId),
             parentExecutionId: null,
@@ -475,6 +568,7 @@ def buildExecutionsForSession($turns; $markers; $structuralSubagentCalls):
             depth: 0,
             role: "subagent",
             agentName: (.agentName | normalizeAgentName),
+            frameworkVersion: null,
             agentKind: agentKindFor((.agentName // null) | normalizeAgentName),
             modelId: null,
             modelSource: "copilot-transcript",
@@ -531,7 +625,9 @@ def executionSummaryFor($executions):
       )
     };
 
-($prev // emptyBase) as $base0
+($prev[0] // null) as $prev
+| ($ledger[0] // {}) as $ledger
+| ($prev // emptyBase) as $base0
 | ($turnsSessions[0] // []) as $allSessionsRaw
 | ($ledger.turns // {}) as $claimTurns
 | ($ledger.markers // {}) as $claimMarkers
@@ -672,11 +768,18 @@ def executionSummaryFor($executions):
     | map(select(claimedByUs(.)))
     | map(
         . as $claimedMarker
-        | ($freshMarkersByKey[(($claimedMarker.sessionId // "") + "#" + (($claimedMarker.ordinal // 0) | tostring))].requestId) as $freshRequestId
-        | if ($claimedMarker.requestId == null) and ($freshRequestId != null)
-          then ($claimedMarker + { requestId: $freshRequestId })
-          else $claimedMarker
-          end
+        | ($freshMarkersByKey[(($claimedMarker.sessionId // "") + "#" + (($claimedMarker.ordinal // 0) | tostring))]) as $freshMarker
+        | ($freshMarker.requestId) as $freshRequestId
+        | ($freshMarker.frameworkVersion // null) as $freshFrameworkVersion
+        | $claimedMarker
+        | (if (.requestId == null) and ($freshRequestId != null)
+           then . + { requestId: $freshRequestId }
+           else .
+           end)
+        | (if (.frameworkVersion // null) == null and ($freshFrameworkVersion != null)
+           then . + { frameworkVersion: $freshFrameworkVersion }
+           else .
+           end)
       )
   ) as $markersIn
 
@@ -693,10 +796,24 @@ def executionSummaryFor($executions):
 # tel_branch_slug(), sem barras) — a comparacao usa $branchSlug (tambem
 # ja "sluggificado" pelo chamador), NUNCA $branch (nome bruto da branch,
 # com "/"), que sempre divergiria de qualquer slug por construcao.
+#
+# Fase 2 (adr/0013): mesma regra de claims.jq — quando varios marcadores do
+# MESMO requestId existem (agente pai + subagentes embutidos), so o de
+# MAIOR `ordinal` participa da contagem de divergencia; e a comparacao de
+# branch usa branchMatches (tolerante a formato: __ vs -, maiusculas, chave
+# Jira isolada) em vez de igualdade exata. Marcadores sem requestId
+# resolvido (minoria) mantem a comparacao exata de sempre, pois nao ha como
+# agrupa-los por turno.
 | (
-    $markersIn
+    ($markersIn | map(select((.requestId // null) == null))) as $markersWithoutRequestId
+    | ($markersIn
+        | map(select((.requestId // null) != null))
+        | group_by(.requestId)
+        | map(ownerMarker(.))
+      ) as $lastMarkerPerRequestId
+    | ($markersWithoutRequestId + $lastMarkerPerRequestId)
     | map(select(
-        ((.branchSlug // null) != null and .branchSlug != $branchSlug)
+        ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))
         or ((.repoName // null) != null and .repoName != $repo)
       ))
     | length
@@ -734,15 +851,34 @@ def executionSummaryFor($executions):
 #              `null` (unknown). Nunca se adivinha a atribuição.
 #         Método por sessão: "exact" (todo marcador resolveu), "partial"
 #         (pelo menos um não resolveu, mas houve atribuição), "none" (nenhum
-#         turno pôde ser atribuído). Ver quality.agentAttribution (seção 9). -
+#         turno pôde ser atribuído). Ver quality.agentAttribution (seção 9).
+#
+#         RC3 (ver adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-
+#         embutidos.md): antes desta correção, "o de maior `ordinal`
+#         prevalece" (regra 2 acima) era aplicada ao grupo INTEIRO de
+#         marcadores do mesmo índice — como a ordem de serialização do
+#         transcript NÃO é cronológica (o resultado final de um turno
+#         grava os marcadores de subagente DEPOIS do marcador do próprio
+#         agente pai, mesmo quando o subagente foi invocado e concluiu
+#         antes), o "vencedor por ordinal" podia ser um SUBAGENTE, não o
+#         pai — o turno inteiro do `fiserv-dod` já foi observado atribuído
+#         a `fiserv-techdocs` dessa forma. A correção exclui marcadores
+#         `origin="subagent"` da disputa por span SEMPRE que houver pelo
+#         menos um marcador não-subagente disponível nesta sessão; sem
+#         nenhum (sessão legada, sem o campo `origin`, ou — caso
+#         hipotético — sessão cujo único marcador emitido veio de um
+#         subagente), cai no comportamento anterior (usa todos os
+#         marcadores, preservando o resultado para dados antigos). -
 | def resolveAgentsForSession($turns; $markers):
   ($turns | length) as $n
+  | ( $markers | map(select((.origin // null) != "subagent")) ) as $nonSubagentMarkers
+  | ( if ($nonSubagentMarkers | length) > 0 then $nonSubagentMarkers else $markers end ) as $ownerCandidateMarkers
   | if $n == 0 then { names: [], method: "none" }
-    elif ($markers | length) == 0 then { names: [range(0; $n) | null], method: "none" }
+    elif ($ownerCandidateMarkers | length) == 0 then { names: [range(0; $n) | null], method: "none" }
     else
       ($turns | map(.requestId)) as $turnReqIds
       | (
-          $markers
+          $ownerCandidateMarkers
           | sort_by(.ordinal)
           | map(
               . as $marker
@@ -1054,6 +1190,7 @@ def resolveNativeMode($turn):
         blockId: blockIdFor($nextSequence),
         sequence: $nextSequence,
         blockOrigin: "collector",
+        frameworkVersion: ($ARGS.named.frameworkVersion // null | if . == "" then null else . end),
         totals: {
           sessions: ($stagedSessions | length),
           turns: ($stagedTurns | length),
@@ -1175,6 +1312,7 @@ def resolveNativeMode($turn):
 | $base
 | .schemaVersion = "1.0"
 | .generator = "1flow-usage-telemetry"
+| .frameworkVersion = ($ARGS.named.frameworkVersion // null | if . == "" then null else . end)
 | .collectorVersion = $collectorVersion
 | .generatedAt = $generatedAt
 | .identity = $identity

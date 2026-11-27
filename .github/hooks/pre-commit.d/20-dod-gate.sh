@@ -14,6 +14,9 @@ REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
 [[ -z "$REPO_ROOT" ]] && exit 0
 
 DOD_GATE_SCRIPT="${REPO_ROOT}/.github/hooks/dod-gate/pre-commit.sh"
-[[ -x "$DOD_GATE_SCRIPT" ]] || exit 0
+[[ -f "$DOD_GATE_SCRIPT" ]] || exit 0
 
-exec "$DOD_GATE_SCRIPT"
+# Invoca via "bash <script>" (não "[[ -x ]] && exec") — no Windows
+# (NTFS/core.fileMode=false), o bit +x pode nunca refletir o estado real do
+# arquivo. Ver docs/adr/0012-suporte-windows-hooks.md.
+exec bash "$DOD_GATE_SCRIPT"

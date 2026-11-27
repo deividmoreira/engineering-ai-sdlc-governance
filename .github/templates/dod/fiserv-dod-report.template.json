@@ -5,6 +5,7 @@
   "branchName": "{{BRANCH_NAME}}",
   "commitSha": "{{COMMIT_SHA}}",
   "generatedAt": "{{ISO_TIMESTAMP}}",
+  "frameworkVersion": "{{FRAMEWORK_VERSION}}",
   "agentVersion": "fiserv-dod@v1",
   "rulesVersion": "dod-rules@v1",
   "author": "fiserv-dod",

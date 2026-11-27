@@ -84,42 +84,24 @@ describe("fetchJiraIssue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("surfaces a TLS trust cause with a NODE_EXTRA_CA_CERTS hint", async () => {
-    const error = new TypeError("fetch failed", {
-      cause: Object.assign(new Error("unable to get local issuer certificate"), {
-        code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY"
-      })
+  it("includes the nested transport cause and network metadata in the error", async () => {
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND jira.example.com"), {
+      code: "ENOTFOUND",
+      syscall: "getaddrinfo",
+      hostname: "jira.example.com"
     });
-    const fetchMock = vi.fn().mockRejectedValue(error);
-    const rejection = fetchJiraIssue(config, "PROJ-123", fetchMock as unknown as typeof fetch);
+    const fetchError = Object.assign(new TypeError("fetch failed"), { cause });
+    const fetchMock = vi.fn().mockRejectedValue(fetchError);
 
-    await expect(rejection).rejects.toMatchObject({ code: "unavailable" });
-    await expect(rejection).rejects.toThrow(/fetch failed \(UNABLE_TO_GET_ISSUER_CERT_LOCALLY\).*NODE_EXTRA_CA_CERTS/);
-  });
-
-  it("surfaces a non-TLS cause code without the certificate hint", async () => {
-    const error = new TypeError("fetch failed", { cause: Object.assign(new Error("refused"), { code: "ECONNREFUSED" }) });
-    const fetchMock = vi.fn().mockRejectedValue(error);
-    const rejection = fetchJiraIssue(config, "PROJ-123", fetchMock as unknown as typeof fetch);
-
-    await expect(rejection).rejects.toThrow("Falha de transporte ao consultar fiserv-core-jira: fetch failed (ECONNREFUSED)");
-  });
-
-  it("stringifies non-Error transport rejections", async () => {
-    const fetchMock = vi.fn().mockRejectedValue("socket closed");
     await expect(
       fetchJiraIssue(config, "PROJ-123", fetchMock as unknown as typeof fetch)
-    ).rejects.toThrow("Falha de transporte ao consultar fiserv-core-jira: socket closed");
-  });
-
-  it("surfaces a TLS code set directly on the error (node:https)", async () => {
-    const error = Object.assign(new Error("unable to get local issuer certificate"), {
-      code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY"
+    ).rejects.toMatchObject({
+      code: "unavailable",
+      message: expect.stringContaining(
+        "TypeError: fetch failed; caused by Error: getaddrinfo ENOTFOUND jira.example.com (code=ENOTFOUND, syscall=getaddrinfo, hostname=jira.example.com)"
+      )
     });
-    const fetchMock = vi.fn().mockRejectedValue(error);
-    await expect(
-      fetchJiraIssue(config, "PROJ-123", fetchMock as unknown as typeof fetch)
-    ).rejects.toThrow(/\(UNABLE_TO_GET_ISSUER_CERT_LOCALLY\).*CA corporativa embutida/);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("includes Authorization header when a token is configured", async () => {

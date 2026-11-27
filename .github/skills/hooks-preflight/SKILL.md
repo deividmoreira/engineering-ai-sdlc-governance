@@ -51,6 +51,7 @@ npx --no-install 1flow-sdlc update --target . --json
 
 - Binário `1flow-sdlc` não encontrado (`npx` não resolveu) → indisponibilidade de ferramenta, não falha de verificação — seguir normalmente sem repetir a tentativa
 - Sem `git` ou fora de um repositório → não aplicável, seguir normalmente
+- **Ferramenta de terminal (`execute`) indisponível ou negada** (não listada em `tools:` desta execução, workspace não confiável, processo não inicia) → não é possível executar este comando; siga o protocolo de aviso de `.github/skills/environment-preflight/SKILL.md` (seção D) uma única vez e prossiga sem bloquear o agente
 - Qualquer falha de reparo → registrar como observação no plano/checkpoint/relatório (não bloqueia o fluxo do agente nem é um dos 7 critérios do DoD)
 
 ## Diferença em relação à consulta Jira sob demanda

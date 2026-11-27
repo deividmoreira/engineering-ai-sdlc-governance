@@ -32,17 +32,24 @@
 #
 # Uso:
 #   jq -n \
-#     --argjson prevLedger "$PREV_LEDGER_OR_NULL" \
+#     --slurpfile prevLedger "$PREV_LEDGER_FILE" \
 #     --slurpfile turnsSessions "$CANDIDATE_TURNS_SESSIONS_FILE" \
 #     --slurpfile markerLines "$CANDIDATE_MARKERS_NDJSON_FILE" \
 #     --arg repo "$REPO_NAME" \
 #     --arg remoteHash "$REMOTE_HASH" \
 #     --arg branch "$BRANCH" \
 #     --arg branchSlug "$SLUG" \
+#     --arg jiraKey "$JIRA_KEY" \
 #     --arg now "$NOW_ISO" \
 #     --argjson branchStartMs "$BRANCH_START_MS_OR_NULL" \
 #     -f claims.jq
 #
+# $prevLedger chega via --slurpfile (nunca --argjson) para nao depender do
+# limite de tamanho de linha de comando do SO (ARG_MAX no Linux/macOS, bem
+# menor no Windows/CreateProcess) — o ledger cresce sem teto e eventualmente
+# estouraria esse limite se fosse passado como argumento literal. slurpfile
+# le o conteudo via arquivo, nao via argv, entao o tamanho do ledger deixa
+# de ser um vetor de falha aqui (mesmo raciocinio de ADR-0012).
 # $branchStartMs (ver ADR-0007, emenda a esta ADR-0002, por sua vez emendada
 # pela ADR-0009): epoch ms do "nascimento" da branch atual nesta maquina —
 # ver tel_branch_start_ms() em lib/common.sh para a cascata completa
@@ -70,6 +77,49 @@
 
 def emptyLedger: { watermark: null, turns: {}, markers: {} };
 
+# branchMatches($declared; $currentBranchSlug; $jiraKey): comparacao
+# TOLERANTE entre o `branchSlug` auto-declarado por um marcador e o slug da
+# branch atual — usada SOMENTE para decidir veto/cross-check, nunca para
+# conceder posse (ver adr/0013-canonicalizacao-branch-marcador-e-estado-via-
+# arquivo.md, que emenda a ADR-0009 acima). Motivo: agentes diferentes ja
+# emitiram formatos distintos da MESMA branch (`feature/LBCO-9001`,
+# `feature__LBCO-9001` — slug de nome de arquivo do fiserv-plan/fiserv-dod,
+# `FEATURE-lbco-9001`), o que antes desta correcao vetava o turno por um
+# falso positivo de divergencia. Considerado equivalente (case-insensitive):
+#   (a) o declarado e o slug atual sao iguais apos tratar "__" como "-"; ou
+#   (b) o declarado e exatamente a chave Jira da branch atual ($jiraKey).
+# Branch REALMENTE diferente (inclusive a branch base, main/develop/master)
+# continua divergindo e, portanto, vetando — esta funcao so amplia a
+# igualdade para formas equivalentes da MESMA branch, nunca afrouxa o veto
+# entre branches distintas. Copia identica (ver teste de paridade) em
+# aggregate.jq e repair-claims.jq — nao unificado via `jq -L` por risco de
+# resolucao de caminho de modulo no Git Bash/MSYS (Windows).
+def branchMatches($declared; $currentBranchSlug; $jiraKey):
+  ($declared // "" | ascii_downcase | gsub("__"; "-")) as $d
+  | ($currentBranchSlug // "" | ascii_downcase | gsub("__"; "-")) as $b
+  | ($jiraKey // "") as $jk
+  | ($d == $b) or ($jk != "" and $d == ($jk | ascii_downcase));
+
+# ownerMarker($group): entre os marcadores de UM MESMO requestId, o marcador
+# que de fato representa o AGENTE PAI deste turno — usado para decidir o
+# veto de branch/repo (secao 2b) sem deixar um subagente embutido (ex.:
+# Explore, ou qualquer fiserv-* chamado via runSubagent) vetar o turno
+# inteiro do pai so porque o proprio marcador do subagente nao segue o
+# protocolo de branch=/repo= (ver adr/0014-atribuicao-por-origem-de-
+# marcador-e-subagentes-embutidos.md, que generaliza a regra anterior
+# "maior ordinal vence" — antes desta correcao, um marcador de subagente
+# emitido POR ULTIMO no transcript podia vencer por ordinal mesmo sendo
+# origin="subagent"). Preferencia: maior `ordinal` entre os marcadores com
+# origin != "subagent"; se nenhum marcador do grupo tiver essa marcacao
+# (ledger/transcript anterior a esta correcao, sem o campo `origin`), cai
+# no comportamento anterior (maior ordinal do grupo inteiro) — compatibil-
+# idade retroativa, nunca quebra ledgers existentes.
+def ownerMarker($group):
+  ( [ $group[] | select((.origin // null) != "subagent") ] ) as $nonSubagent
+  | if ($nonSubagent | length) > 0 then ($nonSubagent | max_by(.ordinal))
+    else ($group | max_by(.ordinal))
+    end;
+
 # Verdadeiro se a entrada do ledger (turno) pertence ao repo+branch atuais —
 # mesma logica de claimedByUs em aggregate.jq, duplicada aqui pois claims.jq
 # roda antes e independentemente daquele arquivo.
@@ -91,7 +141,7 @@ def toEpochMs:
   else null
   end;
 
-($prevLedger // emptyLedger) as $base
+($prevLedger[0] // emptyLedger) as $base
 | ($turnsSessions[0] // []) as $sessions
 | ($markerLines // []) as $markers
 
@@ -134,13 +184,22 @@ def toEpochMs:
 #         participam — fail-open (ausencia de ambos os campos opcionais nao
 #         veta nada, mantendo o comportamento anterior de "quem commitar
 #         primeiro reivindica" para o caso multi-root sem marcador).
+#
+#         Fase 2 (adr/0013): quando varios marcadores de UM MESMO requestId
+#         chegam (agente pai + subagentes embutidos no mesmo turno), apenas
+#         o de MAIOR `ordinal` (o ultimo emitido — por contrato, o do agente
+#         pai, que emite o proprio marcador por ultimo) decide o veto. Um
+#         subagente como o Explore, que nao segue o protocolo de branch=,
+#         nao pode mais vetar o turno inteiro do agente pai. A comparacao de
+#         branch usa branchMatches (tolerante a formato), a de repo
+#         permanece exata.
 | ( $markers
+    | map(select((.requestId // null) != null))
+    | group_by(.requestId)
+    | map(ownerMarker(.))
     | map(select(
-        (.requestId // null) != null
-        and (
-          ((.repoName // null) != null and .repoName != $repo)
-          or ((.branchSlug // null) != null and .branchSlug != $branchSlug)
-        )
+        ((.repoName // null) != null and .repoName != $repo)
+        or ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))
       ))
     | map({ (.requestId): true })
     | add // {}
