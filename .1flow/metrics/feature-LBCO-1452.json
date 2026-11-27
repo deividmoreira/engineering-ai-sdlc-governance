@@ -6758,8 +6758,8 @@
       "turnState": null
     }
   ],
-  "frameworkVersion": "2.0.16",
-  "generatedAt": "2026-11-27T20:01:54Z",
+  "frameworkVersion": "2.0.17",
+  "generatedAt": "2026-11-27T20:04:33Z",
   "generator": "1flow-usage-telemetry",
   "identity": {
     "hostType": "vscode",
@@ -6791,13 +6791,13 @@
   },
   "schemaVersion": "1.0",
   "scope": {
-    "baseCommit": "744d55b",
+    "baseCommit": "0ae8a42",
     "branch": "feature/LBCO-1452",
-    "branchStartMs": 1795636907000,
+    "branchStartMs": 1795637067000,
     "branchStartSource": "lookback-cap",
     "featureKey": null,
     "featureKeySource": "no-contexts-dir",
-    "headCommit": "744d55b",
+    "headCommit": "0ae8a42",
     "jiraKey": "LBCO-1452",
     "remoteHash": "57b092aff83ffe9cc762c71df2f487a7c3296fffabc3e3361167b7c8d1fcea13",
     "repository": "onefiserv-flow-framework"
@@ -6838,7 +6838,7 @@
     "completionTokens": 789169,
     "copilotCredits": 8204.912774999999,
     "filesTouched": 60,
-    "linesAdded": 10445,
+    "linesAdded": 11010,
     "linesRemoved": 144,
     "promptTokens": 9080304,
     "sessions": 6,
@@ -6851,6 +6851,6 @@
   "window": {
     "activeDays": 3,
     "firstEventAt": 1795003723385,
-    "lastEventAt": "2026-11-27T20:01:54Z"
+    "lastEventAt": "2026-11-27T20:04:33Z"
   }
 }
