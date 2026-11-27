@@ -237,6 +237,31 @@ describe("manifest integrity", () => {
 
     expect(errors).toEqual([]);
     expect(selectedAssets).toContain("templates");
+    expect(selectedAssets).toContain("1flow-version");
+  });
+
+  it("every selective preset includes 1flow-version so consumers always receive the framework version file", async () => {
+    const { manifest } = await loadManifest(MANIFEST_PATH);
+    const selectivePresets = Object.keys(manifest.presets).filter(
+      (presetName) => !["all", "governance-maintainer"].includes(presetName)
+    );
+
+    expect(selectivePresets.length).toBeGreaterThan(0);
+
+    for (const presetName of selectivePresets) {
+      const { selectedAssets, errors } = resolveSelection({
+        manifest,
+        presets: [presetName],
+        includes: [],
+        excludes: []
+      });
+
+      expect(errors, `preset '${presetName}' should resolve without errors`).toEqual([]);
+      expect(
+        selectedAssets,
+        `preset '${presetName}' should include 1flow-version`
+      ).toContain("1flow-version");
+    }
   });
 
   it("every selective preset that lists agents/fiserv-dod.agent.md resolves its required templates via dependencies", async () => {

@@ -20,6 +20,7 @@ Após executar todas as etapas, emita o relatório final **obrigatoriamente** ne
 
 **Tarefa**: [nome/descrição]
 **Data**: [data atual]
+**Framework**: v[frameworkVersion]
 **Revisor AI**: fiserv-dod
 **Task Context**: [path do arquivo de contexto | Nenhum]
 

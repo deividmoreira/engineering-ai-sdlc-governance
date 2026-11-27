@@ -18,7 +18,7 @@ O que a extração **não sabe** é o **significado**: qual etapa do fluxo SDLC 
 Ao concluir sua execução (última linha da resposta, após qualquer handoff), todo agente 1Flow **deve** emitir uma única linha de resumo em texto puro — legível para quem está lendo o chat e, ao mesmo tempo, a própria fonte estruturada da telemetria:
 
 ```
-[1flow-usage] agent=fiserv-dod outcome=approved skills=coverage-enforcement handoff=fiserv-release risk=alto branch=feature-LBCO-1033 repo=ai-sdlc-workflow-ui [/1flow-usage]
+[1flow-usage] agent=fiserv-dod version=2.0.16 outcome=approved skills=coverage-enforcement handoff=fiserv-release risk=alto branch=feature-LBCO-1033 repo=ai-sdlc-workflow-ui [/1flow-usage]
 ```
 
 Gramática: prefixo literal `[1flow-usage] ` + pares `chave=valor` separados por espaço (sem espaço dentro do valor) + sufixo literal ` [/1flow-usage]`. Nunca HTML, nunca JSON.
@@ -28,6 +28,7 @@ Gramática: prefixo literal `[1flow-usage] ` + pares `chave=valor` separados por
 | Rótulo no marcador | Campo canônico (schema de métricas) | Tipo | Valores | Obrigatório |
 |---|---|---|---|---|
 | `agent` | `agent` | slug | `^[a-z][a-z0-9-]*$` (ex.: `fiserv-dod`) | Sim |
+| `version` | `frameworkVersion` | semver | `^v?[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9._-]+)?$` (máx. 40 chars; emitir sem `v`, ex.: `2.0.16`) | Não |
 | `outcome` | `outcome` | enum | `approved`, `blocked`, `completed`, `error`, `n/a` | Sim |
 | `skills` | `skills` | lista separada por vírgula, sem espaços | slugs de `.github/skills/` efetivamente aplicadas | Não |
 | `instructions` | `instructions` | lista separada por vírgula, sem espaços | slugs de `.github/instructions/*.instructions.md` **declarados** como relevantes para esta execução (schema 5.0) — mesma validação de `skills`, sempre classificado como declaração do próprio agente, nunca como confirmação de leitura/aplicação | Não |
@@ -35,12 +36,14 @@ Gramática: prefixo literal `[1flow-usage] ` + pares `chave=valor` separados por
 | `risk` | `riskLevel` | enum | `baixo`, `medio`, `alto`, `critico` | Não |
 | `blocking` | `blockingFindings` | inteiro (0-9999) | contagem de itens `[BLOCKING]` ou bloqueios do DoD | Não |
 | `files` | `filesPlanned` | inteiro (0-9999) | contagem de arquivos criados/alterados no plano ou implementação | Não |
-| `branch` | `branchSlug` | slug-"loose" (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`) | slug da branch atual, mesma regra de `tel_branch_slug()` (ex.: `feature-LBCO-1033`) | Não |
+| `branch` | `branchSlug` | slug-"loose" (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`) | slug da branch atual, **sempre** derivado pela regra de `tel_branch_slug()`: substituir `/` por `-` (nunca `__`), remover `..`, demais caracteres fora de `[A-Za-z0-9._-]` viram `-` (ex.: `feature/LBCO-1033` → `feature-LBCO-1033`) | Não |
 | `repo` | `repoName` | slug-"loose" (mesmo padrão acima) | nome do repositório atual (ex.: `ai-sdlc-workflow-ui`) | Não |
 
 > `branch`/`repo` são **auto-declarados** pelo agente a partir do contexto que ele já enxerga (branch/repo atuais) e servem apenas como **cross-check e desempate** — nunca substituem o ledger de posse (`claims.jq`) como fonte de atribuição, pois um marcador é texto emitido pelo próprio modelo e pode, no limite, estar desatualizado ou incorreto. Divergência é contabilizada em `quality.branchMarkerMismatches`, nunca corrige o dado silenciosamente.
+>
+> **Formato único e obrigatório de `branch=`** (ver tabela de slugs em `.github/skills/environment-preflight/SKILL.md`): a derivação acima é a **única** forma aceita — nunca emita `__` (reservado ao nome de arquivo de `fiserv-plan`/`fiserv-dod`, campo diferente deste), nunca emita apenas a chave Jira isolada (ex.: `LBCO-1033` sem o prefixo da branch) e nunca emita sentinelas (`none`, `n/a`, `unknown`, `dev`, ou `main`/`master` por suposição quando a branch real não foi resolvida) — se a branch não puder ser resolvida pelo protocolo de `environment-preflight`, **omita o rótulo**. Apenas agentes `fiserv-*` emitem este marcador; subagentes genéricos de exploração (ex.: `Explore`) não o emitem. O coletor (`claims.jq`/`aggregate.jq`) tolera formatos equivalentes da MESMA branch (case-insensitive, `__` tratado como `-`, chave Jira isolada) como **defesa em profundidade** contra marcadores antigos ou de terceiros — isso nunca é um contrato alternativo para novos marcadores.
 
-> **Como resolver `branch`** (ver `.github/skills/environment-preflight/SKILL.md`): o agente **top-level** resolve pela leitura de `.git/HEAD` (sem terminal), com fallback para terminal e depois pergunta ao usuário — **nunca** usar `main`/`master` por suposição. Um agente invocado como **subagente** usa a branch recebida na linha `Branch:` do prompt de delegação do agente pai. Se nenhum método resolver, **omita o rótulo** em vez de adivinhar.
+> **Como resolver `branch` e `version`** (ver `.github/skills/environment-preflight/SKILL.md`): o agente **top-level** resolve `branch` pela leitura de `.git/HEAD` (sem terminal) e `version` pela seção F (`.github/.onefiserv-ai-flow-install.json` → `.github/1flow-version` → `app/package.json`) — **nunca** usar `main`/`master` ou uma versão por suposição. Um agente invocado como **subagente** usa os valores recebidos nas linhas `Branch:` e `Framework-Version:` do prompt de delegação do agente pai. Se nenhum método resolver, **omita o rótulo** em vez de adivinhar.
 
 ### Regras invioláveis
 
