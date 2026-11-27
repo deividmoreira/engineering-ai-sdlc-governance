@@ -37,6 +37,7 @@
 #     --arg remoteHash "$REMOTE_HASH" \
 #     --arg branch "$BRANCH" \
 #     --arg branchSlug "$BRANCH_SLUG" \
+#     --arg jiraKey "$JIRA_KEY" \
 #     --arg now "$NOW_ISO" \
 #     --argjson newBranchStartMs "$NEW_BRANCH_START_MS_OR_NULL" \
 #     -f repair-claims.jq
@@ -62,6 +63,15 @@ def claimedByUs($entry):
     or (($entry.remoteHash // "") == "" and ($entry.repo // "") == $repo)
   );
 
+# branchMatches($declared; $currentBranchSlug; $jiraKey): copia IDENTICA da
+# definicao em claims.jq/aggregate.jq (ver claims.jq para a motivacao e o
+# teste de paridade) — comparacao TOLERANTE usada no reparo retroativo.
+def branchMatches($declared; $currentBranchSlug; $jiraKey):
+  ($declared // "" | ascii_downcase | gsub("__"; "-")) as $d
+  | ($currentBranchSlug // "" | ascii_downcase | gsub("__"; "-")) as $b
+  | ($jiraKey // "") as $jk
+  | ($d == $b) or ($jk != "" and $d == ($jk | ascii_downcase));
+
 ($prevLedger[0] // { watermark: null, turns: {}, markers: {} }) as $base
 | ($turnsSessions[0] // []) as $sessions
 | ($markerLines // []) as $freshMarkers
@@ -74,8 +84,13 @@ def claimedByUs($entry):
 
 # branchSlug/repoName declarados por marcador re-extraído AGORA, indexado
 # por requestId resolvido (mesma forma de $vetoedRequestIds em claims.jq).
+# Fase 2 (adr/0013): quando varios marcadores do MESMO requestId existem
+# (agente pai + subagentes embutidos), so o de MAIOR `ordinal` participa
+# — mesma regra de claims.jq/aggregate.jq.
 | ( $freshMarkers
     | map(select((.requestId // null) != null))
+    | group_by(.requestId)
+    | map(max_by(.ordinal))
     | map({ key: .requestId, value: { branchSlug: (.branchSlug // null), repoName: (.repoName // null) } })
     | from_entries
   ) as $markerDeclByRequestId
@@ -102,7 +117,7 @@ def claimedByUs($entry):
             ),
             reasonMarker: (
               if ($decl != null) and (
-                (($decl.branchSlug // null) != null and $decl.branchSlug != $branchSlug)
+                (($decl.branchSlug // null) != null and (branchMatches($decl.branchSlug; $branchSlug; $jiraKey) | not))
                 or (($decl.repoName // null) != null and $decl.repoName != $repo)
               )
               then "marcador correlacionado declara branch/repo diferente (veto retroativo, ADR-0009)"
@@ -131,7 +146,7 @@ def claimedByUs($entry):
 # marcador ainda é legível).
 | ( $freshMarkers
     | map(select(
-        ((.branchSlug // null) != null and .branchSlug != $branchSlug)
+        ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))
         or ((.repoName // null) != null and .repoName != $repo)
       ))
     | map((.sessionId // "") + "#" + ((.ordinal // 0) | tostring))

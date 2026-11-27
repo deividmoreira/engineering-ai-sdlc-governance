@@ -1,7 +1,8 @@
 {
   "schemaVersion": "1.0",
   "generator": "1flow-usage-telemetry",
-  "collectorVersion": "usage-telemetry@v7",
+  "collectorVersion": "usage-telemetry@v12",
+  "frameworkVersion": "{{FRAMEWORK_VERSION_OR_NULL}}",
   "generatedAt": "{{ISO_TIMESTAMP}}",
   "identity": {
     "userHash": "{{SHA256_EMAIL}}",

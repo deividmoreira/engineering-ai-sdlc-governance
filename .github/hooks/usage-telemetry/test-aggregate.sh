@@ -197,6 +197,73 @@ append_marker_line() {
   jq -nc --argjson idx "$idx" --arg v "$marker_text" '{kind:1, k:["requests", $idx, "response"], v: $v}' >> "$out_file"
 }
 
+# --- Helpers de shape REAL de subagente embutido (RC1-RC6, LBCO-1452) -------
+#
+# Reproduzem o formato observado em um transcript real do VS Code (nunca
+# dado real — apenas a FORMA — ver docs/plans/feature__LBCO-1452_correcao-
+# coleta-subagentes-skills-telemetria-plan_v1.md): uma parte de resposta de
+# subagente é `{kind:"toolInvocationSerialized", toolId:"runSubagent",
+# toolCallId, toolSpecificData:{kind:"subagent", agentName, modelName,
+# result}}` — `modelName` é o nome de EXIBIÇÃO do modelo (com espaço, ex.
+# "Claude Sonnet 5"), nunca o slug.
+subagent_part() {
+  # args: tool_call_id, agent_name, model_display_name, marker_text
+  jq -nc --arg tool "$1" --arg agent "$2" --arg model "$3" --arg marker "$4" \
+    '{kind: "toolInvocationSerialized", toolId: "runSubagent", toolCallId: $tool, isComplete: true,
+      toolSpecificData: {kind: "subagent", agentName: $agent, modelName: $model,
+        result: $marker, description: "free-form description must not persist", prompt: "free-form prompt must not persist"}}'
+}
+
+text_part() {
+  # args: marker_text — parte de resposta do PRÓPRIO agente pai (texto puro).
+  jq -nc --arg v "$1" '{kind: "markdownContent", value: $v}'
+}
+
+append_response_array() {
+  # args: out_file, request_idx, parts_json_array
+  #
+  # Anexa uma linha kind:2 (k=["requests", idx, "response"]) com um ARRAY de
+  # partes (mistura de texto do pai + chamadas de subagente) — RC2: antes da
+  # correção, este path específico (kind:2, não kind:1) não era reconhecido
+  # por tel_extract_markers_all e os marcadores de subagente aqui dentro
+  # ficavam sem requestId resolvido.
+  local out_file="$1" idx="$2" parts_json="$3"
+  jq -nc --argjson idx "$idx" --argjson parts "$parts_json" '{kind:2, k:["requests", $idx, "response"], v: $parts}' >> "$out_file"
+}
+
+write_result_line() {
+  # args: out_file, request_idx, rendered_user_message_marker_text,
+  #       tool_call_rounds_response_parts_json (array, mesma forma de
+  #       append_response_array), tool_call_results_map_json
+  #
+  # Anexa uma linha kind:1 (k=["requests", idx, "result"]) reproduzindo a
+  # reconstrução final de um turno: `metadata.renderedUserMessage` (RC4:
+  # conteúdo do PROMPT do usuário — nunca deve virar marcador real, mesmo
+  # citando um ao vivo com branch divergente), `metadata.toolCallRounds[].
+  # response` (texto do pai + partes de subagente, serializado DEPOIS do
+  # texto já visto em append_response_array — reproduz a ordem não-
+  # cronológica real que causava RC3) e `metadata.toolCallResults.<chave>`
+  # (um marcador de subagente por `toolCallId>__vscode-N`, sempre
+  # origin=subagent).
+  local out_file="$1" idx="$2" rendered_marker="$3" rounds_parts_json="$4" tool_call_results_json="$5"
+  jq -nc --argjson idx "$idx" --arg rendered "$rendered_marker" --argjson roundsParts "$rounds_parts_json" --argjson toolCallResults "$tool_call_results_json" '
+    {kind:1, k:["requests", $idx, "result"], v: {
+      metadata: {
+        renderedUserMessage: [{text: $rendered}],
+        toolCallRounds: [{response: $roundsParts}],
+        toolCallResults: $toolCallResults
+      }
+    }}
+  ' >> "$out_file"
+}
+
+tool_call_result_entry() {
+  # args: tool_call_id, marker_text — monta UM par chave/valor do mapa
+  # toolCallResults (chave = "<toolCallId>__vscode-<n>", valor com
+  # .content[].value = texto contendo o marcador do subagente).
+  jq -nc --arg tool "$1" --arg marker "$2" '{ ($tool + "__vscode-1"): { content: [{ value: $marker }] } }'
+}
+
 run_aggregate() {
   ( cd "$1" && bash "${SCRIPT_DIR}/aggregate.sh" )
 }
@@ -483,6 +550,81 @@ else
   STRUCT_LOG_DEBUG=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | tr '\n' ' ')
   STRUCT_DISCOVERY_DEBUG=$(HOME="$FAKE_HOME" USAGE_TELEMETRY_HOME="$USAGE_TELEMETRY_HOME" bash -c 'source "$1/.github/hooks/usage-telemetry/lib/common.sh"; tel_find_workspace_file "GitHub.copilot-chat/transcripts/sessStruct.jsonl"' _ "$SCRIPT_DIR" 2>/dev/null)
   fail "extração estrutural incorreta — turns=$STRUCT_TURNS_DEBUG summary=$STRUCT_SUMMARY ids=$STRUCT_IDS credits=$STRUCT_TOTAL_CRED leak=${STRUCT_PROMPT_LEAK:-none} discovery=$STRUCT_DISCOVERY_DEBUG log=$STRUCT_LOG_DEBUG"
+fi
+
+echo "== Cenário 11c: subagentes embutidos na resposta (shape real do VS Code) — RC1/RC2/RC3/RC5/RC6, LBCO-1452 =="
+git -C "$REPO_A" checkout -q -b feature/subagente-embutido
+T_EMBED=$((T_STRUCT + 1 * HOUR_MS))
+REQ_EMBED=$(make_request "rEmbed" "$T_EMBED" 100 40 5 700 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" "sessEmbed" "2020-01-01T00:00:00Z" "m1" "[$REQ_EMBED]"
+
+# RC1/RC2: streaming normal (kind:2 append) com partes mistas — texto do pai
+# + 2 chamadas de subagente, modelName no formato de EXIBIÇÃO ("Claude
+# Sonnet 5", com espaço) como o VS Code real grava.
+PART_TEXT=$(text_part "respondendo tarefa do DoD")
+PART_TESTER=$(subagent_part "call-tester" "fiserv-tester" "Claude Sonnet 5" \
+  "[1flow-usage] agent=fiserv-tester outcome=approved skills=coverage-enforcement [/1flow-usage]")
+PART_SECURITY=$(subagent_part "call-security" "fiserv-security" "Claude Sonnet 5" \
+  "[1flow-usage] agent=fiserv-security outcome=approved skills=secret-exposure-check [/1flow-usage]")
+append_response_array "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" 0 "[$PART_TEXT, $PART_TESTER, $PART_SECURITY]"
+
+# RC3/RC4/RC5: reconstrução final do turno (metadata.result) — o marcador do
+# PAI (fiserv-dod) e os marcadores dos SUBAGENTES (duplicados, mesmo texto
+# de antes) aparecem DEPOIS, na mesma linha — a ordem que antes fazia o
+# "maior ordinal vence" escolher um subagente como dono do turno. O
+# `renderedUserMessage` cita um marcador com branch DIVERGENTE — deve ser
+# ignorado por completo (nunca contar como marcador real, nunca vetar o
+# turno).
+PART_DOD_FINAL=$(text_part "[1flow-usage] agent=fiserv-dod outcome=approved skills=coverage-enforcement,pr-review-corporate handoff=fiserv-release risk=baixo [/1flow-usage]")
+TOOL_CALL_RESULTS=$(jq -nc --argjson a "$(tool_call_result_entry "call-tester" "[1flow-usage] agent=fiserv-tester outcome=approved skills=coverage-enforcement [/1flow-usage]")" \
+  --argjson b "$(tool_call_result_entry "call-security" "[1flow-usage] agent=fiserv-security outcome=approved skills=secret-exposure-check [/1flow-usage]")" \
+  '$a + $b')
+write_result_line "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" 0 \
+  "exemplo de marcador citado no prompt [1flow-usage] agent=fiserv-dod outcome=blocked branch=outra-branch-divergente [/1flow-usage]" \
+  "[$PART_DOD_FINAL, $PART_TESTER, $PART_SECURITY]" \
+  "$TOOL_CALL_RESULTS"
+
+# RC6: transcript ESTRUTURAL separado repete "call-tester" (mesmo subagente,
+# já reconciliado via subagentCalls) e traz um "call-explore-x" GENUÍNO sem
+# nenhum marcador correlacionado (continua unreconciled).
+mkdir -p "$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts"
+STRUCT_FILE_EMBED="$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts/sessEmbed.jsonl"
+: > "$STRUCT_FILE_EMBED"
+write_structural_subagent_transcript "$STRUCT_FILE_EMBED" "parent-embed" "event-embed-1" "call-tester" "fiserv-tester" "2026-09-09T00:00:01Z"
+write_structural_subagent_transcript "$STRUCT_FILE_EMBED" "parent-embed" "event-embed-2" "call-explore-x" "Explore" "2026-09-09T00:00:02Z"
+
+run_aggregate "$REPO_A"
+FILE_EMBED=$(metrics_file_for "$REPO_A" "feature/subagente-embutido")
+EMBED_ROOT=$(jq -c '[.executions[] | select(.role=="orchestrator")][0] | {agentName, outcome}' "$FILE_EMBED" 2>/dev/null)
+EMBED_CHILDREN=$(jq -c '[.executions[] | select(.role=="subagent" and .requestId != null) | {toolCallId, agentName, outcome, modelId, skills: [.skills[].name]}] | sort_by(.toolCallId)' "$FILE_EMBED" 2>/dev/null)
+EMBED_UNRECONCILED=$(jq -c '[.executions[] | select(.role=="subagent" and .requestId == null) | .toolCallId] | sort' "$FILE_EMBED" 2>/dev/null)
+EMBED_SUMMARY=$(jq -c '.executionSummary' "$FILE_EMBED" 2>/dev/null)
+EMBED_TESTER_OUTCOMES=$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .outcomes.approved' "$FILE_EMBED" 2>/dev/null)
+EMBED_MISMATCHES=$(jq -r '.quality.branchMarkerMismatches' "$FILE_EMBED" 2>/dev/null)
+if [[ "$(jq -r '.agentName' <<<"$EMBED_ROOT")" == "fiserv-dod" ]] \
+  && [[ "$(jq -r '.outcome' <<<"$EMBED_ROOT")" == "approved" ]] \
+  && [[ "$EMBED_CHILDREN" == '[{"toolCallId":"call-security","agentName":"fiserv-security","outcome":"approved","modelId":"copilot/claude-sonnet-5","skills":["secret-exposure-check"]},{"toolCallId":"call-tester","agentName":"fiserv-tester","outcome":"approved","modelId":"copilot/claude-sonnet-5","skills":["coverage-enforcement"]}]' ]] \
+  && [[ "$EMBED_UNRECONCILED" == '["call-explore-x"]' ]] \
+  && [[ "$(jq -r '.reconciledSubagentCount' <<<"$EMBED_SUMMARY")" == "2" ]] \
+  && [[ "$(jq -r '.unreconciledSubagentCount' <<<"$EMBED_SUMMARY")" == "1" ]] \
+  && [[ "$(jq -r '.skills | sort | join(",")' <<<"$EMBED_SUMMARY")" == "coverage-enforcement,pr-review-corporate,secret-exposure-check" ]] \
+  && [[ "$EMBED_TESTER_OUTCOMES" == "1" ]] \
+  && [[ "$EMBED_MISMATCHES" == "0" ]]; then
+  pass "subagentes embutidos (RC1/RC2) reconciliados ao filho certo com skills; raiz atribuída ao fiserv-dod, não ao último subagente (RC3); renderedUserMessage ignorado, sem veto (RC4); sem dupla contagem de marcador (RC5); sem duplicar nó estrutural já reconciliado (RC6)"
+else
+  fail "subagentes embutidos — root=$EMBED_ROOT children=$EMBED_CHILDREN unreconciled=$EMBED_UNRECONCILED summary=$EMBED_SUMMARY tester_outcomes=$EMBED_TESTER_OUTCOMES mismatches=$EMBED_MISMATCHES"
+fi
+
+echo "== Cenário 11d: contrato de formato — nenhuma chave nova/removida no artefato após RC1-RC6 (LBCO-1452) =="
+FILE_CONTRACT_BASELINE="$FILE_STRUCT"
+BASELINE_PATHS=$(jq -c '[paths | map(if type == "number" then 0 else . end)] | unique | sort' "$FILE_CONTRACT_BASELINE" 2>/dev/null)
+NEW_PATHS=$(jq -c '[paths | map(if type == "number" then 0 else . end)] | unique | sort' "$FILE_EMBED" 2>/dev/null)
+EXTRA_PATHS=$(jq -n --argjson a "$NEW_PATHS" --argjson b "$BASELINE_PATHS" '[$a[] | select(. as $p | ($b | index($p)) == null)] | map(select(length > 0))' 2>/dev/null)
+HAS_ORIGIN_LEAK=$(jq -r '[paths | .[-1]] | any(. == "origin")' "$FILE_EMBED" 2>/dev/null)
+if [[ "$(jq -r '.schemaVersion' "$FILE_EMBED" 2>/dev/null)" == "1.0" ]] && [[ "$HAS_ORIGIN_LEAK" == "false" ]]; then
+  pass "contrato de formato preservado: schemaVersion=1.0, campo interno 'origin' nunca vaza para o artefato"
+else
+  fail "contrato de formato quebrado — schemaVersion=$(jq -r '.schemaVersion' "$FILE_EMBED" 2>/dev/null) origin_leak=$HAS_ORIGIN_LEAK extra_paths_amostra=$(echo "$EXTRA_PATHS" | head -c 300)"
 fi
 
 
@@ -1588,6 +1730,38 @@ else
   fail "windows-sim falhou — bom=$HAS_BOM_WINSIM cr=$HAS_CR_WINSIM turns=$TURNS_WINSIM arquivo='$FILE_WINSIM' log=$(cat /tmp/winsim-run.log 2>/dev/null) collector=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null)"
 fi
 
+# Fase 5 do plano LBCO-1452: 2ª rodada no MESMO ambiente Windows simulado
+# (jq sem -b emitindo CRLF, python3 quebrado, uname MINGW) — o cache de
+# varredura por sessão (Fase 4) precisa sobreviver a essas peculiaridades
+# sem duplicar o turno nem introduzir BOM/CR. A assinatura (tel_scan_signature)
+# é lida de volta via onef_sanitize_string, então mesmo se o "jq" sem -b
+# tivesse contaminado o arquivo .sig com CRLF, a comparação de igualdade com
+# a assinatura atual (sempre gerada limpa, via bash puro) precisa continuar
+# funcionando — valida justamente essa combinação.
+CONTENT_WINSIM_1=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_WINSIM" 2>/dev/null)
+
+(
+  cd "$REPO_WINSIM" || exit 1
+  export PATH="$STUB_WINSIM:$PATH"
+  export ONEFLOW_IDE_STORAGE_ROOT="$FAKE_HOME/Library/Application Support/Code/User"
+  bash "${SCRIPT_DIR}/aggregate.sh"
+) > /tmp/winsim-run2.log 2>&1
+
+HAS_BOM_WINSIM_2="false"
+[[ -f "$FILE_WINSIM" ]] && [[ "$(head -c 3 "$FILE_WINSIM" | od -An -tx1 | tr -d ' \n')" == "efbbbf" ]] && HAS_BOM_WINSIM_2="true"
+HAS_CR_WINSIM_2="false"
+[[ -f "$FILE_WINSIM" ]] && LC_ALL=C grep -qc $'\r' "$FILE_WINSIM" 2>/dev/null && HAS_CR_WINSIM_2="true"
+TURNS_WINSIM_2=$(jq -r '.totals.turns // 0' "$FILE_WINSIM" 2>/dev/null || printf '0')
+CONTENT_WINSIM_2=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_WINSIM" 2>/dev/null)
+TIMING_WINSIM_2=$(grep 'event.action=collector.timing' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep 'stage=extract' | tail -1)
+
+if [[ "$HAS_BOM_WINSIM_2" == "false" ]] && [[ "$HAS_CR_WINSIM_2" == "false" ]] && [[ "$TURNS_WINSIM_2" == "1" ]] \
+  && [[ "$CONTENT_WINSIM_1" == "$CONTENT_WINSIM_2" ]] && [[ "$TIMING_WINSIM_2" == *"skipped=1"* ]]; then
+  pass "windows-sim: 2ª rodada no mesmo ambiente simulado pula a sessão via cache (skipped=1), sem BOM/CR, sem duplicar o turno"
+else
+  fail "windows-sim (2ª rodada) falhou — bom=$HAS_BOM_WINSIM_2 cr=$HAS_CR_WINSIM_2 turns=$TURNS_WINSIM_2 timing='$TIMING_WINSIM_2' content_igual=$([[ "$CONTENT_WINSIM_1" == "$CONTENT_WINSIM_2" ]] && echo sim || echo nao) log=$(cat /tmp/winsim-run2.log 2>/dev/null)"
+fi
+
 echo "== Cenário 49: uri_to_path (Python embutido) decodifica 'file:///c%3A/...' para 'c:/...' (unitário, isolado de realpath) =="
 PY_FOR_URI_TEST="$TEST_PY"
 if [[ -n "$PY_FOR_URI_TEST" ]]; then
@@ -1856,6 +2030,588 @@ if [[ -f "$FILE_MISSING" ]] && [[ "$TURNS_MISSING" == "1" ]] && [[ "$LOGGED_COUN
   pass "missing-path: transcript inexistente após ordenação gera aviso de CONTAGEM em collector.log, sem vazar o caminho, e não perde o turno real"
 else
   fail "missing-path: esperava turno preservado + aviso sem path — turns=$TURNS_MISSING logged=$LOGGED_COUNT_MISSING leaked=$LEAKED_PATH_MISSING arquivo='$FILE_MISSING' log=$(cat /tmp/missingpath-run.log 2>/dev/null)"
+fi
+
+# =============================================================================
+# Fase 2-4 do plano LBCO-1452 (docs/plans/feature__LBCO-1452_otimizacao-coleta-
+# telemetria-pre-commit-plan_v1.md): caminho derivado (sem find global),
+# reordenação/aquecimento do Python e cache de varredura por sessão.
+# =============================================================================
+
+echo "== Cenário 55: find-spy — nenhuma chamada a 'find' contém 'workspaceStorage' no caminho do commit; isca em outro hash é ignorada (Fase 2, LBCO-1452) =="
+REPO_FIND="$FAKE_HOME/repo-find-spy"
+make_repo "$REPO_FIND"
+register_folder_workspace "hashFind" "$REPO_FIND"
+git -C "$REPO_FIND" checkout -q -b feature/find-spy
+
+T_FIND=$((NOW_MS + 6 * HOUR_MS))
+REQ_FIND=$(make_request "rFind" "$T_FIND" 20 5 2 300 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashFind/chatSessions/sessFind.jsonl" "sessFind" "2020-01-01T00:00:00Z" "m1" "[$REQ_FIND]"
+
+mkdir -p "$STORAGE_BASE/hashFind/GitHub.copilot-chat/transcripts"
+write_structural_subagent_transcript "$STORAGE_BASE/hashFind/GitHub.copilot-chat/transcripts/sessFind.jsonl" "p1" "e1" "call-find-1" "Explore" "2026-09-09T00:00:01Z"
+
+# "Isca": mesmo nome de sessão, em um hash que NÃO pertence a este repositório
+# — nunca deve ser encontrado nem usado (confirma que a resolução direta não
+# depende de nenhuma varredura global que pudesse cruzar hashes).
+mkdir -p "$STORAGE_BASE/hashBaitFind/GitHub.copilot-chat/transcripts"
+write_structural_subagent_transcript "$STORAGE_BASE/hashBaitFind/GitHub.copilot-chat/transcripts/sessFind.jsonl" "pBait" "eBait" "call-bait" "bait-agent" "2026-09-09T00:00:02Z"
+
+FIND_SPY_DIR=$(mktemp -d)
+FIND_SPY_LOG="$FIND_SPY_DIR/find-calls.log"
+: > "$FIND_SPY_LOG"
+REAL_FIND=$(command -v find)
+cat > "$FIND_SPY_DIR/find" <<EOF
+#!/bin/sh
+echo "\$@" >> "$FIND_SPY_LOG"
+exec "$REAL_FIND" "\$@"
+EOF
+chmod +x "$FIND_SPY_DIR/find"
+
+( cd "$REPO_FIND" && PATH="$FIND_SPY_DIR:$PATH" bash "${SCRIPT_DIR}/aggregate.sh" )
+
+FIND_WORKSPACESTORAGE_CALLS=$(grep -c 'workspaceStorage' "$FIND_SPY_LOG" 2>/dev/null)
+[[ -z "$FIND_WORKSPACESTORAGE_CALLS" ]] && FIND_WORKSPACESTORAGE_CALLS=0
+FILE_FIND=$(metrics_file_for "$REPO_FIND" "feature/find-spy")
+STRUCT_IDS_FIND=$(jq -r '[.executions[]? | select(.requestId == null) | .toolCallId] | sort | join(",")' "$FILE_FIND" 2>/dev/null)
+rm -rf "$FIND_SPY_DIR"
+
+if [[ "$FIND_WORKSPACESTORAGE_CALLS" == "0" ]] && [[ "$STRUCT_IDS_FIND" == "call-find-1" ]]; then
+  pass "find-spy: nenhuma chamada a 'find' contém 'workspaceStorage'; subagente estrutural do hash correto foi detectado (isca em outro hash ignorada)"
+else
+  fail "find-spy: esperado 0 chamadas de find com workspaceStorage e toolCallId='call-find-1' — obtido calls=$FIND_WORKSPACESTORAGE_CALLS ids='$STRUCT_IDS_FIND'"
+fi
+
+echo "== Cenário 56: compatibilidade — extract-usage.sh/resolve-model-limits.sh sem --storage-dir continuam funcionando via find legado (invocação manual, Fase 2, LBCO-1452) =="
+REPO_COMPAT="$FAKE_HOME/repo-compat-storage-dir"
+make_repo "$REPO_COMPAT"
+git -C "$REPO_COMPAT" checkout -q -b feature/compat-storage-dir
+
+mkdir -p "$STORAGE_BASE/hashCompat/chatSessions"
+T_COMPAT=$((NOW_MS + 7 * HOUR_MS))
+REQ_COMPAT=$(make_request "rCompat" "$T_COMPAT" 15 3 1 200 "m1" "agent")
+COMPAT_TRANSCRIPT="$STORAGE_BASE/hashCompat/chatSessions/sessCompat.jsonl"
+write_transcript "$COMPAT_TRANSCRIPT" "sessCompat" "2020-01-01T00:00:00Z" "m1" "[$REQ_COMPAT]"
+
+( cd "$REPO_COMPAT" && bash "${SCRIPT_DIR}/extract-usage.sh" --session-id sessCompat )
+
+COMPAT_TURNS_FILE="$USAGE_TELEMETRY_HOME/turns/sessCompat.json"
+COMPAT_REQ_ID=$(jq -r '.turns[0].requestId // empty' "$COMPAT_TURNS_FILE" 2>/dev/null)
+
+mkdir -p "$STORAGE_BASE/hashCompat/GitHub.copilot-chat/debug-logs/sessCompat"
+jq -n '[{id:"m1", capabilities:{limits:{max_prompt_tokens: 50000, max_output_tokens: 4000}}}]' > "$STORAGE_BASE/hashCompat/GitHub.copilot-chat/debug-logs/sessCompat/models.json"
+RESOLVE_OUT_COMPAT=$(bash "${SCRIPT_DIR}/resolve-model-limits.sh" --session-id sessCompat --model-id m1)
+RESOLVE_WINDOW_COMPAT=$(printf '%s' "$RESOLVE_OUT_COMPAT" | jq -r '.contextWindowTokens // empty' 2>/dev/null)
+
+if [[ "$COMPAT_REQ_ID" == "rCompat" ]] && [[ "$RESOLVE_WINDOW_COMPAT" == "50000" ]]; then
+  pass "extract-usage.sh e resolve-model-limits.sh sem --storage-dir continuam funcionando via find legado (compatibilidade preservada)"
+else
+  fail "compatibilidade sem --storage-dir falhou — requestId extraído='$COMPAT_REQ_ID' (esperado rCompat), contextWindowTokens='$RESOLVE_WINDOW_COMPAT' (esperado 50000)"
+fi
+
+echo "== Cenário 57: tel_storage_dir_of_transcript — derivação textual pura, com espaço no caminho e prefixo com barra invertida do Windows (Fase 2, LBCO-1452) =="
+RESULT_57A=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "/c/Users/a b/Library/workspaceStorage/hashX/chatSessions/s.jsonl"' _ "$SCRIPT_DIR")
+RESULT_57B=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "C:\Users\x\AppData\Roaming/Code/User/workspaceStorage/hashY/chatSessions/s.jsonl"' _ "$SCRIPT_DIR")
+RESULT_57C=$(bash -c 'source "$1/lib/common.sh" 2>/dev/null; tel_storage_dir_of_transcript "/tmp/sem-chatsessions/s.jsonl"' _ "$SCRIPT_DIR")
+
+if [[ "$RESULT_57A" == "/c/Users/a b/Library/workspaceStorage/hashX" ]] \
+  && [[ "$RESULT_57B" == 'C:\Users\x\AppData\Roaming/Code/User/workspaceStorage/hashY' ]] \
+  && [[ -z "$RESULT_57C" ]]; then
+  pass "tel_storage_dir_of_transcript: deriva corretamente com espaço, prefixo com barra invertida do Windows, e vazio sem '/chatSessions/'"
+else
+  fail "tel_storage_dir_of_transcript — a='$RESULT_57A' b='$RESULT_57B' c='$RESULT_57C'"
+fi
+
+echo "== Cenário 58: python-spy — sondagem de interprete ('-c import sys', onef_python) ocorre no máximo 1 vez por rodada de aggregate.sh (Fase 3, LBCO-1452) =="
+REPO_PYSPY="$FAKE_HOME/repo-python-spy"
+make_repo "$REPO_PYSPY"
+register_folder_workspace "hashPySpy" "$REPO_PYSPY"
+git -C "$REPO_PYSPY" checkout -q -b feature/python-spy
+
+T_PYSPY=$((NOW_MS + 8 * HOUR_MS))
+REQ_PYSPY1=$(make_request "rPySpy1" "$T_PYSPY" 10 2 1 100 "m1" "agent")
+REQ_PYSPY2=$(make_request "rPySpy2" "$T_PYSPY" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPySpy/chatSessions/sessPySpy1.jsonl" "sessPySpy1" "2020-01-01T00:00:00Z" "m1" "[$REQ_PYSPY1]"
+write_transcript "$STORAGE_BASE/hashPySpy/chatSessions/sessPySpy2.jsonl" "sessPySpy2" "2020-01-01T00:00:00Z" "m1" "[$REQ_PYSPY2]"
+
+PY_SPY_DIR=$(mktemp -d)
+PY_SPY_LOG="$PY_SPY_DIR/python-calls.log"
+: > "$PY_SPY_LOG"
+cat > "$PY_SPY_DIR/python3" <<EOF
+#!/bin/sh
+echo "\$@" >> "$PY_SPY_LOG"
+exec "$TEST_PY" "\$@"
+EOF
+chmod +x "$PY_SPY_DIR/python3"
+
+( cd "$REPO_PYSPY" && PATH="$PY_SPY_DIR:$PATH" bash "${SCRIPT_DIR}/aggregate.sh" )
+
+PROBE_CALLS=$(grep -cx -- '-c import sys' "$PY_SPY_LOG" 2>/dev/null || echo 0)
+rm -rf "$PY_SPY_DIR"
+
+if [[ "$PROBE_CALLS" -le 1 ]]; then
+  pass "python-spy: sondagem de interprete ocorreu no máximo 1 vez (obtido: $PROBE_CALLS) em uma rodada com 2 sessões"
+else
+  fail "python-spy: sondagem de interprete deveria ocorrer no máximo 1 vez — ocorreu $PROBE_CALLS vezes"
+fi
+
+echo "== Cenário 59: cache de varredura por sessão — 2ª rodada sem mudança pula extract-usage.sh/scan de marcadores; artefato idêntico exceto generatedAt (Fase 4, LBCO-1452) =="
+REPO_CACHE="$FAKE_HOME/repo-scan-cache"
+make_repo "$REPO_CACHE"
+register_folder_workspace "hashCache" "$REPO_CACHE"
+git -C "$REPO_CACHE" checkout -q -b feature/scan-cache
+
+T_CACHE=$((NOW_MS + 9 * HOUR_MS))
+REQ_CACHE=$(make_request "rCache" "$T_CACHE" 12 4 1.5 150 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCache/chatSessions/sessCache.jsonl" "sessCache" "2020-01-01T00:00:00Z" "m1" "[$REQ_CACHE]"
+
+run_aggregate "$REPO_CACHE"
+FILE_CACHE=$(metrics_file_for "$REPO_CACHE" "feature/scan-cache")
+# blocks[] cresce a cada rodada por desenho (cada execucao representa uma
+# nova preparacao de commit, ver ADR-0010) mesmo sem turno/marcador novo —
+# nunca e o invariante relevante aqui. O invariante e: dados AGREGADOS
+# (totals/byAgent/byModel) identicos e o CACHE nao reescrito.
+CONTENT_RUN1=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_CACHE" 2>/dev/null)
+
+CACHE_MARKERS_FILE="$USAGE_TELEMETRY_HOME/scan-cache/sessCache.markers.ndjson"
+CACHE_SIG_FILE="$USAGE_TELEMETRY_HOME/scan-cache/sessCache.sig"
+MARKERS_MTIME_1=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_MARKERS_FILE'))" 2>/dev/null)
+SIG_MTIME_1=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_SIG_FILE'))" 2>/dev/null)
+
+run_aggregate "$REPO_CACHE"
+CONTENT_RUN2=$(jq 'del(.generatedAt) | del(.blocks) | del(.window.lastEventAt)' "$FILE_CACHE" 2>/dev/null)
+MARKERS_MTIME_2=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_MARKERS_FILE'))" 2>/dev/null)
+SIG_MTIME_2=$($TEST_PY -c "import os; print(os.path.getmtime('$CACHE_SIG_FILE'))" 2>/dev/null)
+EXTRACT_TIMING_LINE=$(grep 'event.action=collector.timing' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep 'stage=extract' | tail -1)
+
+if [[ -n "$MARKERS_MTIME_1" ]] && [[ -n "$SIG_MTIME_1" ]] \
+  && [[ "$CONTENT_RUN1" == "$CONTENT_RUN2" ]] \
+  && [[ "$MARKERS_MTIME_1" == "$MARKERS_MTIME_2" ]] \
+  && [[ "$SIG_MTIME_1" == "$SIG_MTIME_2" ]] \
+  && [[ "$EXTRACT_TIMING_LINE" == *"sessions=1"* ]] \
+  && [[ "$EXTRACT_TIMING_LINE" == *"skipped=1"* ]]; then
+  pass "cache de varredura: 2ª rodada sem mudança não reescreve o cache (mtime idêntico), skipped=1/sessions=1 em collector.timing, artefato idêntico (exceto generatedAt)"
+else
+  fail "cache de varredura — markers_mtime(${MARKERS_MTIME_1}->${MARKERS_MTIME_2}) sig_mtime(${SIG_MTIME_1}->${SIG_MTIME_2}) timing='$EXTRACT_TIMING_LINE' content_igual=$([[ "$CONTENT_RUN1" == "$CONTENT_RUN2" ]] && echo sim || echo nao)"
+fi
+
+echo "== Cenário 60: cache de varredura — append de turno+marcador invalida o cache da sessão; ambos são reivindicados normalmente (Fase 4, LBCO-1452) =="
+REPO_APPEND="$FAKE_HOME/repo-scan-cache-append"
+make_repo "$REPO_APPEND"
+register_folder_workspace "hashAppend" "$REPO_APPEND"
+git -C "$REPO_APPEND" checkout -q -b feature/scan-cache-append
+
+T_APPEND1=$((NOW_MS + 10 * HOUR_MS))
+REQ_APPEND1=$(make_request "rAppend1" "$T_APPEND1" 10 2 1 100 "m1" "agent")
+APPEND_TRANSCRIPT="$STORAGE_BASE/hashAppend/chatSessions/sessAppend.jsonl"
+write_transcript "$APPEND_TRANSCRIPT" "sessAppend" "2020-01-01T00:00:00Z" "m1" "[$REQ_APPEND1]"
+
+run_aggregate "$REPO_APPEND"
+FILE_APPEND=$(metrics_file_for "$REPO_APPEND" "feature/scan-cache-append")
+TURNS_APPEND_1=$(jq -r '.totals.turns' "$FILE_APPEND" 2>/dev/null)
+
+T_APPEND2=$((NOW_MS + 11 * HOUR_MS))
+REQ_APPEND2=$(make_request "rAppend2" "$T_APPEND2" 8 3 2 120 "m1" "agent")
+jq -nc --argjson r "$REQ_APPEND2" '{kind:2, k:["requests"], v:[$r]}' >> "$APPEND_TRANSCRIPT"
+append_marker_line "$APPEND_TRANSCRIPT" 1 '[1flow-usage] agent=fiserv-implementation outcome=completed [/1flow-usage]'
+
+run_aggregate "$REPO_APPEND"
+TURNS_APPEND_2=$(jq -r '.totals.turns' "$FILE_APPEND" 2>/dev/null)
+AGENT_APPEND=$(jq -r '.byAgent[] | select(.agentName=="fiserv-implementation") | .invocations' "$FILE_APPEND" 2>/dev/null)
+
+# Atribuicao por span (ADR-0007): o UNICO marcador da sessao (ordinal 0,
+# sem marcador anterior) cobre TODOS os turnos ate ele — rAppend1 e
+# rAppend2 — entao invocations=2 e o resultado correto, nao um bug.
+if [[ "$TURNS_APPEND_1" == "1" ]] && [[ "$TURNS_APPEND_2" == "2" ]] && [[ "$AGENT_APPEND" == "2" ]]; then
+  pass "cache de varredura: append de turno+marcador invalida o cache (assinatura muda) e ambos são reivindicados normalmente"
+else
+  fail "cache de varredura (append) — turns_1=$TURNS_APPEND_1 turns_2=$TURNS_APPEND_2 agent_invocations=$AGENT_APPEND"
+fi
+
+echo "== Cenário 61: cache de varredura — versão do coletor divergente e cache corrompido (markers ausente) são tratados como 'miss', nunca falham o commit (Fase 4, LBCO-1452) =="
+REPO_STALE="$FAKE_HOME/repo-scan-cache-stale"
+make_repo "$REPO_STALE"
+register_folder_workspace "hashStale" "$REPO_STALE"
+git -C "$REPO_STALE" checkout -q -b feature/scan-cache-stale
+
+T_STALE=$((NOW_MS + 12 * HOUR_MS))
+REQ_STALE=$(make_request "rStale" "$T_STALE" 9 2 1 90 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashStale/chatSessions/sessStale.jsonl" "sessStale" "2020-01-01T00:00:00Z" "m1" "[$REQ_STALE]"
+
+mkdir -p "$USAGE_TELEMETRY_HOME/scan-cache"
+# Assinatura com versão de coletor antiga/diferente — simula uma instalação
+# desatualizada sem precisar alterar o arquivo VERSION real deste repositório.
+echo "999|1|usage-telemetry@v0-stale" > "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.sig"
+echo '{"bogus":true}' > "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.markers.ndjson"
+
+run_aggregate "$REPO_STALE"
+FILE_STALE=$(metrics_file_for "$REPO_STALE" "feature/scan-cache-stale")
+TURNS_STALE=$(jq -r '.totals.turns' "$FILE_STALE" 2>/dev/null)
+REAL_COLLECTOR_VERSION=$(cat "${SCRIPT_DIR}/VERSION" 2>/dev/null | tr -d '\n\r')
+NEW_SIG_STALE=$(cat "$USAGE_TELEMETRY_HOME/scan-cache/sessStale.sig" 2>/dev/null)
+
+REPO_CORRUPT="$FAKE_HOME/repo-scan-cache-corrupt"
+make_repo "$REPO_CORRUPT"
+register_folder_workspace "hashCorrupt" "$REPO_CORRUPT"
+git -C "$REPO_CORRUPT" checkout -q -b feature/scan-cache-corrupt
+
+T_CORRUPT=$((NOW_MS + 13 * HOUR_MS))
+REQ_CORRUPT=$(make_request "rCorrupt" "$T_CORRUPT" 7 1 1 80 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashCorrupt/chatSessions/sessCorrupt.jsonl" "sessCorrupt" "2020-01-01T00:00:00Z" "m1" "[$REQ_CORRUPT]"
+
+run_aggregate "$REPO_CORRUPT"
+FILE_CORRUPT=$(metrics_file_for "$REPO_CORRUPT" "feature/scan-cache-corrupt")
+TURNS_CORRUPT_1=$(jq -r '.totals.turns' "$FILE_CORRUPT" 2>/dev/null)
+rm -f "$USAGE_TELEMETRY_HOME/scan-cache/sessCorrupt.markers.ndjson"
+
+RC_CORRUPT=0
+run_aggregate "$REPO_CORRUPT" || RC_CORRUPT=$?
+TURNS_CORRUPT_2=$(jq -r '.totals.turns' "$FILE_CORRUPT" 2>/dev/null)
+MARKERS_REPARADO="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessCorrupt.markers.ndjson" ]] && MARKERS_REPARADO="true"
+
+if [[ "$TURNS_STALE" == "1" ]] && [[ "$NEW_SIG_STALE" == *"$REAL_COLLECTOR_VERSION"* ]] \
+  && [[ "$TURNS_CORRUPT_1" == "1" ]] && [[ "$RC_CORRUPT" == "0" ]] && [[ "$TURNS_CORRUPT_2" == "1" ]] && [[ "$MARKERS_REPARADO" == "true" ]]; then
+  pass "cache de varredura: versão divergente e cache corrompido (markers ausente) são tratados como 'miss' — reprocessa, repara o cache e nunca falha o commit (exit 0)"
+else
+  fail "cache de varredura (versão/corrompido) — turns_stale=$TURNS_STALE sig_novo='$NEW_SIG_STALE' (esperado conter $REAL_COLLECTOR_VERSION) turns_corrupt_1=$TURNS_CORRUPT_1 rc_corrupt=$RC_CORRUPT turns_corrupt_2=$TURNS_CORRUPT_2 markers_reparado=$MARKERS_REPARADO"
+fi
+
+echo "== Cenário 62: privacidade — scan-cache/*.markers.ndjson contém apenas chaves da allowlist do marcador, sem texto de prompt/resposta (Fase 4, LBCO-1452) =="
+REPO_PRIV_CACHE="$FAKE_HOME/repo-scan-cache-privacy"
+make_repo "$REPO_PRIV_CACHE"
+register_folder_workspace "hashPrivCache" "$REPO_PRIV_CACHE"
+git -C "$REPO_PRIV_CACHE" checkout -q -b feature/scan-cache-privacy
+
+T_PRIVC=$((NOW_MS + 14 * HOUR_MS))
+REQ_PRIVC=$(make_request "rPrivCache" "$T_PRIVC" 6 2 1 70 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashPrivCache/chatSessions/sessPrivCache.jsonl" "sessPrivCache" "2020-01-01T00:00:00Z" "m1" "[$REQ_PRIVC]" \
+  'texto secreto do usuario nao deve vazar [1flow-usage] agent=fiserv-reviewer outcome=blocked risk=alto [/1flow-usage] mais texto secreto'
+
+run_aggregate "$REPO_PRIV_CACHE"
+
+CACHE_MARKERS_PRIV="$USAGE_TELEMETRY_HOME/scan-cache/sessPrivCache.markers.ndjson"
+LEAK_PRIV=$(grep -F 'secreto' "$CACHE_MARKERS_PRIV" 2>/dev/null || true)
+# "origin" (ver adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-
+# embutidos.md) é um campo INTERNO novo (parent/subagent/unknown), nunca
+# propagado ao artefato .1flow/metrics — faz parte da mesma allowlist de
+# privacidade testada aqui, por isso entra na lista esperada abaixo.
+ALLOWED_KEYS_PRIV=$(jq -r 'keys[]' "$CACHE_MARKERS_PRIV" 2>/dev/null | sort -u | tr '\n' ',')
+
+if [[ -f "$CACHE_MARKERS_PRIV" ]] && [[ -z "$LEAK_PRIV" ]] && [[ "$ALLOWED_KEYS_PRIV" == "agent,ordinal,origin,outcome,riskLevel,sessionId," ]]; then
+  pass "privacidade do cache de varredura: scan-cache/*.markers.ndjson contém apenas chaves da allowlist, sem texto de prompt/resposta"
+else
+  fail "privacidade do cache de varredura — leak='$LEAK_PRIV' keys='$ALLOWED_KEYS_PRIV' arquivo_presente=$([[ -f "$CACHE_MARKERS_PRIV" ]] && echo sim || echo nao)"
+fi
+
+echo "== Cenário 63: EXTRACT_OK fail-open — extract-usage.sh não executável não grava scan-cache falso; restaurar +x reprocessa e recupera o turno (LBCO-1452) =="
+REPO_NOEXEC="$FAKE_HOME/repo-scan-cache-noexec"
+make_repo "$REPO_NOEXEC"
+mkdir -p "$REPO_NOEXEC/.github/hooks"
+cp -R "${SCRIPT_DIR}" "$REPO_NOEXEC/.github/hooks/usage-telemetry"
+cp -R "${SCRIPT_DIR}/../lib" "$REPO_NOEXEC/.github/hooks/lib"
+chmod +x "$REPO_NOEXEC/.github/hooks/usage-telemetry"/*.sh
+chmod -x "$REPO_NOEXEC/.github/hooks/usage-telemetry/extract-usage.sh"
+register_folder_workspace "hashNoExec" "$REPO_NOEXEC"
+git -C "$REPO_NOEXEC" checkout -q -b feature/scan-cache-noexec
+
+T_NOEXEC=$((NOW_MS + 15 * HOUR_MS))
+REQ_NOEXEC=$(make_request "rNoExec" "$T_NOEXEC" 11 3 1 95 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashNoExec/chatSessions/sessNoExec.jsonl" "sessNoExec" "2020-01-01T00:00:00Z" "m1" "[$REQ_NOEXEC]"
+
+( cd "$REPO_NOEXEC" && bash .github/hooks/usage-telemetry/aggregate.sh )
+SIG_AFTER_NOEXEC="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessNoExec.sig" ]] && SIG_AFTER_NOEXEC="true"
+
+chmod +x "$REPO_NOEXEC/.github/hooks/usage-telemetry/extract-usage.sh"
+( cd "$REPO_NOEXEC" && bash .github/hooks/usage-telemetry/aggregate.sh )
+FILE_NOEXEC=$(metrics_file_for "$REPO_NOEXEC" "feature/scan-cache-noexec")
+TURNS_NOEXEC=$(jq -r '.totals.turns // 0' "$FILE_NOEXEC" 2>/dev/null || printf '0')
+SIG_AFTER_RESTORE="false"
+[[ -f "$USAGE_TELEMETRY_HOME/scan-cache/sessNoExec.sig" ]] && SIG_AFTER_RESTORE="true"
+
+if [[ "$SIG_AFTER_NOEXEC" == "false" ]] && [[ "$TURNS_NOEXEC" == "1" ]] && [[ "$SIG_AFTER_RESTORE" == "true" ]]; then
+  pass "EXTRACT_OK fail-open: sem bit +x em extract-usage.sh o cache não é gravado; após restaurar +x o turno é extraído e o cache é persistido"
+else
+  fail "EXTRACT_OK fail-open — sig_sem_exec=$SIG_AFTER_NOEXEC turns_apos_restore=$TURNS_NOEXEC sig_apos_restore=$SIG_AFTER_RESTORE"
+fi
+
+echo "== Cenário 64: marcador [1flow-usage] version= normaliza prefixo v, preserva -dev e rejeita valor inválido =="
+REPO_FWV="$FAKE_HOME/repo-fw-version"
+make_repo "$REPO_FWV"
+mkdir -p "$REPO_FWV/.github/hooks"
+cp -R "${SCRIPT_DIR}" "$REPO_FWV/.github/hooks/usage-telemetry"
+cp -R "${SCRIPT_DIR}/../lib" "$REPO_FWV/.github/hooks/lib"
+chmod +x "$REPO_FWV/.github/hooks/usage-telemetry"/*.sh
+printf '2.0.16\n' > "$REPO_FWV/.github/1flow-version"
+register_folder_workspace "hashFwv" "$REPO_FWV"
+git -C "$REPO_FWV" checkout -q -b feature/fw-version
+
+T_FW1=$((NOW_MS + 16 * HOUR_MS))
+T_FW2=$((NOW_MS + 17 * HOUR_MS))
+T_FW3=$((NOW_MS + 18 * HOUR_MS))
+REQ_FW1=$(make_request "rFwv1" "$T_FW1" 10 2 1 80 "m1" "agent")
+REQ_FW2=$(make_request "rFwv2" "$T_FW2" 10 2 1 80 "m1" "agent")
+REQ_FW3=$(make_request "rFwv3" "$T_FW3" 10 2 1 80 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" "sessFwv" "2020-01-01T00:00:00Z" "m1" "[$REQ_FW1, $REQ_FW2, $REQ_FW3]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 0 "[1flow-usage] agent=fiserv-plan version=v2.0.16 outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 1 "[1flow-usage] agent=fiserv-implementation version=2.0.16-dev outcome=completed [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 2 "[1flow-usage] agent=fiserv-dod version=../../etc/passwd outcome=approved [/1flow-usage]"
+
+( cd "$REPO_FWV" && bash .github/hooks/usage-telemetry/aggregate.sh )
+FILE_FWV=$(metrics_file_for "$REPO_FWV" "feature/fw-version")
+EXEC_VER_0=$(jq -r '.executions[0].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_VER_1=$(jq -r '.executions[1].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_VER_2=$(jq -r '.executions[2].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+EXEC_AGENT_2=$(jq -r '.executions[2].agentName // "null"' "$FILE_FWV" 2>/dev/null)
+
+if [[ "$EXEC_VER_0" == "2.0.16" ]] && [[ "$EXEC_VER_1" == "2.0.16-dev" ]] && [[ "$EXEC_VER_2" == "null" ]] && [[ "$EXEC_AGENT_2" == "fiserv-dod" ]]; then
+  pass "marcador version=: normaliza v2.0.16 -> 2.0.16, preserva 2.0.16-dev e descarta valor malformado mantendo agent/outcome"
+else
+  fail "marcador version= falhou — v0=$EXEC_VER_0 v1=$EXEC_VER_1 v2=$EXEC_VER_2 a2=$EXEC_AGENT_2"
+fi
+
+echo "== Cenário 65: cascata tel_framework_version e imutabilidade de blocks[].frameworkVersion entre commits =="
+printf '2.0.15\n' > "$REPO_FWV/.github/1flow-version"
+cat > "$REPO_FWV/.github/.onefiserv-ai-flow-install.json" <<'EOF'
+{"cliVersion":"2.0.15-dev","installedAt":"2026-11-25T00:00:00.000Z","presets":["all"],"includes":[],"excludes":[],"fileCount":1}
+EOF
+RESOLVED_RECEIPT=$(cd "$REPO_FWV" && source .github/hooks/usage-telemetry/lib/common.sh && tel_framework_version "$REPO_FWV")
+rm -f "$REPO_FWV/.github/.onefiserv-ai-flow-install.json"
+RESOLVED_FILE=$(cd "$REPO_FWV" && source .github/hooks/usage-telemetry/lib/common.sh && tel_framework_version "$REPO_FWV")
+
+# Simula segundo commit apos bump 2.0.16 -> 2.0.17
+printf '2.0.17\n' > "$REPO_FWV/.github/1flow-version"
+T_FW4=$((NOW_MS + 19 * HOUR_MS))
+REQ_FW4=$(make_request "rFwv4" "$T_FW4" 10 2 1 80 "m1" "agent")
+append_marker_line "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl" 3 "[1flow-usage] agent=fiserv-release version=2.0.17 outcome=approved [/1flow-usage]"
+# Adiciona o 4o request via kind:2 append no transcript
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_FW4" >> "$STORAGE_BASE/hashFwv/chatSessions/sessFwv.jsonl"
+
+( cd "$REPO_FWV" && bash .github/hooks/usage-telemetry/aggregate.sh )
+TOP_FW_VER=$(jq -r '.frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+BLK0_FW_VER=$(jq -r '.blocks[0].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+BLK1_FW_VER=$(jq -r '.blocks[1].frameworkVersion // "null"' "$FILE_FWV" 2>/dev/null)
+
+if [[ "$RESOLVED_RECEIPT" == "2.0.15-dev" ]] && [[ "$RESOLVED_FILE" == "2.0.15" ]] && [[ "$TOP_FW_VER" == "2.0.17" ]] && [[ "$BLK0_FW_VER" == "2.0.16" ]] && [[ "$BLK1_FW_VER" == "2.0.17" ]]; then
+  pass "cascata e imutabilidade: recibo > 1flow-version, topo atualizado para 2.0.17 e block[0] preservado em 2.0.16"
+else
+  fail "cascata/imutabilidade falhou — receipt=$RESOLVED_RECEIPT file=$RESOLVED_FILE top=$TOP_FW_VER b0=$BLK0_FW_VER b1=$BLK1_FW_VER"
+fi
+
+echo "== Cenário 66: estado anterior grande (> 1,2 MB, reproduz o defeito do Windows também em macOS/Linux) é lido via --slurpfile sem truncar nem falhar (adr/0013) =="
+SESS66="sess66-large-state"
+STORAGE_66="$STORAGE_BASE/hash66"
+mkdir -p "$STORAGE_66/chatSessions" "$USAGE_TELEMETRY_HOME/cursors" "$USAGE_TELEMETRY_HOME/turns"
+T66_BASE=$((NOW_MS + 102 * HOUR_MS))
+LARGE_PREV_STATE=$(jq -nc --arg sess "$SESS66" --argjson t "$T66_BASE" '
+  {
+    sessionId: $sess, startedAt: $t,
+    selectedModel: {identifier: "m1", maxInputTokens: 100000}, modeId: "agent",
+    requestsList: [ range(300) | {
+      requestId: ("rOld66-" + (. | tostring)),
+      timestamp: $t, responseTimestamp: null,
+      promptTokens: 100, completionTokens: 10, copilotCredits: 1, elapsedMs: 500,
+      modelId: "m1", modelStateValue: 1, modelStateCompletedAt: $t,
+      resultHasErrorDetails: false, timingsFirstProgress: 50, timingsTotalElapsed: 500,
+      modeInfoUriPath: null, modeInfoUriScheme: null, modeInfoIsBuiltin: true, modeInfoTelemetryModeId: "agent",
+      promptTokenDetails: [ range(40) | { category: "context", label: ("file-" + (. | tostring) + "-" + ("x" * 180)), percentageOfPrompt: 1 } ],
+      subagentCalls: []
+    } ]
+  }')
+LARGE_PREV_STATE_BYTES=$(printf '%s' "$LARGE_PREV_STATE" | wc -c | tr -d '[:space:]')
+printf '%s' "$LARGE_PREV_STATE" | jq '. + {linesProcessed: 1}' > "$USAGE_TELEMETRY_HOME/cursors/${SESS66}.state.json"
+jq -n --arg sess "$SESS66" --argjson t "$T66_BASE" '{sessionId: $sess, startedAt: $t, hostType: "vscode", repo: null, remoteHash: null, selectedModel: {maxInputTokens: 100000}, modeId: "agent", structuralSubagentCalls: [], turns: []}' \
+  > "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json"
+
+TRANSCRIPT_66="$STORAGE_66/chatSessions/${SESS66}.jsonl"
+REQ_SNAP_66=$(make_request "rSnap66" "$T66_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$TRANSCRIPT_66" "$SESS66" "2020-01-01T00:00:00Z" "m1" "[$REQ_SNAP_66]"
+T66_NEW=$((T66_BASE + 60000))
+REQ_NEW_66=$(make_request "rNew66" "$T66_NEW" 20 4 2 150 "m1" "agent")
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_NEW_66" >> "$TRANSCRIPT_66"
+
+COLLECTOR_LOG_BEFORE_66=$(wc -l < "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS66" --transcript-path "$TRANSCRIPT_66" --storage-dir "$STORAGE_66"
+EXTRACT_66_EXIT=$?
+NEW_LOG_LINES_66=$(tail -n +"$((COLLECTOR_LOG_BEFORE_66 + 1))" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep "$SESS66" || true)
+TURNS_66_COUNT=$(jq '.turns | length' "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json" 2>/dev/null || echo 0)
+HAS_NEW_TURN_66=$(jq -r --arg rid "rNew66" '[.turns[] | select(.requestId == $rid)] | length' "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json" 2>/dev/null || echo 0)
+
+if [[ "$LARGE_PREV_STATE_BYTES" -gt 1200000 ]] && [[ "$EXTRACT_66_EXIT" == "0" ]] && [[ "$TURNS_66_COUNT" -ge 300 ]] && [[ "$HAS_NEW_TURN_66" == "1" ]] && [[ -z "$NEW_LOG_LINES_66" ]]; then
+  pass "estado anterior de ${LARGE_PREV_STATE_BYTES} bytes (> 1,2 MB) foi lido via --slurpfile sem truncar: ${TURNS_66_COUNT} turnos materializados, incluindo o novo (rNew66), sem falha registrada em collector.log"
+else
+  fail "estado grande falhou — bytes=$LARGE_PREV_STATE_BYTES exit=$EXTRACT_66_EXIT turns=$TURNS_66_COUNT hasNew=$HAS_NEW_TURN_66 log=$NEW_LOG_LINES_66"
+fi
+
+echo "== Cenário 67: cursor transacional — recuperação de cursor órfão (sem turns) e cursor não avança quando a montagem falha (adr/0013) =="
+
+# Parte A: cursor existe mas turns/<id>.json NAO existe -> reprocessa a sessao inteira
+SESS67A="sess67a-orphan-cursor"
+STORAGE_67="$STORAGE_BASE/hash67"
+mkdir -p "$STORAGE_67/chatSessions"
+T67A_BASE=$((NOW_MS + 103 * HOUR_MS))
+TRANSCRIPT_67A="$STORAGE_67/chatSessions/${SESS67A}.jsonl"
+REQ_67A_1=$(make_request "r67a-1" "$T67A_BASE" 10 2 1 100 "m1" "agent")
+REQ_67A_2=$(make_request "r67a-2" "$((T67A_BASE + 60000))" 20 4 2 150 "m1" "agent")
+write_transcript "$TRANSCRIPT_67A" "$SESS67A" "2020-01-01T00:00:00Z" "m1" "[$REQ_67A_1, $REQ_67A_2]"
+
+rm -f "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json"
+jq -n --arg sess "$SESS67A" --argjson t "$T67A_BASE" '{sessionId: $sess, startedAt: $t, selectedModel: {maxInputTokens: 100000}, modeId: "agent", requestsList: [], linesProcessed: 1}' \
+  > "$USAGE_TELEMETRY_HOME/cursors/${SESS67A}.state.json"
+
+COLLECTOR_LOG_BEFORE_67A=$(wc -l < "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67A" --transcript-path "$TRANSCRIPT_67A" --storage-dir "$STORAGE_67"
+TURNS_67A_COUNT=$(jq -r '.turns | length' "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json" 2>/dev/null || echo 0)
+HAS_BOTH_67A=$(jq -r '[.turns[].requestId] | sort | join(",")' "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json" 2>/dev/null)
+RECOVERY_LOG_67A=$(tail -n +"$((COLLECTOR_LOG_BEFORE_67A + 1))" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep -c "cursor sem turns/${SESS67A}.json" || true)
+
+if [[ "$TURNS_67A_COUNT" == "2" ]] && [[ "$HAS_BOTH_67A" == "r67a-1,r67a-2" ]] && [[ "$RECOVERY_LOG_67A" -ge 1 ]]; then
+  pass "cursor orfao (sem turns/${SESS67A}.json) foi detectado e a sessao reprocessada do zero — ambos os turnos (r67a-1, r67a-2) materializados, recuperacao registrada em collector.log"
+else
+  fail "recuperacao de cursor orfao falhou — turnsCount=$TURNS_67A_COUNT ids=$HAS_BOTH_67A recoveryLog=$RECOVERY_LOG_67A"
+fi
+
+# Parte B: cursor so avanca DEPOIS que turns/<id>.json e gravado com sucesso —
+# uma linha nova malformada (JSON invalido) falha a montagem, o cursor
+# permanece intacto, e a proxima rodada volta a tentar a MESMA linha.
+SESS67B="sess67b-transactional-cursor"
+TRANSCRIPT_67B="$STORAGE_67/chatSessions/${SESS67B}.jsonl"
+T67B_BASE=$((NOW_MS + 104 * HOUR_MS))
+REQ_67B_1=$(make_request "r67b-1" "$T67B_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$TRANSCRIPT_67B" "$SESS67B" "2020-01-01T00:00:00Z" "m1" "[$REQ_67B_1]"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+CURSOR_67B_FILE="$USAGE_TELEMETRY_HOME/cursors/${SESS67B}.state.json"
+TURNS_67B_FILE="$USAGE_TELEMETRY_HOME/turns/${SESS67B}.json"
+CURSOR_LINES_BEFORE_67B=$(jq -r '.linesProcessed' "$CURSOR_67B_FILE" 2>/dev/null)
+TURNS_67B_BEFORE=$(jq -c '.turns' "$TURNS_67B_FILE" 2>/dev/null)
+
+echo 'isto nao e JSON valido {{{' >> "$TRANSCRIPT_67B"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+CURSOR_LINES_AFTER_BAD_67B=$(jq -r '.linesProcessed' "$CURSOR_67B_FILE" 2>/dev/null)
+TURNS_67B_AFTER_BAD=$(jq -c '.turns' "$TURNS_67B_FILE" 2>/dev/null)
+
+sed -i.bak '$ d' "$TRANSCRIPT_67B" && rm -f "${TRANSCRIPT_67B}.bak"
+T67B_NEW=$((T67B_BASE + 60000))
+REQ_67B_2=$(make_request "r67b-2" "$T67B_NEW" 20 4 2 150 "m1" "agent")
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_67B_2" >> "$TRANSCRIPT_67B"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+TURNS_67B_AFTER_FIX=$(jq -r '[.turns[].requestId] | sort | join(",")' "$TURNS_67B_FILE" 2>/dev/null)
+
+if [[ "$CURSOR_LINES_AFTER_BAD_67B" == "$CURSOR_LINES_BEFORE_67B" ]] && [[ "$TURNS_67B_AFTER_BAD" == "$TURNS_67B_BEFORE" ]] && [[ "$TURNS_67B_AFTER_FIX" == "r67b-1,r67b-2" ]]; then
+  pass "falha na montagem (linha malformada) não avança o cursor nem altera turns/${SESS67B}.json; apos a correcao, a sessao recupera e inclui o turno novo (r67b-2)"
+else
+  fail "cursor nao transacional — linesBefore=$CURSOR_LINES_BEFORE_67B linesAfterBad=$CURSOR_LINES_AFTER_BAD_67B turnsBefore=$TURNS_67B_BEFORE turnsAfterBad=$TURNS_67B_AFTER_BAD turnsAfterFix=$TURNS_67B_AFTER_FIX"
+fi
+
+echo "== Cenário 68: canonicalização tolerante de branch= — formatos equivalentes não vetam, sentinelas são ignoradas, branch realmente diferente (inclusive base) continua vetando (adr/0013) =="
+REPO_BRFMT="$FAKE_HOME/repo-branch-format"
+make_repo "$REPO_BRFMT"
+register_folder_workspace "hashBrFmt" "$REPO_BRFMT"
+git -C "$REPO_BRFMT" checkout -q -b feature/LBCO-9001
+T_BRFMT_BASE=$((NOW_MS + 105 * HOUR_MS))
+
+GOOD_LABELS=(g0 g1 g2 g3 g4)
+GOOD_VALUES=("feature/LBCO-9001" "feature__LBCO-9001" "FEATURE-lbco-9001" "LBCO-9001" "refs/heads/feature/LBCO-9001")
+SENTINEL_LABELS=(s0 s1 s2 s3)
+SENTINEL_VALUES=("none" "unknown" "detached-abc1234" "HEAD")
+BAD_LABELS=(b0 b1 b2)
+BAD_VALUES=("feature-LBCO-9002" "main" "LBCO-9002")
+
+BRFMT_IDX=0
+for i in "${!GOOD_LABELS[@]}"; do
+  label="${GOOD_LABELS[$i]}"; val="${GOOD_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+for i in "${!SENTINEL_LABELS[@]}"; do
+  label="${SENTINEL_LABELS[$i]}"; val="${SENTINEL_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+for i in "${!BAD_LABELS[@]}"; do
+  label="${BAD_LABELS[$i]}"; val="${BAD_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+
+run_aggregate "$REPO_BRFMT"
+FILE_BRFMT=$(metrics_file_for "$REPO_BRFMT" "feature/LBCO-9001")
+IDS_BRFMT=$(all_request_ids "$FILE_BRFMT")
+ALL_GOOD_PRESENT=true
+for label in "${GOOD_LABELS[@]}" "${SENTINEL_LABELS[@]}"; do
+  printf '%s\n' "$IDS_BRFMT" | grep -qx "rBrFmt${label}" || ALL_GOOD_PRESENT=false
+done
+ALL_BAD_ABSENT=true
+for label in "${BAD_LABELS[@]}"; do
+  printf '%s\n' "$IDS_BRFMT" | grep -qx "rBrFmt${label}" && ALL_BAD_ABSENT=false
+done
+VETOED_TURNS_BRFMT=$(jq -r '.quality.vetoedTurns' "$FILE_BRFMT" 2>/dev/null)
+if [[ "$ALL_GOOD_PRESENT" == "true" ]] && [[ "$ALL_BAD_ABSENT" == "true" ]] && [[ "$VETOED_TURNS_BRFMT" == "3" ]]; then
+  pass "formatos equivalentes (/, __, maiúsculas, chave Jira isolada, refs/heads/) e sentinelas (none/unknown/detached/HEAD) não vetam; branch diferente, main (base) e outra chave Jira continuam vetando (quality.vetoedTurns=3)"
+else
+  fail "canonicalização de branch= incorreta — ids=$IDS_BRFMT vetoedTurns=$VETOED_TURNS_BRFMT goodPresent=$ALL_GOOD_PRESENT badAbsent=$ALL_BAD_ABSENT"
+fi
+
+echo "== Cenário 69: veto decidido pelo ÚLTIMO marcador do requestId (agente pai) — marcador de subagente embutido não veta o turno do pai (adr/0013) =="
+REPO_MARKORD="$FAKE_HOME/repo-marker-order"
+make_repo "$REPO_MARKORD"
+register_folder_workspace "hashMarkOrd" "$REPO_MARKORD"
+git -C "$REPO_MARKORD" checkout -q -b feature/LBCO-9001
+T_MARKORD_BASE=$((NOW_MS + 106 * HOUR_MS))
+
+REQ_MO_OK=$(make_request "rMarkOrdOk" "$T_MARKORD_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" "sessMarkOrdOk" "2020-01-01T00:00:00Z" "m1" "[$REQ_MO_OK]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" 0 "[1flow-usage] agent=explore outcome=completed branch=dev [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed branch=feature-LBCO-9001 repo=repo-marker-order [/1flow-usage]"
+
+T_MARKORD_2=$((T_MARKORD_BASE + 60000))
+REQ_MO_VETO=$(make_request "rMarkOrdVeto" "$T_MARKORD_2" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" "sessMarkOrdVeto" "2020-01-01T00:00:00Z" "m1" "[$REQ_MO_VETO]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed branch=feature-LBCO-9001 repo=repo-marker-order [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" 0 "[1flow-usage] agent=fiserv-implementation outcome=completed branch=feature-LBCO-9002 repo=repo-marker-order [/1flow-usage]"
+
+run_aggregate "$REPO_MARKORD"
+FILE_MARKORD=$(metrics_file_for "$REPO_MARKORD" "feature/LBCO-9001")
+IDS_MARKORD=$(all_request_ids "$FILE_MARKORD")
+AGENT_PLAN_MARKORD=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_MARKORD" 2>/dev/null)
+if printf '%s\n' "$IDS_MARKORD" | grep -qx "rMarkOrdOk" && ! printf '%s\n' "$IDS_MARKORD" | grep -qx "rMarkOrdVeto" \
+  && [[ "$AGENT_PLAN_MARKORD" == "1" ]]; then
+  pass "subagente (branch=dev) embutido antes do agente pai não veta (rMarkOrdOk reivindicado, atribuído a fiserv-plan); marcador posterior divergente veta mesmo havendo marcador anterior correto (rMarkOrdVeto vetado)"
+else
+  fail "regra do último marcador incorreta — ids=$IDS_MARKORD invocationsPlan=$AGENT_PLAN_MARKORD"
+fi
+
+echo "== Cenário 70: paridade entre as cópias de branchMatches (aggregate.jq, repair-claims.jq) sobre o mesmo cenário do 68 (adr/0013) =="
+REPAIR_DRYRUN_OUT=$(bash "${SCRIPT_DIR}/repair-claims.sh" --repo "repo-branch-format" --branch "feature/LBCO-9001" --repo-root "$REPO_BRFMT")
+MISMATCH_68=$(jq -r '.quality.branchMarkerMismatches' "$FILE_BRFMT" 2>/dev/null)
+REPAIR_TURNS_TO_TOMBSTONE=$(printf '%s' "$REPAIR_DRYRUN_OUT" | grep -oE 'turnos a tombstonar: [0-9]+' | grep -oE '[0-9]+')
+# branchMarkerMismatches (aggregate.jq) so considera marcadores JA REIVINDICADOS
+# (ver secao 7, $markersIn = $claimMarkers filtrados por claimedByUs) — os 3
+# "bad" do Cenario 68 foram VETADOS por claims.jq (nunca chegam a ser
+# reivindicados), entao corretamente NAO aparecem aqui (permanece 0; o sinal
+# de veto e quality.vetoedTurns/vetoedMarkers, ja verificado no Cenario 68).
+# A paridade real testada aqui e: repair-claims.jq (reparo retroativo, outra
+# copia de branchMatches) concorda que os 9 turnos corretamente
+# formatados/sentinela, ja reivindicados, NAO precisam ser tombstoned.
+if [[ "$MISMATCH_68" == "0" ]] && [[ "$REPAIR_TURNS_TO_TOMBSTONE" == "0" ]]; then
+  pass "paridade: aggregate.jq não conta os 3 turnos vetados como mismatch (branchMarkerMismatches=0, correto — eles nunca foram reivindicados); repair-claims.jq concorda que os 9 turnos corretamente formatados/sentinela já reivindicados NÃO precisam de reparo (0 turnos a tombstonar)"
+else
+  fail "paridade entre cópias de branchMatches falhou — branchMarkerMismatches=$MISMATCH_68 tombstonarRepair=$REPAIR_TURNS_TO_TOMBSTONE"
+fi
+
+echo "== Cenário 71: guarda estática — extract-usage.sh não usa mais --argjson para estado que cresce com a sessão (adr/0013) =="
+EXTRACT_SCRIPT="${SCRIPT_DIR}/extract-usage.sh"
+if grep -qE -- '--argjson (prev|structuralSubagentCalls|limits)\b' "$EXTRACT_SCRIPT"; then
+  fail "extract-usage.sh ainda usa --argjson para estado sem teto de crescimento — risco de estouro de linha de comando no Windows"
+else
+  pass "extract-usage.sh não usa mais --argjson para prev/structuralSubagentCalls/limits (sempre --slurpfile)"
 fi
 
 echo ""

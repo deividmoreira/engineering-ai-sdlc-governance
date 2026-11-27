@@ -117,9 +117,10 @@ while IFS= read -r metrics_file; do
 
   SCHEMA_VERSION=$(jq -r '.schemaVersion // empty' "$metrics_file" 2>/dev/null)
   HAS_BLOCKS=$(jq -e '(.blocks // []) | length > 0' "$metrics_file" &>/dev/null && echo "true" || echo "false")
+  FW_VERSION=$(jq -r '.frameworkVersion // empty' "$metrics_file" 2>/dev/null)
 
   if [[ "$SCHEMA_VERSION" == "1.0" && "$HAS_BLOCKS" == "true" ]]; then
-    echo "VALIDO: ${metrics_file} (schemaVersion=1.0, com blocos)"
+    echo "VALIDO: ${metrics_file} (schemaVersion=1.0, com blocos${FW_VERSION:+, frameworkVersion=${FW_VERSION}})"
     VALID_COUNT=$((VALID_COUNT + 1))
   else
     echo "INVALIDO: ${metrics_file} (schemaVersion='${SCHEMA_VERSION:-ausente}', blocks presentes=${HAS_BLOCKS}) — nao corresponde ao contrato vigente (schema 1.0)."
@@ -139,7 +140,9 @@ while IFS= read -r dod_file; do
     echo "AVISO: ${dod_file} contem CRLF (nao bloqueante) — rode '1flow-sdlc doctor --fix' quando conveniente."
     CRLF_WARN_COUNT=$((CRLF_WARN_COUNT + 1))
   elif [[ -z "$ENCODING" ]]; then
-    echo "OK: ${dod_file} sem BOM/CRLF."
+    DOD_FW_VERSION=""
+    command -v jq &>/dev/null && DOD_FW_VERSION=$(jq -r '.frameworkVersion // empty' "$dod_file" 2>/dev/null || printf '')
+    echo "OK: ${dod_file} sem BOM/CRLF${DOD_FW_VERSION:+ (frameworkVersion=${DOD_FW_VERSION})}."
   fi
 done <<< "$CHANGED_DOD_FILES"
 

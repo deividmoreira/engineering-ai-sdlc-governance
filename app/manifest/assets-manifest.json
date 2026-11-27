@@ -18,6 +18,9 @@
     ],
     "templates": [
       "templates"
+    ],
+    "1flow-version": [
+      "1flow-version"
     ]
   },
   "dependencies": {
@@ -61,9 +64,11 @@
       "instructions",
       "prompts",
       "skills",
-      "templates"
+      "templates",
+      "1flow-version"
     ],
     "cucumber": [
+      "1flow-version",
       "agents/fiserv-cucumber-automate.agent.md",
       "agents/fiserv-cucumber-bdd.agent.md",
       "agents/fiserv-qtest.agent.md",
@@ -100,10 +105,12 @@
       "hooks/usage-telemetry"
     ],
     "zephyr-qtest-migration": [
+      "1flow-version",
       "agents/fiserv-zephyr-qtest-migration.agent.md",
       "skills/zephyr-qtest-tag-reference"
     ],
     "qa": [
+      "1flow-version",
       "agents/fiserv-qa-specification.agent.md",
       "agents/fiserv-cucumber-automator.agent.md",
       "agents/fiserv-qtest.agent.md",
@@ -132,6 +139,7 @@
       "instructions/testing.instructions.md"
     ],
     "backend-java": [
+      "1flow-version",
       "agents/fiserv-implementation.agent.md",
       "agents/fiserv-reviewer.agent.md",
       "agents/fiserv-security.agent.md",
@@ -214,9 +222,11 @@
       "hooks/code-review-guard",
       "hooks/governance-guard",
       "hooks/usage-telemetry",
+      "1flow-version",
       "hooks/dod-gate"
     ],
     "frontend-react": [
+      "1flow-version",
       "agents/fiserv-implementation.agent.md",
       "agents/fiserv-reviewer.agent.md",
       "agents/fiserv-logger.agent.md",
@@ -243,6 +253,7 @@
       "hooks/usage-telemetry"
     ],
     "bankworks": [
+      "1flow-version",
       "agents/fiserv-dod.agent.md",
       "agents/fiserv-implementation.agent.md",
       "agents/fiserv-logger.agent.md",

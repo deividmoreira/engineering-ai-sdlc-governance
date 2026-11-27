@@ -266,6 +266,35 @@ test_sanitize_string_removes_bom_and_cr() {
 }
 
 # ---------------------------------------------------------------------------
+# Cenário 8b — onef_sanitize_string: acima do limiar de tamanho, usa o
+# caminho via `tr` (nunca a expansão de parâmetro bash `${var//$'\r'/}`, que
+# tem comportamento quadrático observado para strings grandes — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md no
+# usage-telemetry). Verifica correção (BOM+CR removidos) E que a chamada
+# conclui dentro de um teto de tempo generoso — nunca trava.
+# ---------------------------------------------------------------------------
+test_sanitize_string_large_input_uses_tr_path() {
+  local result out elapsed
+  result="$(
+    source "$PLATFORM_SH"
+    large_body=$(printf 'x%.0s' $(seq 1 60000))
+    input=$'\xef\xbb\xbf'"${large_body}"$'\r\n''tail'$'\r'
+    start=$(date +%s)
+    sanitized="$(onef_sanitize_string "$input")"
+    end=$(date +%s)
+    printf '%s\n' "$((end - start))"
+    printf '%s' "$sanitized"
+  )"
+  elapsed="${result%%$'\n'*}"
+  out="${result#*$'\n'}"
+  if [[ "$out" != $'\xef'* ]] && [[ "$out" != *$'\r'* ]] && [[ "$elapsed" -le 5 ]]; then
+    pass "onef_sanitize_string: entrada grande (>50000 chars) usa caminho via tr, remove BOM/CR e conclui rapidamente (${elapsed}s)"
+  else
+    fail "onef_sanitize_string: entrada grande incorreta ou lenta — elapsed=${elapsed}s"
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # Cenário 9 — onef_has_bom / onef_strip_bom_cr: detecta e remove BOM+CRLF de
 # um arquivo em disco, preservando o conteúdo (só o encoding muda).
 # ---------------------------------------------------------------------------
@@ -334,6 +363,160 @@ test_file_mtime_human() {
     pass "onef_file_mtime_human: formata mtime existente e retorna vazio para ausente"
   else
     fail "onef_file_mtime_human: comportamento inesperado"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Cenário 17 — onef_file_mtime_epoch: caminho feliz, usando o "date -r" real
+# do SO de CI (Fase 4 do plano LBCO-1452 — cache de telemetria).
+# ---------------------------------------------------------------------------
+test_file_mtime_epoch_happy_path() {
+  local f="$WORK_DIR/arquivo-epoch"
+  touch "$f"
+
+  local out status
+  out=$(
+    source "$PLATFORM_SH"
+    onef_file_mtime_epoch "$f"
+  )
+  status=$?
+
+  if [[ "$out" =~ ^[0-9]+$ && $status -eq 0 ]]; then
+    pass "onef_file_mtime_epoch: retorna epoch inteiro para arquivo existente (via date -r real)"
+  else
+    fail "onef_file_mtime_epoch: esperava epoch inteiro — obtido '$out' status=$status"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Cenário 18 — onef_file_mtime_epoch: "date -r" falha (stub quebrado) — cai
+# para "stat -c %Y" (GNU).
+# ---------------------------------------------------------------------------
+test_file_mtime_epoch_falls_back_to_stat_gnu() {
+  local f="$WORK_DIR/arquivo-epoch-statgnu"
+  touch "$f"
+
+  local stub_dir="$WORK_DIR/stub-date-broken"
+  mkdir -p "$stub_dir"
+  cat > "$stub_dir/date" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+  chmod +x "$stub_dir/date"
+  # stat falso: responde com um epoch FIXO e conhecido (nunca delega ao
+  # "stat" real do SO) — torna o teste portável entre GNU/BSD sem depender
+  # de qual formato de flag o "stat" nativo da máquina de CI aceita.
+  cat > "$stub_dir/stat" <<'EOF'
+#!/bin/sh
+if [ "$1" = "-c" ] && [ "$2" = "%Y" ]; then
+  echo "1700000001"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$stub_dir/stat"
+
+  local out status
+  out=$(
+    export PATH="$stub_dir:$PATH"
+    source "$PLATFORM_SH"
+    onef_file_mtime_epoch "$f"
+  )
+  status=$?
+
+  if [[ "$out" == "1700000001" && $status -eq 0 ]]; then
+    pass "onef_file_mtime_epoch: cai para 'stat -c %Y' (GNU) quando 'date -r' falha"
+  else
+    fail "onef_file_mtime_epoch: esperava fallback para stat -c (1700000001) — obtido '$out' status=$status"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Cenário 19 — onef_file_mtime_epoch: "date -r" e "stat -c" falham — cai
+# para "stat -f %m" (BSD/macOS).
+# ---------------------------------------------------------------------------
+test_file_mtime_epoch_falls_back_to_stat_bsd() {
+  local f="$WORK_DIR/arquivo-epoch-statbsd"
+  touch "$f"
+
+  local stub_dir="$WORK_DIR/stub-date-stat-c-broken"
+  mkdir -p "$stub_dir"
+  cat > "$stub_dir/date" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+  chmod +x "$stub_dir/date"
+  # stat falso: "-c" (GNU) falha, "-f %m" (BSD) responde com epoch FIXO —
+  # mesmo raciocínio de portabilidade do cenário 18.
+  cat > "$stub_dir/stat" <<'EOF'
+#!/bin/sh
+if [ "$1" = "-c" ]; then
+  exit 1
+fi
+if [ "$1" = "-f" ] && [ "$2" = "%m" ]; then
+  echo "1700000002"
+  exit 0
+fi
+exit 1
+EOF
+  chmod +x "$stub_dir/stat"
+
+  local out status
+  out=$(
+    export PATH="$stub_dir:$PATH"
+    source "$PLATFORM_SH"
+    onef_file_mtime_epoch "$f"
+  )
+  status=$?
+
+  if [[ "$out" == "1700000002" && $status -eq 0 ]]; then
+    pass "onef_file_mtime_epoch: cai para 'stat -f %m' (BSD/macOS) quando 'date -r' e 'stat -c' falham"
+  else
+    fail "onef_file_mtime_epoch: esperava fallback para stat -f (1700000002) — obtido '$out' status=$status"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Cenário 20 — onef_file_mtime_epoch: todas as estratégias falham (ou
+# arquivo ausente) — vazio e retorno 1 (nunca "miss" silencioso tratado
+# como sucesso pelo chamador).
+# ---------------------------------------------------------------------------
+test_file_mtime_epoch_empty_when_nothing_works() {
+  local f="$WORK_DIR/arquivo-epoch-tudo-falha"
+  touch "$f"
+
+  local stub_dir="$WORK_DIR/stub-mtime-none"
+  mkdir -p "$stub_dir"
+  cat > "$stub_dir/date" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+  chmod +x "$stub_dir/date"
+  cat > "$stub_dir/stat" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+  chmod +x "$stub_dir/stat"
+
+  local out status
+  out=$(
+    export PATH="$stub_dir:$PATH"
+    source "$PLATFORM_SH"
+    onef_file_mtime_epoch "$f"
+  )
+  status=$?
+
+  local out_missing status_missing
+  out_missing=$(
+    source "$PLATFORM_SH"
+    onef_file_mtime_epoch "$WORK_DIR/nao-existe-mtime-epoch"
+  )
+  status_missing=$?
+
+  if [[ -z "$out" && $status -ne 0 && -z "$out_missing" && $status_missing -ne 0 ]]; then
+    pass "onef_file_mtime_epoch: vazio e retorno != 0 quando nenhuma estratégia funciona, e quando o arquivo não existe"
+  else
+    fail "onef_file_mtime_epoch: esperava vazio/falha em ambos os casos — obtido (tudo-falha)='$out' status=$status; (ausente)='$out_missing' status=$status_missing"
   fi
 }
 
@@ -497,9 +680,14 @@ test_jq_wrapper_uses_binary_flag_when_supported
 test_onef_python_rejects_store_stub
 test_onef_python_empty_when_nothing_works
 test_sanitize_string_removes_bom_and_cr
+test_sanitize_string_large_input_uses_tr_path
 test_strip_bom_cr_from_file
 test_strip_bom_cr_idempotent
 test_file_mtime_human
+test_file_mtime_epoch_happy_path
+test_file_mtime_epoch_falls_back_to_stat_gnu
+test_file_mtime_epoch_falls_back_to_stat_bsd
+test_file_mtime_epoch_empty_when_nothing_works
 test_precommit_shim_lifecycle
 test_precommit_status_recognizes_legacy_states
 test_path_mixed_list_identity_without_cygpath
