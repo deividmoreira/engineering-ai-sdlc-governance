@@ -4085,6 +4085,469 @@
         "turns": 10,
         "wallClockMs": 3807044
       }
+    },
+    {
+      "blockId": "blk-000007",
+      "blockOrigin": "collector",
+      "byAgent": [
+        {
+          "agentName": "fiserv-ask",
+          "completionTokens": 7952,
+          "copilotCredits": 74.58015,
+          "durationMs": 96799,
+          "invocations": 2,
+          "promptTokens": 266513
+        }
+      ],
+      "byModel": [
+        {
+          "avgContextUtilizationPct": 14.239954776323398,
+          "completionTokens": 7952,
+          "contextOverflow": false,
+          "contextWindowTokens": 935793,
+          "copilotCredits": 74.58015,
+          "family": "claude-sonnet-5",
+          "maxOutputTokens": 64000,
+          "modelId": "copilot/claude-sonnet-5",
+          "peakContextUtilizationPct": 14.450524848978352,
+          "promptTokens": 266513,
+          "reasoningEffort": "high",
+          "turns": 2
+        }
+      ],
+      "codeContributions": [],
+      "contextProfile": {
+        "avgPromptTokenDetailsPct": {
+          "attachments": 0,
+          "history": 33.333333333333336,
+          "other": 21.818181818181817,
+          "system": 37.57575757575758,
+          "toolDefinitions": 7.2727272727272725
+        }
+      },
+      "executionSummary": {
+        "agentNames": [
+          "fiserv-ask"
+        ],
+        "attribution": "exact",
+        "detectedSubagentCount": 0,
+        "executionCount": 2,
+        "instructions": [],
+        "maxDepth": 0,
+        "modelIds": [
+          "copilot/claude-sonnet-5"
+        ],
+        "reconciledSubagentCount": 0,
+        "rootAgentName": "fiserv-ask",
+        "skills": [],
+        "subagentCount": 0,
+        "unreconciledSubagentCount": 0
+      },
+      "executions": [
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-ask",
+          "completionTokens": 3393,
+          "copilotCredits": 36.21445,
+          "depth": 0,
+          "executionId": "exec:unknown:request_fc514280-9fd8-4e97-ba70-f5a03d7450b2",
+          "frameworkVersion": null,
+          "instructions": [],
+          "limitations": [],
+          "modelId": "copilot/claude-sonnet-5",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 131286,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_fc514280-9fd8-4e97-ba70-f5a03d7450b2",
+          "role": "orchestrator",
+          "sequence": 0,
+          "sessionId": null,
+          "skills": [],
+          "toolCallId": null,
+          "turnState": "completed"
+        },
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-ask",
+          "completionTokens": 4559,
+          "copilotCredits": 38.3657,
+          "depth": 0,
+          "executionId": "exec:unknown:request_812565fc-9da3-47a1-b49c-c5f7a1546778",
+          "frameworkVersion": null,
+          "instructions": [],
+          "limitations": [],
+          "modelId": "copilot/claude-sonnet-5",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 135227,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_812565fc-9da3-47a1-b49c-c5f7a1546778",
+          "role": "orchestrator",
+          "sequence": 1,
+          "sessionId": null,
+          "skills": [],
+          "toolCallId": null,
+          "turnState": "completed"
+        }
+      ],
+      "frameworkVersion": "2.0.16",
+      "sdlc": {
+        "agentsInvoked": [
+          "fiserv-ask"
+        ],
+        "dodApproved": 0,
+        "dodRuns": 0,
+        "gateBlocks": []
+      },
+      "sequence": 7,
+      "sessions": [
+        {
+          "endedAt": "2026-11-27T19:25:25Z",
+          "hostType": "vscode",
+          "sessionId": "8edc224e-1197-4d23-97ae-9b13ca604355",
+          "startedAt": 1795790471053,
+          "structuralSubagentCalls": [],
+          "turns": [
+            {
+              "agentName": "fiserv-ask",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795803775951,
+              "context": {
+                "utilizationPct": 14.029384703668441,
+                "windowTokens": 935793
+              },
+              "credits": 36.21445,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-ask.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/claude-sonnet-5",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 31
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 6
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 27
+                },
+                {
+                  "category": "User Context",
+                  "label": "Files",
+                  "percentageOfPrompt": 1
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 35
+                }
+              ],
+              "requestId": "request_fc514280-9fd8-4e97-ba70-f5a03d7450b2",
+              "startedAt": 1795803734658,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 41293,
+                "totalElapsedMs": 41185,
+                "ttftMs": 30077
+              },
+              "tokens": {
+                "completion": 3393,
+                "prompt": 131286
+              },
+              "turnState": "completed"
+            },
+            {
+              "agentName": "fiserv-ask",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795807525337,
+              "context": {
+                "utilizationPct": 14.450524848978352,
+                "windowTokens": 935793
+              },
+              "credits": 38.3657,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-ask.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/claude-sonnet-5",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 31
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 6
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 28
+                },
+                {
+                  "category": "User Context",
+                  "label": "Files",
+                  "percentageOfPrompt": 1
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 35
+                }
+              ],
+              "requestId": "request_812565fc-9da3-47a1-b49c-c5f7a1546778",
+              "startedAt": 1795807469831,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 55506,
+                "totalElapsedMs": 55405,
+                "ttftMs": 41793
+              },
+              "tokens": {
+                "completion": 4559,
+                "prompt": 135227
+              },
+              "turnState": "completed"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "completionTokens": 7952,
+        "copilotCredits": 74.58015,
+        "filesTouched": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "promptTokens": 266513,
+        "sessions": 1,
+        "totalTokens": 274465,
+        "ttftMsP50": 30077,
+        "ttftMsP95": 30077,
+        "turns": 2,
+        "wallClockMs": 96799
+      }
+    },
+    {
+      "blockId": "blk-000008",
+      "blockOrigin": "collector",
+      "byAgent": [
+        {
+          "agentName": "fiserv-ask",
+          "completionTokens": 6130,
+          "copilotCredits": 41.2562,
+          "durationMs": 71805,
+          "invocations": 1,
+          "promptTokens": 140505
+        }
+      ],
+      "byModel": [
+        {
+          "avgContextUtilizationPct": 15.014538471649178,
+          "completionTokens": 6130,
+          "contextOverflow": false,
+          "contextWindowTokens": 935793,
+          "copilotCredits": 41.2562,
+          "family": "claude-sonnet-5",
+          "maxOutputTokens": 64000,
+          "modelId": "copilot/claude-sonnet-5",
+          "peakContextUtilizationPct": 15.014538471649178,
+          "promptTokens": 140505,
+          "reasoningEffort": "high",
+          "turns": 1
+        }
+      ],
+      "codeContributions": [],
+      "contextProfile": {
+        "avgPromptTokenDetailsPct": {
+          "attachments": 0,
+          "history": 35.58282208588957,
+          "other": 21.47239263803681,
+          "system": 36.809815950920246,
+          "toolDefinitions": 6.134969325153374
+        }
+      },
+      "executionSummary": {
+        "agentNames": [
+          "fiserv-ask"
+        ],
+        "attribution": "exact",
+        "detectedSubagentCount": 0,
+        "executionCount": 1,
+        "instructions": [],
+        "maxDepth": 0,
+        "modelIds": [
+          "copilot/claude-sonnet-5"
+        ],
+        "reconciledSubagentCount": 0,
+        "rootAgentName": "fiserv-ask",
+        "skills": [],
+        "subagentCount": 0,
+        "unreconciledSubagentCount": 0
+      },
+      "executions": [
+        {
+          "accountingScope": "turn-inclusive",
+          "agentKind": "fiserv",
+          "agentName": "fiserv-ask",
+          "completionTokens": 6130,
+          "copilotCredits": 41.2562,
+          "depth": 0,
+          "executionId": "exec:unknown:request_2e4fe137-2a06-450d-bd68-ef2a7e349b82",
+          "frameworkVersion": null,
+          "instructions": [],
+          "limitations": [],
+          "modelId": "copilot/claude-sonnet-5",
+          "modelSource": "transcript-request",
+          "outcome": "completed",
+          "parentExecutionId": null,
+          "promptTokens": 140505,
+          "provenance": {
+            "agentName": {
+              "confidence": "high",
+              "source": "transcript-request"
+            },
+            "modelId": {
+              "confidence": "high",
+              "source": "transcript-request"
+            }
+          },
+          "requestId": "request_2e4fe137-2a06-450d-bd68-ef2a7e349b82",
+          "role": "orchestrator",
+          "sequence": 0,
+          "sessionId": null,
+          "skills": [],
+          "toolCallId": null,
+          "turnState": "completed"
+        }
+      ],
+      "frameworkVersion": "2.0.16",
+      "sdlc": {
+        "agentsInvoked": [
+          "fiserv-ask"
+        ],
+        "dodApproved": 0,
+        "dodRuns": 0,
+        "gateBlocks": []
+      },
+      "sequence": 8,
+      "sessions": [
+        {
+          "endedAt": "2026-11-27T19:35:33Z",
+          "hostType": "vscode",
+          "sessionId": "8edc224e-1197-4d23-97ae-9b13ca604355",
+          "startedAt": 1795790471053,
+          "structuralSubagentCalls": [],
+          "turns": [
+            {
+              "agentName": "fiserv-ask",
+              "agentResolvedVia": "marker",
+              "completedAt": 1795808133521,
+              "context": {
+                "utilizationPct": 15.014538471649178,
+                "windowTokens": 935793
+              },
+              "credits": 41.2562,
+              "modeInfo": {
+                "isBuiltin": null,
+                "telemetryModeId": "custom",
+                "uriPath": "/Users/renato.magalhaes/Workspace/Fiserv/onefiserv-flow-framework/.github/agents/fiserv-ask.agent.md",
+                "uriScheme": "file"
+              },
+              "modelId": "copilot/claude-sonnet-5",
+              "promptTokenDetails": [
+                {
+                  "category": "System",
+                  "label": "System Instructions",
+                  "percentageOfPrompt": 30
+                },
+                {
+                  "category": "System",
+                  "label": "Tool Definitions",
+                  "percentageOfPrompt": 5
+                },
+                {
+                  "category": "User Context",
+                  "label": "Messages",
+                  "percentageOfPrompt": 29
+                },
+                {
+                  "category": "User Context",
+                  "label": "Files",
+                  "percentageOfPrompt": 1
+                },
+                {
+                  "category": "User Context",
+                  "label": "Tool Results",
+                  "percentageOfPrompt": 34
+                }
+              ],
+              "requestId": "request_2e4fe137-2a06-450d-bd68-ef2a7e349b82",
+              "startedAt": 1795808061716,
+              "subagentCalls": [],
+              "timing": {
+                "elapsedMs": 71805,
+                "totalElapsedMs": 71699,
+                "ttftMs": 54253
+              },
+              "tokens": {
+                "completion": 6130,
+                "prompt": 140505
+              },
+              "turnState": "completed"
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "completionTokens": 6130,
+        "copilotCredits": 41.2562,
+        "filesTouched": 1,
+        "linesAdded": 400,
+        "linesRemoved": 55,
+        "promptTokens": 140505,
+        "sessions": 1,
+        "totalTokens": 146635,
+        "ttftMsP50": 54253,
+        "ttftMsP95": 54253,
+        "turns": 1,
+        "wallClockMs": 71805
+      }
     }
   ],
   "byAgent": [
@@ -4124,16 +4587,16 @@
       "agentKind": "fiserv",
       "agentName": "fiserv-ask",
       "attributionSource": "turns",
-      "completionTokens": 141099,
-      "copilotCredits": 1521.3096400000002,
-      "durationMs": 1969981,
-      "invocations": 13,
+      "completionTokens": 155181,
+      "copilotCredits": 1637.14599,
+      "durationMs": 2138585,
+      "invocations": 16,
       "outcomes": {
         "approved": 0,
         "blocked": 0,
         "error": 0
       },
-      "promptTokens": 2383662,
+      "promptTokens": 2790680,
       "skillsUsed": [
         "agent-customization",
         "environment-preflight",
@@ -4334,18 +4797,18 @@
       "turns": 4
     },
     {
-      "avgContextUtilizationPct": 34.536845322884545,
-      "completionTokens": 525701,
+      "avgContextUtilizationPct": 32.03200832520297,
+      "completionTokens": 539783,
       "contextOverflow": false,
       "contextWindowTokens": 935793,
-      "copilotCredits": 6194.716449999999,
+      "copilotCredits": 6310.552799999999,
       "family": "claude-sonnet-5",
       "maxOutputTokens": 64000,
       "modelId": "copilot/claude-sonnet-5",
       "peakContextUtilizationPct": 67.05991602843791,
-      "promptTokens": 6787061,
+      "promptTokens": 7194079,
       "reasoningEffort": "high",
-      "turns": 21
+      "turns": 24
     },
     {
       "avgContextUtilizationPct": 20.565054257151967,
@@ -4410,10 +4873,10 @@
   "contextProfile": {
     "avgPromptTokenDetailsPct": {
       "attachments": 0,
-      "history": 36.332989980335235,
-      "other": 36.997846240284666,
-      "system": 21.462683771888756,
-      "toolDefinitions": 5.206480007491338
+      "history": 36.387925729124454,
+      "other": 35.26815868870176,
+      "system": 22.95822638507378,
+      "toolDefinitions": 5.385689197100014
     }
   },
   "executionSummary": {
@@ -4432,7 +4895,7 @@
     ],
     "attribution": "exact",
     "detectedSubagentCount": 13,
-    "executionCount": 43,
+    "executionCount": 46,
     "instructions": [
       "agent-model-policy",
       "agent-tools-policy",
@@ -5364,6 +5827,108 @@
     {
       "accountingScope": "turn-inclusive",
       "agentKind": "fiserv",
+      "agentName": "fiserv-ask",
+      "completionTokens": 3393,
+      "copilotCredits": 36.21445,
+      "depth": 0,
+      "executionId": "exec:unknown:request_fc514280-9fd8-4e97-ba70-f5a03d7450b2",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [],
+      "modelId": "copilot/claude-sonnet-5",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 131286,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_fc514280-9fd8-4e97-ba70-f5a03d7450b2",
+      "role": "orchestrator",
+      "sequence": 23,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
+      "agentName": "fiserv-ask",
+      "completionTokens": 4559,
+      "copilotCredits": 38.3657,
+      "depth": 0,
+      "executionId": "exec:unknown:request_812565fc-9da3-47a1-b49c-c5f7a1546778",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [],
+      "modelId": "copilot/claude-sonnet-5",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 135227,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_812565fc-9da3-47a1-b49c-c5f7a1546778",
+      "role": "orchestrator",
+      "sequence": 24,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
+      "agentName": "fiserv-ask",
+      "completionTokens": 6130,
+      "copilotCredits": 41.2562,
+      "depth": 0,
+      "executionId": "exec:unknown:request_2e4fe137-2a06-450d-bd68-ef2a7e349b82",
+      "frameworkVersion": null,
+      "instructions": [],
+      "limitations": [],
+      "modelId": "copilot/claude-sonnet-5",
+      "modelSource": "transcript-request",
+      "outcome": "completed",
+      "parentExecutionId": null,
+      "promptTokens": 140505,
+      "provenance": {
+        "agentName": {
+          "confidence": "high",
+          "source": "transcript-request"
+        },
+        "modelId": {
+          "confidence": "high",
+          "source": "transcript-request"
+        }
+      },
+      "requestId": "request_2e4fe137-2a06-450d-bd68-ef2a7e349b82",
+      "role": "orchestrator",
+      "sequence": 25,
+      "sessionId": null,
+      "skills": [],
+      "toolCallId": null,
+      "turnState": "completed"
+    },
+    {
+      "accountingScope": "turn-inclusive",
+      "agentKind": "fiserv",
       "agentName": "fiserv-architect",
       "completionTokens": 16309,
       "copilotCredits": 73.62054,
@@ -5389,7 +5954,7 @@
       },
       "requestId": "request_206e24cd-3c3a-49bd-aafa-63653ce1c6bd",
       "role": "orchestrator",
-      "sequence": 23,
+      "sequence": 26,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5423,7 +5988,7 @@
       },
       "requestId": "request_afb2f32e-4053-4aa0-b598-69c0889fc9fb",
       "role": "orchestrator",
-      "sequence": 24,
+      "sequence": 27,
       "sessionId": null,
       "skills": [
         {
@@ -5465,7 +6030,7 @@
       },
       "requestId": "request_7c22804e-effe-4b94-b872-831fafee283f",
       "role": "orchestrator",
-      "sequence": 25,
+      "sequence": 28,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5499,7 +6064,7 @@
       },
       "requestId": "request_6bb0202c-2bb6-4b27-9dc0-1d517004d7ab",
       "role": "orchestrator",
-      "sequence": 26,
+      "sequence": 29,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5533,7 +6098,7 @@
       },
       "requestId": "request_d94f0213-301a-41f6-b8fc-1d776d81d0b9",
       "role": "orchestrator",
-      "sequence": 27,
+      "sequence": 30,
       "sessionId": null,
       "skills": [
         {
@@ -5611,7 +6176,7 @@
       },
       "requestId": "request_508385a5-71ba-4a91-950b-0d819394e885",
       "role": "orchestrator",
-      "sequence": 28,
+      "sequence": 31,
       "sessionId": null,
       "skills": [
         {
@@ -5660,7 +6225,7 @@
       },
       "requestId": "request_e6d16a10-7f3a-4d5b-a796-b2692ca1ad2a",
       "role": "orchestrator",
-      "sequence": 29,
+      "sequence": 32,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5694,7 +6259,7 @@
       },
       "requestId": "request_99ea24dd-e66a-45ca-b938-dd2852012d15",
       "role": "orchestrator",
-      "sequence": 30,
+      "sequence": 33,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5728,7 +6293,7 @@
       },
       "requestId": "request_f3b4c454-828b-4b1d-8668-e239a5c787f4",
       "role": "orchestrator",
-      "sequence": 31,
+      "sequence": 34,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5762,7 +6327,7 @@
       },
       "requestId": "request_985ca314-5727-4e28-81fb-eea7163fecae",
       "role": "orchestrator",
-      "sequence": 32,
+      "sequence": 35,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5796,7 +6361,7 @@
       },
       "requestId": "request_070661ef-b830-465f-a243-7bd190b3a7dd",
       "role": "orchestrator",
-      "sequence": 33,
+      "sequence": 36,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5830,7 +6395,7 @@
       },
       "requestId": "request_96c1b7da-b3da-4f39-9cc8-c597b35c6b28",
       "role": "orchestrator",
-      "sequence": 34,
+      "sequence": 37,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5864,7 +6429,7 @@
       },
       "requestId": "request_f86a5b9a-841e-43a2-82d7-df6b56ae935e",
       "role": "orchestrator",
-      "sequence": 35,
+      "sequence": 38,
       "sessionId": null,
       "skills": [
         {
@@ -5913,7 +6478,7 @@
       },
       "requestId": "request_e2d8ed27-1e5e-4ee1-b05f-9b9bfbfeaf48",
       "role": "orchestrator",
-      "sequence": 36,
+      "sequence": 39,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5947,7 +6512,7 @@
       },
       "requestId": "request_73f75f1b-c3cb-4bdf-98bb-852db03c948c",
       "role": "orchestrator",
-      "sequence": 37,
+      "sequence": 40,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -5981,7 +6546,7 @@
       },
       "requestId": "request_43da0981-d924-4f05-923f-bfb5c30c2108",
       "role": "orchestrator",
-      "sequence": 38,
+      "sequence": 41,
       "sessionId": null,
       "skills": [],
       "toolCallId": null,
@@ -6037,7 +6602,7 @@
       },
       "requestId": "request_254046bb-de99-46bc-ae82-3517a8317222",
       "role": "orchestrator",
-      "sequence": 39,
+      "sequence": 42,
       "sessionId": null,
       "skills": [
         {
@@ -6106,7 +6671,7 @@
       "reconciliationStatus": "unreconciled",
       "requestId": null,
       "role": "subagent",
-      "sequence": 40,
+      "sequence": 43,
       "sessionId": null,
       "skills": [],
       "toolCallId": "call_M3xFd1U0cG9yb05SYjRCc0o2d3k",
@@ -6146,7 +6711,7 @@
       "reconciliationStatus": "unreconciled",
       "requestId": null,
       "role": "subagent",
-      "sequence": 41,
+      "sequence": 44,
       "sessionId": null,
       "skills": [],
       "toolCallId": "call_MXw1blo2Zm1tVU9waUdpcGNCTXM",
@@ -6186,7 +6751,7 @@
       "reconciliationStatus": "unreconciled",
       "requestId": null,
       "role": "subagent",
-      "sequence": 42,
+      "sequence": 45,
       "sessionId": null,
       "skills": [],
       "toolCallId": "call_MnxIMG5vR1lJc0NxYjB5WUJMdXQ",
@@ -6194,7 +6759,7 @@
     }
   ],
   "frameworkVersion": "2.0.16",
-  "generatedAt": "2026-11-27T18:17:43Z",
+  "generatedAt": "2026-11-27T20:01:54Z",
   "generator": "1flow-usage-telemetry",
   "identity": {
     "hostType": "vscode",
@@ -6226,13 +6791,13 @@
   },
   "schemaVersion": "1.0",
   "scope": {
-    "baseCommit": "181c6fd",
+    "baseCommit": "744d55b",
     "branch": "feature/LBCO-1452",
-    "branchStartMs": 1795630645000,
+    "branchStartMs": 1795636907000,
     "branchStartSource": "lookback-cap",
     "featureKey": null,
     "featureKeySource": "no-contexts-dir",
-    "headCommit": "181c6fd",
+    "headCommit": "744d55b",
     "jiraKey": "LBCO-1452",
     "remoteHash": "57b092aff83ffe9cc762c71df2f487a7c3296fffabc3e3361167b7c8d1fcea13",
     "repository": "onefiserv-flow-framework"
@@ -6263,29 +6828,29 @@
   "totals": {
     "byTurnState": [
       {
-        "completionTokens": 775087,
-        "copilotCredits": 8089.076425000001,
-        "promptTokens": 8673286,
+        "completionTokens": 789169,
+        "copilotCredits": 8204.912774999999,
+        "promptTokens": 9080304,
         "turnState": "completed",
-        "turns": 30
+        "turns": 33
       }
     ],
-    "completionTokens": 775087,
-    "copilotCredits": 8089.076425000001,
-    "filesTouched": 58,
-    "linesAdded": 7432,
-    "linesRemoved": 120,
-    "promptTokens": 8673286,
+    "completionTokens": 789169,
+    "copilotCredits": 8204.912774999999,
+    "filesTouched": 60,
+    "linesAdded": 10445,
+    "linesRemoved": 144,
+    "promptTokens": 9080304,
     "sessions": 6,
-    "totalTokens": 9448373,
-    "ttftMsP50": 10096,
-    "ttftMsP95": 40838,
-    "turns": 30,
-    "wallClockMs": 19318997
+    "totalTokens": 9869473,
+    "ttftMsP50": 16810,
+    "ttftMsP95": 54253,
+    "turns": 33,
+    "wallClockMs": 19487601
   },
   "window": {
     "activeDays": 3,
     "firstEventAt": 1795003723385,
-    "lastEventAt": "2026-11-27T18:17:43Z"
+    "lastEventAt": "2026-11-27T20:01:54Z"
   }
 }
