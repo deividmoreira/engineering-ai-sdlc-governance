@@ -676,22 +676,36 @@ sys.stdout.write(json.dumps(data))
 # Escreve via arquivo temporário no mesmo diretório + mv, evitando leituras
 # parciais por outros processos (ex.: aggregate.sh rodando em paralelo).
 #
-# Sanitiza o conteúdo antes de gravar (remove BOM UTF-8 inicial e todo CR —
+# Sanitiza o conteúdo antes do mv final (remove BOM UTF-8 inicial e todo CR —
 # ver docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md): garante UTF-8 sem BOM
 # e LF independente da origem do conteúdo (ex.: saída de jq.exe no Windows,
 # que emite CRLF quando o wrapper de platform.sh não está disponível).
+#
+# A sanitização acontece no ARQUIVO temporário via onef_strip_bom_cr
+# (tail/tr, sempre O(n) via ferramentas externas) — nunca via
+# onef_sanitize_string sobre a string "$content" em memória. Motivo: repassar
+# uma string grande (centenas de KB+) por múltiplos escopos "local"
+# aninhados (esta função chamando onef_sanitize_string, que por sua vez tem
+# seu próprio parâmetro "local") expôs um comportamento QUADRÁTICO do bash
+# observado empiricamente — uma sessão de chat grande (`fiserv-plan` com
+# muitos subagentes, acumulando estado em extract-usage.sh) já travou por
+# minutos apenas nesta etapa, mesmo com onef_sanitize_string já corrigido
+# para usar `tr` internamente (o problema não é a implementação da
+# sanitização em si, e sim a passagem da string grande entre escopos de
+# função antes dela) — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md.
 tel_atomic_write() {
   local dest="${1:?tel_atomic_write requer arquivo de destino}"
   local content="${2:-}"
-  if declare -f onef_sanitize_string &>/dev/null; then
-    content="$(onef_sanitize_string "$content")"
-  fi
   local dir
   dir=$(dirname "$dest")
   mkdir -p "$dir" 2>/dev/null || { tel_log_degraded "nao foi possivel criar diretorio $dir"; return 1; }
   local tmp
   tmp="${dest}.tmp.$$"
   printf '%s' "$content" > "$tmp" 2>/dev/null || { tel_log_degraded "nao foi possivel escrever $tmp"; return 1; }
+  if declare -f onef_strip_bom_cr &>/dev/null; then
+    onef_strip_bom_cr "$tmp" 2>/dev/null || true
+  fi
   mv -f "$tmp" "$dest" 2>/dev/null || { tel_log_degraded "nao foi possivel mover $tmp para $dest"; rm -f "$tmp" 2>/dev/null; return 1; }
   return 0
 }
@@ -703,13 +717,21 @@ tel_atomic_write() {
 # em aggregate.sh), para que um BOM residual (gravado antes desta correção,
 # ou por uma instalação desatualizada) nunca faça `jq empty` falhar e o
 # chamador recriar o arquivo do zero, descartando o histórico incremental.
+#
+# Implementado como um pipeline direto arquivo -> stdout (head/tail/tr,
+# externos) — nunca materializa o conteúdo lido em uma variável bash local
+# antes de sanitizar. Motivo: ver nota em tel_atomic_write (mesmo
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md) — métricas
+# já commitadas também crescem (blocks[] incrementais) e passar esse
+# conteúdo por escopos "local" aninhados expôs o mesmo comportamento
+# quadrático do bash.
 tel_read_json_file() {
   local file="${1:?tel_read_json_file requer arquivo}"
   [[ -f "$file" ]] || return 1
-  if declare -f onef_sanitize_string &>/dev/null; then
-    onef_sanitize_string "$(cat "$file" 2>/dev/null)"
+  if declare -f onef_has_bom &>/dev/null && onef_has_bom "$file" 2>/dev/null; then
+    LC_ALL=C tail -c +4 -- "$file" 2>/dev/null | LC_ALL=C tr -d '\r'
   else
-    cat "$file" 2>/dev/null
+    LC_ALL=C tr -d '\r' < "$file" 2>/dev/null
   fi
 }
 
@@ -1045,6 +1067,47 @@ VERSION_RE = re.compile(r'^v?([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?)$')
 # auto-declarados branch/repo.
 SLUG_LOOSE_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')
 
+# Sentinelas (ver adr/0013-canonicalizacao-branch-marcador-e-estado-via-
+# arquivo.md): valores de `branch=` que NAO identificam uma branch real —
+# emitidos sobretudo por subagentes (Explore/exploration) que nao seguem o
+# protocolo de environment-preflight. Tratados como AUSENTES (nunca como
+# "branch=none" literal), comparacao case-insensitive, aplicada DEPOIS da
+# canonicalizacao (ver canonicalize_branch) — por isso "n/a"/"N/A" (que vira
+# "n-a" apos slugificar) e "HEAD" (detached, sem branch) tambem aparecem
+# aqui.
+BRANCH_SENTINEL_RE = re.compile(
+    r'^(none|null|unknown|undefined|na|n-a|head|detached-[0-9a-f]+)$',
+    re.IGNORECASE,
+)
+
+
+def canonicalize_branch(raw):
+    # Normaliza um valor de `branch=` para a MESMA forma de tel_branch_slug()
+    # (lib/common.sh): "/" -> "-", remove "..", demais caracteres fora de
+    # [A-Za-z0-9._-] -> "-". Antes desta correcao, o parser exigia que o
+    # proprio agente ja emitisse o slug correto; na pratica, agentes
+    # diferentes emitiram formatos distintos da MESMA branch
+    # (`feature/LBCO-9001`, `feature__LBCO-9001` do fiserv-plan/fiserv-dod,
+    # chave Jira isolada) e cada um deles era descartado ou vetava o turno
+    # por falso positivo de divergencia (ver claims.jq/branchMatches, que
+    # trata a comparacao de forma tolerante no outro lado deste mesmo
+    # problema). Retorna None para sentinela ou entrada vazia apos
+    # normalizar — NUNCA inventa um valor.
+    if not raw:
+        return None
+    s = raw.strip().lstrip('\ufeff')
+    if s.startswith('refs/heads/'):
+        s = s[len('refs/heads/'):]
+    s = s.replace('/', '-').replace('..', '')
+    s = re.sub(r'[^A-Za-z0-9._-]', '-', s)
+    if not s:
+        return None
+    if BRANCH_SENTINEL_RE.match(s):
+        return None
+    if not SLUG_LOOSE_RE.match(s):
+        return None
+    return s
+
 
 def parse_tokens(candidate):
     # Tokeniza por espaco; cada token deve ser `chave=valor` (sem espacos
@@ -1111,8 +1174,9 @@ def sanitize(raw):
         result['filesPlanned'] = int(files)
 
     branch = raw.get('branch', '')
-    if branch and SLUG_LOOSE_RE.match(branch):
-        result['branchSlug'] = branch
+    branch_canon = canonicalize_branch(branch)
+    if branch_canon:
+        result['branchSlug'] = branch_canon
 
     repo = raw.get('repo', '')
     if repo and SLUG_LOOSE_RE.match(repo):

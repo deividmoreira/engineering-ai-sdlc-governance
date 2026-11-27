@@ -266,6 +266,35 @@ test_sanitize_string_removes_bom_and_cr() {
 }
 
 # ---------------------------------------------------------------------------
+# Cenário 8b — onef_sanitize_string: acima do limiar de tamanho, usa o
+# caminho via `tr` (nunca a expansão de parâmetro bash `${var//$'\r'/}`, que
+# tem comportamento quadrático observado para strings grandes — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md no
+# usage-telemetry). Verifica correção (BOM+CR removidos) E que a chamada
+# conclui dentro de um teto de tempo generoso — nunca trava.
+# ---------------------------------------------------------------------------
+test_sanitize_string_large_input_uses_tr_path() {
+  local result out elapsed
+  result="$(
+    source "$PLATFORM_SH"
+    large_body=$(printf 'x%.0s' $(seq 1 60000))
+    input=$'\xef\xbb\xbf'"${large_body}"$'\r\n''tail'$'\r'
+    start=$(date +%s)
+    sanitized="$(onef_sanitize_string "$input")"
+    end=$(date +%s)
+    printf '%s\n' "$((end - start))"
+    printf '%s' "$sanitized"
+  )"
+  elapsed="${result%%$'\n'*}"
+  out="${result#*$'\n'}"
+  if [[ "$out" != $'\xef'* ]] && [[ "$out" != *$'\r'* ]] && [[ "$elapsed" -le 5 ]]; then
+    pass "onef_sanitize_string: entrada grande (>50000 chars) usa caminho via tr, remove BOM/CR e conclui rapidamente (${elapsed}s)"
+  else
+    fail "onef_sanitize_string: entrada grande incorreta ou lenta — elapsed=${elapsed}s"
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # Cenário 9 — onef_has_bom / onef_strip_bom_cr: detecta e remove BOM+CRLF de
 # um arquivo em disco, preservando o conteúdo (só o encoding muda).
 # ---------------------------------------------------------------------------
@@ -651,6 +680,7 @@ test_jq_wrapper_uses_binary_flag_when_supported
 test_onef_python_rejects_store_stub
 test_onef_python_empty_when_nothing_works
 test_sanitize_string_removes_bom_and_cr
+test_sanitize_string_large_input_uses_tr_path
 test_strip_bom_cr_from_file
 test_strip_bom_cr_idempotent
 test_file_mtime_human

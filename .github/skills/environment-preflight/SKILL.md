@@ -55,6 +55,10 @@ Todo agente que não foi invocado como subagente por outro agente `fiserv-*` exe
 | `.git` é um arquivo com `gitdir: ../.git/worktrees/minha-worktree` | ler `HEAD` em `../.git/worktrees/minha-worktree/HEAD`, aplicar as regras acima |
 | Arquivo ausente / `.git` ausente (fora de um repositório) | passo 3 (terminal) ou passo 4 (pergunta) |
 
+### Slug de telemetria (campo `branch=` do marcador `[1flow-usage]`)
+
+Ao preencher o rótulo `branch=` do marcador `[1flow-usage]` (ver `.github/instructions/ai-usage-telemetry.instructions.md`), aplique à branch resolvida nos passos 1-5 acima a regra de `tel_branch_slug()` da linha "telemetria" da tabela de slugs abaixo (`/` → `-`) — **nunca** a regra de nome de arquivo (`/` → `__`) usada por `fiserv-plan`/`fiserv-dod`. Este passo é exclusivo do marcador: a linha `Branch:` do contrato de delegação (seção B, abaixo) continua usando o nome **original** da branch, sem nenhuma conversão de slug.
+
 ---
 
 ## B. Contrato de delegação (agente pai → subagente)

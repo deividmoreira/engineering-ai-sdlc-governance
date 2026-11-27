@@ -396,3 +396,5 @@ Após persistir o JSON, execute:
 ## Telemetria de Uso 1Flow
 
 Ao final desta execução, emita a linha de resumo `[1flow-usage] ... [/1flow-usage]` conforme `.github/instructions/ai-usage-telemetry.instructions.md`. Preencha `agent`, `version`, `outcome`, `branch` e os campos aplicáveis ao trabalho realizado; nunca inclua texto livre, código ou dados do usuário.
+
+> `branch_slug` (nome do relatório em `docs/reports/dod/`, `/` → `__`) e `branch=` do marcador (telemetria, `/` → `-`) são slugs **diferentes** da mesma branch — nunca reutilize o valor de um no outro.

@@ -86,6 +86,18 @@ if [[ -z "$STORAGE_DIR" ]]; then
   STORAGE_DIR=$(tel_storage_dir_of_transcript "$SOURCE_FILE")
 fi
 
+# WORK_DIR: estado intermediario (estado anterior, limites de modelo,
+# chamadas de subagente) materializado em arquivo para ser lido via
+# --slurpfile pelo jq, nunca via --argjson — o estado acumulado cresce com
+# o tamanho da sessao e eventualmente estoura o limite de linha de comando
+# do SO, bem menor no Windows (CreateProcess, ~32KB) do que em Linux/macOS
+# (ARG_MAX, tipicamente na casa de MB) — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md (emenda
+# ADR-0012, mesmo raciocinio ja aplicado ao ledger em aggregate.sh).
+WORK_DIR=$(mktemp -d 2>/dev/null || printf '/tmp/tel-extract-%s' "$$")
+mkdir -p "$WORK_DIR" 2>/dev/null || exit 0
+trap 'rm -rf "$WORK_DIR"' EXIT
+
 # ---------------------------------------------------------------------------
 # Cursor incremental (evita reprocessar linhas já folded em execuções anteriores)
 # ---------------------------------------------------------------------------
@@ -93,14 +105,31 @@ CURSORS_DIR="$(tel_home)/cursors"
 mkdir -p "$CURSORS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $CURSORS_DIR"; exit 0; }
 CURSOR_FILE="${CURSORS_DIR}/${SESSION_ID}.state.json"
 
+TURNS_DIR="$(tel_home)/turns"
+mkdir -p "$TURNS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $TURNS_DIR"; exit 0; }
+TURNS_FILE="${TURNS_DIR}/${SESSION_ID}.json"
+
+PREV_STATE_FILE="${WORK_DIR}/prev_state.json"
+printf 'null' > "$PREV_STATE_FILE"
 PREV_LINES=0
-PREV_STATE="null"
+
 if [[ -f "$CURSOR_FILE" ]]; then
-  PREV_LINES=$(jq -r '.linesProcessed // 0 | if type == "number" then . else 0 end' "$CURSOR_FILE" 2>/dev/null || echo 0)
-  PREV_STATE=$(jq -c 'del(.linesProcessed)' "$CURSOR_FILE" 2>/dev/null || echo "null")
-  [[ -z "$PREV_LINES" ]] && PREV_LINES=0
-  [[ "$PREV_LINES" =~ ^[0-9]+$ ]] || PREV_LINES=0
-  [[ -z "$PREV_STATE" ]] && PREV_STATE="null"
+  if [[ -f "$TURNS_FILE" ]]; then
+    PREV_LINES=$(jq -r '.linesProcessed // 0 | if type == "number" then . else 0 end' "$CURSOR_FILE" 2>/dev/null || echo 0)
+    [[ -z "$PREV_LINES" ]] && PREV_LINES=0
+    [[ "$PREV_LINES" =~ ^[0-9]+$ ]] || PREV_LINES=0
+    jq -c 'del(.linesProcessed)' "$CURSOR_FILE" > "$PREV_STATE_FILE" 2>/dev/null || printf 'null' > "$PREV_STATE_FILE"
+    [[ -s "$PREV_STATE_FILE" ]] || printf 'null' > "$PREV_STATE_FILE"
+  else
+    # Cursor existe mas turns/<sessionId>.json nao existe — a rodada anterior
+    # avancou o cursor sem conseguir materializar os turnos (ex.: falha do
+    # jq por linha de comando excedida no Windows, antes desta correcao) ou o
+    # arquivo foi removido manualmente. Nunca confiar em um cursor orfao:
+    # reprocessa a sessao INTEIRA (PREV_LINES=0/estado vazio) em vez de
+    # perder essas linhas para sempre — ver
+    # adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md.
+    tel_log_degraded "cursor sem turns/${SESSION_ID}.json - reprocessando sessao desde o inicio"
+  fi
 fi
 
 TOTAL_LINES=$(wc -l < "$SOURCE_FILE" 2>/dev/null | tr -d '[:space:]' || echo 0)
@@ -123,29 +152,27 @@ fi
 # to a parent request by stable evidence; never infer ownership by timestamp.
 # ---------------------------------------------------------------------------
 STRUCTURAL_TRANSCRIPT_FILE=$(tel_find_workspace_file "GitHub.copilot-chat/transcripts/${SESSION_ID}.jsonl" "$STORAGE_DIR")
-SUBAGENT_STATE='[]'
+SUBAGENT_STATE_FILE="${WORK_DIR}/subagent_state.json"
+printf '[]' > "$SUBAGENT_STATE_FILE"
 if [[ -n "$STRUCTURAL_TRANSCRIPT_FILE" && -f "$STRUCTURAL_TRANSCRIPT_FILE" ]]; then
-  SUBAGENT_STATE=$(jq -s -c -f "${SCRIPT_DIR}/extract-subagents.jq" "$STRUCTURAL_TRANSCRIPT_FILE" 2>>"$(tel_home)/collector.log" || printf '[]')
+  jq -s -c -f "${SCRIPT_DIR}/extract-subagents.jq" "$STRUCTURAL_TRANSCRIPT_FILE" > "$SUBAGENT_STATE_FILE" 2>>"$(tel_home)/collector.log" \
+    || printf '[]' > "$SUBAGENT_STATE_FILE"
+  [[ -s "$SUBAGENT_STATE_FILE" ]] || printf '[]' > "$SUBAGENT_STATE_FILE"
 fi
 
-NEW_LINES_FILE=$(mktemp 2>/dev/null || printf '/tmp/tel-newlines-%s' "$$")
+NEW_LINES_FILE="${WORK_DIR}/new_lines.ndjson"
 tail -n "+$((PREV_LINES + 1))" "$SOURCE_FILE" > "$NEW_LINES_FILE" 2>/dev/null || {
   tel_log_degraded "falha ao ler linhas novas do transcript para sessao ${SESSION_ID}"
-  rm -f "$NEW_LINES_FILE" 2>/dev/null
   exit 0
 }
 
-NEW_STATE=$(jq -n --argjson prev "$PREV_STATE" -f "${SCRIPT_DIR}/extract-usage.jq" -- "$NEW_LINES_FILE" 2>>"$(tel_home)/collector.log")
+NEW_STATE=$(jq -n --slurpfile prevIn "$PREV_STATE_FILE" -f "${SCRIPT_DIR}/extract-usage.jq" -- "$NEW_LINES_FILE" 2>>"$(tel_home)/collector.log")
 JQ_EXIT=$?
-rm -f "$NEW_LINES_FILE" 2>/dev/null
 
 if [[ $JQ_EXIT -ne 0 || -z "$NEW_STATE" ]]; then
   tel_log_degraded "extract-usage.jq falhou (exit ${JQ_EXIT}) para sessao ${SESSION_ID}"
   exit 0
 fi
-
-NEW_STATE_WITH_CURSOR=$(printf '%s' "$NEW_STATE" | jq --argjson lines "$TOTAL_LINES" '. + {linesProcessed: $lines}')
-tel_atomic_write "$CURSOR_FILE" "$NEW_STATE_WITH_CURSOR"
 
 # ---------------------------------------------------------------------------
 # Materializa turns em ESTADO TERMINAL (completed/cancelled/error) em
@@ -175,35 +202,34 @@ tel_atomic_write "$CURSOR_FILE" "$NEW_STATE_WITH_CURSOR"
 # do commit (git pre-commit e a unica ocasiao em que sabemos com certeza em
 # qual branch o desenvolvedor esta).
 # ---------------------------------------------------------------------------
-TURNS_DIR="$(tel_home)/turns"
-mkdir -p "$TURNS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $TURNS_DIR"; exit 0; }
-
-TURNS_FILE="${TURNS_DIR}/${SESSION_ID}.json"
 CURRENT_REPO="$(tel_repo_name)"
 CURRENT_REMOTE_HASH="$(tel_remote_hash)"
 
 RESOLVE_SCRIPT="${SCRIPT_DIR}/resolve-model-limits.sh"
-MODEL_LIMITS="{}"
+MODEL_LIMITS_FILE="${WORK_DIR}/model_limits.json"
+printf '{}' > "$MODEL_LIMITS_FILE"
 if [[ -x "$RESOLVE_SCRIPT" ]]; then
   UNIQUE_MODEL_IDS=$(printf '%s' "$NEW_STATE" | jq -r '[.requestsList[].modelId // empty] | unique | .[]' 2>/dev/null || true)
   if [[ -n "$UNIQUE_MODEL_IDS" ]]; then
-    MODEL_LIMITS="{}"
     while IFS= read -r mid; do
       [[ -z "$mid" ]] && continue
       LIMIT_JSON=$("$RESOLVE_SCRIPT" --session-id "$SESSION_ID" --model-id "$mid" --storage-dir "$STORAGE_DIR" 2>>"$(tel_home)/collector.log" || echo "null")
       [[ -z "$LIMIT_JSON" || "$LIMIT_JSON" == "null" ]] && continue
-      MODEL_LIMITS=$(printf '%s' "$MODEL_LIMITS" | jq --arg mid "$mid" --argjson lim "$LIMIT_JSON" '. + {($mid): $lim}' 2>/dev/null || echo "$MODEL_LIMITS")
+      jq --arg mid "$mid" --argjson lim "$LIMIT_JSON" '. + {($mid): $lim}' "$MODEL_LIMITS_FILE" > "${MODEL_LIMITS_FILE}.tmp" 2>/dev/null \
+        && mv "${MODEL_LIMITS_FILE}.tmp" "$MODEL_LIMITS_FILE"
     done <<< "$UNIQUE_MODEL_IDS"
   fi
 fi
 
 TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
-  --argjson limits "$MODEL_LIMITS" \
-  --argjson structuralSubagentCalls "$SUBAGENT_STATE" \
+  --slurpfile limitsIn "$MODEL_LIMITS_FILE" \
+  --slurpfile structuralSubagentCallsIn "$SUBAGENT_STATE_FILE" \
   --arg currentRepo "$CURRENT_REPO" \
   --arg currentRemoteHash "$CURRENT_REMOTE_HASH" \
   '
-  . as $state
+  ($limitsIn[0] // {}) as $limits
+  | ($structuralSubagentCallsIn[0] // []) as $structuralSubagentCalls
+  | . as $state
   | ($state.selectedModel.maxInputTokens // null) as $sessionWindowTokens
   | {
     sessionId: .sessionId,
@@ -260,8 +286,15 @@ TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
   }
 ' 2>>"$(tel_home)/collector.log")
 
+# Cursor so avanca DEPOIS de turns/<sessionId>.json ser gravado com sucesso
+# (Fase 1, adr/0013): persistir o cursor antes disso e a causa-raiz da perda
+# permanente de turnos quando a montagem falha (ex.: estouro de linha de
+# comando no Windows antes desta correcao) — o early-exit de TOTAL_LINES <=
+# PREV_LINES, mais acima, nunca mais tentaria novamente.
 if [[ -n "$TURNS_OUTPUT" ]]; then
   tel_atomic_write "$TURNS_FILE" "$TURNS_OUTPUT"
+  NEW_STATE_WITH_CURSOR=$(printf '%s' "$NEW_STATE" | jq --argjson lines "$TOTAL_LINES" '. + {linesProcessed: $lines}')
+  tel_atomic_write "$CURSOR_FILE" "$NEW_STATE_WITH_CURSOR"
 else
   tel_log_degraded "nao foi possivel montar turns/${SESSION_ID}.json"
 fi

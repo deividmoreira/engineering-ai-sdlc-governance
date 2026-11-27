@@ -280,12 +280,28 @@ onef_file_mtime_epoch() {
 
 # onef_sanitize_string <string>: remove um BOM UTF-8 inicial (se presente) e
 # todo caractere CR (\r) de uma string já carregada em memória (ex.: saída de
-# $(cat arquivo) ou $(jq ...)). Usa expansão de parâmetro do bash — sem
-# subprocesso, seguro para strings grandes.
+# $(cat arquivo) ou $(jq ...)).
+#
+# A remoção de CR usa expansão de parâmetro do bash (sem subprocesso) apenas
+# para strings pequenas — `${input//$'\r'/}` tem comportamento QUADRÁTICO
+# observado empiricamente em bash para strings grandes (centenas de KB) com
+# muitos caracteres estruturais de JSON (aspas/chaves/colchetes densos),
+# mesmo sem nenhuma ocorrência de `\r` para substituir: uma sessão de chat
+# grande (ex.: `fiserv-plan` com muitos subagentes, acumulando estado via
+# `tel_atomic_write` em extract-usage.sh) já levou >15s só nesta etapa para
+# ~360KB de conteúdo — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md. Acima do
+# limiar, usa `tr -d '\r'` (sempre O(n), mesma ferramenta já usada por
+# onef_strip_bom_cr abaixo para o caminho baseado em arquivo) — paga o custo
+# de um subprocesso extra apenas quando o tamanho justifica.
 onef_sanitize_string() {
   local input="${1-}"
   input="${input#$'\xef\xbb\xbf'}"
-  input="${input//$'\r'/}"
+  if [[ ${#input} -gt 50000 ]]; then
+    input="$(printf '%s' "$input" | tr -d '\r')"
+  else
+    input="${input//$'\r'/}"
+  fi
   printf '%s' "$input"
 }
 

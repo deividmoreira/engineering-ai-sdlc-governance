@@ -163,6 +163,7 @@ REPAIRED_LEDGER=$(jq -n \
   --arg remoteHash "$REMOTE_HASH" \
   --arg branch "$BRANCH" \
   --arg branchSlug "$BRANCH_SLUG" \
+  --arg jiraKey "$(tel_jira_key "$BRANCH")" \
   --arg now "$(tel_now_iso)" \
   --argjson newBranchStartMs "$NEW_BRANCH_START_MS" \
   -f "${SCRIPT_DIR}/repair-claims.jq")

@@ -23,11 +23,20 @@
 # extractSubagentCalls abaixo.
 #
 # Uso:
-#   jq -n --argjson prev "$PREV_STATE_JSON" -f extract-usage.jq -- "$NEW_LINES_FILE"
+#   jq -n --slurpfile prevIn "$PREV_STATE_FILE" -f extract-usage.jq -- "$NEW_LINES_FILE"
 #
-# Onde $PREV_STATE_JSON é o estado persistido de uma execução anterior (ou
-# "null" na primeira execução) e $NEW_LINES_FILE contém apenas as linhas ainda
-# não processadas (uma linha JSON por invocação de "inputs").
+# Onde $PREV_STATE_FILE é um arquivo contendo o estado persistido de uma
+# execução anterior (ou "null" na primeira execução) e $NEW_LINES_FILE
+# contém apenas as linhas ainda não processadas (uma linha JSON por
+# invocação de "inputs"). $prevIn chega via --slurpfile (nunca --argjson)
+# porque o estado acumulado cresce com o tamanho da sessão (tokens,
+# subagentCalls, promptTokenDetails de cada request) e eventualmente estoura
+# o limite de linha de comando do SO — bem menor no Windows (CreateProcess,
+# ~32KB) do que em Linux/macOS (ARG_MAX, tipicamente na casa de MB) — ver
+# adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md (emenda
+# ADR-0012, que corrigiu o mesmo problema em aggregate.sh/claims.jq).
+# --slurpfile sempre embrulha o conteúdo do arquivo em um array de um
+# elemento: o estado real é $prevIn[0].
 #
 # Saída: um único objeto JSON — o novo estado acumulado — em stdout.
 
@@ -237,6 +246,7 @@ def applyLine(state; $line):
       state
     end;
 
-reduce inputs as $line
+($prevIn[0] // null) as $prev
+| reduce inputs as $line
   ($prev // emptyState;
    applyLine(.; $line))

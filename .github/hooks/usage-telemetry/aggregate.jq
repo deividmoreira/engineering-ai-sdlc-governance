@@ -42,6 +42,7 @@
 #     --argjson degradedReasons "$DEGRADED_REASONS_JSON_ARRAY" \
 #     --arg branch "$BRANCH" \
 #     --arg branchSlug "$SLUG" \
+#     --arg jiraKey "$JIRA_KEY" \
 #     --arg repo "$REPO_NAME" \
 #     --arg remoteHash "$REMOTE_HASH" \
 #     --arg collectorVersion "$TEL_COLLECTOR_VERSION" \
@@ -271,6 +272,16 @@ def claimedByUs($entry):
     (($entry.remoteHash // "") != "" and $entry.remoteHash == $remoteHash)
     or (($entry.remoteHash // "") == "" and ($entry.repo // "") == $repo)
   );
+
+# branchMatches($declared; $currentBranchSlug; $jiraKey): copia IDENTICA da
+# definicao em claims.jq (ver comentario la para a motivacao completa e o
+# teste de paridade) — comparacao TOLERANTE usada aqui apenas para o
+# cross-check de quality.branchMarkerMismatches, nunca para conceder posse.
+def branchMatches($declared; $currentBranchSlug; $jiraKey):
+  ($declared // "" | ascii_downcase | gsub("__"; "-")) as $d
+  | ($currentBranchSlug // "" | ascii_downcase | gsub("__"; "-")) as $b
+  | ($jiraKey // "") as $jk
+  | ($d == $b) or ($jk != "" and $d == ($jk | ascii_downcase));
 
 # computeByModel/$turns: agrupa turnos ja filtrados por modelId — mesma forma
 # usada tanto no bloco cumulativo do topo quanto em cada entrada de
@@ -714,10 +725,24 @@ def executionSummaryFor($executions):
 # tel_branch_slug(), sem barras) — a comparacao usa $branchSlug (tambem
 # ja "sluggificado" pelo chamador), NUNCA $branch (nome bruto da branch,
 # com "/"), que sempre divergiria de qualquer slug por construcao.
+#
+# Fase 2 (adr/0013): mesma regra de claims.jq — quando varios marcadores do
+# MESMO requestId existem (agente pai + subagentes embutidos), so o de
+# MAIOR `ordinal` participa da contagem de divergencia; e a comparacao de
+# branch usa branchMatches (tolerante a formato: __ vs -, maiusculas, chave
+# Jira isolada) em vez de igualdade exata. Marcadores sem requestId
+# resolvido (minoria) mantem a comparacao exata de sempre, pois nao ha como
+# agrupa-los por turno.
 | (
-    $markersIn
+    ($markersIn | map(select((.requestId // null) == null))) as $markersWithoutRequestId
+    | ($markersIn
+        | map(select((.requestId // null) != null))
+        | group_by(.requestId)
+        | map(max_by(.ordinal))
+      ) as $lastMarkerPerRequestId
+    | ($markersWithoutRequestId + $lastMarkerPerRequestId)
     | map(select(
-        ((.branchSlug // null) != null and .branchSlug != $branchSlug)
+        ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))
         or ((.repoName // null) != null and .repoName != $repo)
       ))
     | length

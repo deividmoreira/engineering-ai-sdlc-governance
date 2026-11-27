@@ -395,6 +395,7 @@ UPDATED_LEDGER=$(jq -n \
   --arg remoteHash "$REMOTE_HASH" \
   --arg branch "$BRANCH" \
   --arg branchSlug "$SLUG" \
+  --arg jiraKey "$JIRA_KEY" \
   --arg now "$NOW_ISO" \
   --argjson branchStartMs "$BRANCH_START_MS" \
   -f "${SCRIPT_DIR}/claims.jq" 2>>"$(tel_home)/collector.log")
@@ -561,6 +562,7 @@ NEW_METRICS=$(jq -n \
   --argjson degradedReasons "$DEGRADED_REASONS" \
   --arg branch "$BRANCH" \
   --arg branchSlug "$SLUG" \
+  --arg jiraKey "$JIRA_KEY" \
   --arg repo "$REPO_NAME" \
   --arg remoteHash "$REMOTE_HASH" \
   --arg collectorVersion "$TEL_COLLECTOR_VERSION" \

@@ -2253,6 +2253,221 @@ else
   fail "cascata/imutabilidade falhou — receipt=$RESOLVED_RECEIPT file=$RESOLVED_FILE top=$TOP_FW_VER b0=$BLK0_FW_VER b1=$BLK1_FW_VER"
 fi
 
+echo "== Cenário 66: estado anterior grande (> 1,2 MB, reproduz o defeito do Windows também em macOS/Linux) é lido via --slurpfile sem truncar nem falhar (adr/0013) =="
+SESS66="sess66-large-state"
+STORAGE_66="$STORAGE_BASE/hash66"
+mkdir -p "$STORAGE_66/chatSessions" "$USAGE_TELEMETRY_HOME/cursors" "$USAGE_TELEMETRY_HOME/turns"
+T66_BASE=$((NOW_MS + 102 * HOUR_MS))
+LARGE_PREV_STATE=$(jq -nc --arg sess "$SESS66" --argjson t "$T66_BASE" '
+  {
+    sessionId: $sess, startedAt: $t,
+    selectedModel: {identifier: "m1", maxInputTokens: 100000}, modeId: "agent",
+    requestsList: [ range(300) | {
+      requestId: ("rOld66-" + (. | tostring)),
+      timestamp: $t, responseTimestamp: null,
+      promptTokens: 100, completionTokens: 10, copilotCredits: 1, elapsedMs: 500,
+      modelId: "m1", modelStateValue: 1, modelStateCompletedAt: $t,
+      resultHasErrorDetails: false, timingsFirstProgress: 50, timingsTotalElapsed: 500,
+      modeInfoUriPath: null, modeInfoUriScheme: null, modeInfoIsBuiltin: true, modeInfoTelemetryModeId: "agent",
+      promptTokenDetails: [ range(40) | { category: "context", label: ("file-" + (. | tostring) + "-" + ("x" * 180)), percentageOfPrompt: 1 } ],
+      subagentCalls: []
+    } ]
+  }')
+LARGE_PREV_STATE_BYTES=$(printf '%s' "$LARGE_PREV_STATE" | wc -c | tr -d '[:space:]')
+printf '%s' "$LARGE_PREV_STATE" | jq '. + {linesProcessed: 1}' > "$USAGE_TELEMETRY_HOME/cursors/${SESS66}.state.json"
+jq -n --arg sess "$SESS66" --argjson t "$T66_BASE" '{sessionId: $sess, startedAt: $t, hostType: "vscode", repo: null, remoteHash: null, selectedModel: {maxInputTokens: 100000}, modeId: "agent", structuralSubagentCalls: [], turns: []}' \
+  > "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json"
+
+TRANSCRIPT_66="$STORAGE_66/chatSessions/${SESS66}.jsonl"
+REQ_SNAP_66=$(make_request "rSnap66" "$T66_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$TRANSCRIPT_66" "$SESS66" "2020-01-01T00:00:00Z" "m1" "[$REQ_SNAP_66]"
+T66_NEW=$((T66_BASE + 60000))
+REQ_NEW_66=$(make_request "rNew66" "$T66_NEW" 20 4 2 150 "m1" "agent")
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_NEW_66" >> "$TRANSCRIPT_66"
+
+COLLECTOR_LOG_BEFORE_66=$(wc -l < "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS66" --transcript-path "$TRANSCRIPT_66" --storage-dir "$STORAGE_66"
+EXTRACT_66_EXIT=$?
+NEW_LOG_LINES_66=$(tail -n +"$((COLLECTOR_LOG_BEFORE_66 + 1))" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep "$SESS66" || true)
+TURNS_66_COUNT=$(jq '.turns | length' "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json" 2>/dev/null || echo 0)
+HAS_NEW_TURN_66=$(jq -r --arg rid "rNew66" '[.turns[] | select(.requestId == $rid)] | length' "$USAGE_TELEMETRY_HOME/turns/${SESS66}.json" 2>/dev/null || echo 0)
+
+if [[ "$LARGE_PREV_STATE_BYTES" -gt 1200000 ]] && [[ "$EXTRACT_66_EXIT" == "0" ]] && [[ "$TURNS_66_COUNT" -ge 300 ]] && [[ "$HAS_NEW_TURN_66" == "1" ]] && [[ -z "$NEW_LOG_LINES_66" ]]; then
+  pass "estado anterior de ${LARGE_PREV_STATE_BYTES} bytes (> 1,2 MB) foi lido via --slurpfile sem truncar: ${TURNS_66_COUNT} turnos materializados, incluindo o novo (rNew66), sem falha registrada em collector.log"
+else
+  fail "estado grande falhou — bytes=$LARGE_PREV_STATE_BYTES exit=$EXTRACT_66_EXIT turns=$TURNS_66_COUNT hasNew=$HAS_NEW_TURN_66 log=$NEW_LOG_LINES_66"
+fi
+
+echo "== Cenário 67: cursor transacional — recuperação de cursor órfão (sem turns) e cursor não avança quando a montagem falha (adr/0013) =="
+
+# Parte A: cursor existe mas turns/<id>.json NAO existe -> reprocessa a sessao inteira
+SESS67A="sess67a-orphan-cursor"
+STORAGE_67="$STORAGE_BASE/hash67"
+mkdir -p "$STORAGE_67/chatSessions"
+T67A_BASE=$((NOW_MS + 103 * HOUR_MS))
+TRANSCRIPT_67A="$STORAGE_67/chatSessions/${SESS67A}.jsonl"
+REQ_67A_1=$(make_request "r67a-1" "$T67A_BASE" 10 2 1 100 "m1" "agent")
+REQ_67A_2=$(make_request "r67a-2" "$((T67A_BASE + 60000))" 20 4 2 150 "m1" "agent")
+write_transcript "$TRANSCRIPT_67A" "$SESS67A" "2020-01-01T00:00:00Z" "m1" "[$REQ_67A_1, $REQ_67A_2]"
+
+rm -f "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json"
+jq -n --arg sess "$SESS67A" --argjson t "$T67A_BASE" '{sessionId: $sess, startedAt: $t, selectedModel: {maxInputTokens: 100000}, modeId: "agent", requestsList: [], linesProcessed: 1}' \
+  > "$USAGE_TELEMETRY_HOME/cursors/${SESS67A}.state.json"
+
+COLLECTOR_LOG_BEFORE_67A=$(wc -l < "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null || echo 0)
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67A" --transcript-path "$TRANSCRIPT_67A" --storage-dir "$STORAGE_67"
+TURNS_67A_COUNT=$(jq -r '.turns | length' "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json" 2>/dev/null || echo 0)
+HAS_BOTH_67A=$(jq -r '[.turns[].requestId] | sort | join(",")' "$USAGE_TELEMETRY_HOME/turns/${SESS67A}.json" 2>/dev/null)
+RECOVERY_LOG_67A=$(tail -n +"$((COLLECTOR_LOG_BEFORE_67A + 1))" "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | grep -c "cursor sem turns/${SESS67A}.json" || true)
+
+if [[ "$TURNS_67A_COUNT" == "2" ]] && [[ "$HAS_BOTH_67A" == "r67a-1,r67a-2" ]] && [[ "$RECOVERY_LOG_67A" -ge 1 ]]; then
+  pass "cursor orfao (sem turns/${SESS67A}.json) foi detectado e a sessao reprocessada do zero — ambos os turnos (r67a-1, r67a-2) materializados, recuperacao registrada em collector.log"
+else
+  fail "recuperacao de cursor orfao falhou — turnsCount=$TURNS_67A_COUNT ids=$HAS_BOTH_67A recoveryLog=$RECOVERY_LOG_67A"
+fi
+
+# Parte B: cursor so avanca DEPOIS que turns/<id>.json e gravado com sucesso —
+# uma linha nova malformada (JSON invalido) falha a montagem, o cursor
+# permanece intacto, e a proxima rodada volta a tentar a MESMA linha.
+SESS67B="sess67b-transactional-cursor"
+TRANSCRIPT_67B="$STORAGE_67/chatSessions/${SESS67B}.jsonl"
+T67B_BASE=$((NOW_MS + 104 * HOUR_MS))
+REQ_67B_1=$(make_request "r67b-1" "$T67B_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$TRANSCRIPT_67B" "$SESS67B" "2020-01-01T00:00:00Z" "m1" "[$REQ_67B_1]"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+CURSOR_67B_FILE="$USAGE_TELEMETRY_HOME/cursors/${SESS67B}.state.json"
+TURNS_67B_FILE="$USAGE_TELEMETRY_HOME/turns/${SESS67B}.json"
+CURSOR_LINES_BEFORE_67B=$(jq -r '.linesProcessed' "$CURSOR_67B_FILE" 2>/dev/null)
+TURNS_67B_BEFORE=$(jq -c '.turns' "$TURNS_67B_FILE" 2>/dev/null)
+
+echo 'isto nao e JSON valido {{{' >> "$TRANSCRIPT_67B"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+CURSOR_LINES_AFTER_BAD_67B=$(jq -r '.linesProcessed' "$CURSOR_67B_FILE" 2>/dev/null)
+TURNS_67B_AFTER_BAD=$(jq -c '.turns' "$TURNS_67B_FILE" 2>/dev/null)
+
+sed -i.bak '$ d' "$TRANSCRIPT_67B" && rm -f "${TRANSCRIPT_67B}.bak"
+T67B_NEW=$((T67B_BASE + 60000))
+REQ_67B_2=$(make_request "r67b-2" "$T67B_NEW" 20 4 2 150 "m1" "agent")
+printf '{"kind":2,"k":["requests"],"v":[%s]}\n' "$REQ_67B_2" >> "$TRANSCRIPT_67B"
+bash "${SCRIPT_DIR}/extract-usage.sh" --session-id "$SESS67B" --transcript-path "$TRANSCRIPT_67B" --storage-dir "$STORAGE_67"
+TURNS_67B_AFTER_FIX=$(jq -r '[.turns[].requestId] | sort | join(",")' "$TURNS_67B_FILE" 2>/dev/null)
+
+if [[ "$CURSOR_LINES_AFTER_BAD_67B" == "$CURSOR_LINES_BEFORE_67B" ]] && [[ "$TURNS_67B_AFTER_BAD" == "$TURNS_67B_BEFORE" ]] && [[ "$TURNS_67B_AFTER_FIX" == "r67b-1,r67b-2" ]]; then
+  pass "falha na montagem (linha malformada) não avança o cursor nem altera turns/${SESS67B}.json; apos a correcao, a sessao recupera e inclui o turno novo (r67b-2)"
+else
+  fail "cursor nao transacional — linesBefore=$CURSOR_LINES_BEFORE_67B linesAfterBad=$CURSOR_LINES_AFTER_BAD_67B turnsBefore=$TURNS_67B_BEFORE turnsAfterBad=$TURNS_67B_AFTER_BAD turnsAfterFix=$TURNS_67B_AFTER_FIX"
+fi
+
+echo "== Cenário 68: canonicalização tolerante de branch= — formatos equivalentes não vetam, sentinelas são ignoradas, branch realmente diferente (inclusive base) continua vetando (adr/0013) =="
+REPO_BRFMT="$FAKE_HOME/repo-branch-format"
+make_repo "$REPO_BRFMT"
+register_folder_workspace "hashBrFmt" "$REPO_BRFMT"
+git -C "$REPO_BRFMT" checkout -q -b feature/LBCO-9001
+T_BRFMT_BASE=$((NOW_MS + 105 * HOUR_MS))
+
+GOOD_LABELS=(g0 g1 g2 g3 g4)
+GOOD_VALUES=("feature/LBCO-9001" "feature__LBCO-9001" "FEATURE-lbco-9001" "LBCO-9001" "refs/heads/feature/LBCO-9001")
+SENTINEL_LABELS=(s0 s1 s2 s3)
+SENTINEL_VALUES=("none" "unknown" "detached-abc1234" "HEAD")
+BAD_LABELS=(b0 b1 b2)
+BAD_VALUES=("feature-LBCO-9002" "main" "LBCO-9002")
+
+BRFMT_IDX=0
+for i in "${!GOOD_LABELS[@]}"; do
+  label="${GOOD_LABELS[$i]}"; val="${GOOD_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+for i in "${!SENTINEL_LABELS[@]}"; do
+  label="${SENTINEL_LABELS[$i]}"; val="${SENTINEL_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+for i in "${!BAD_LABELS[@]}"; do
+  label="${BAD_LABELS[$i]}"; val="${BAD_VALUES[$i]}"
+  t=$((T_BRFMT_BASE + BRFMT_IDX * 60000)); BRFMT_IDX=$((BRFMT_IDX + 1))
+  REQ=$(make_request "rBrFmt${label}" "$t" 10 2 1 100 "m1" "agent")
+  write_transcript "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" "sessBrFmt${label}" "2020-01-01T00:00:00Z" "m1" "[$REQ]"
+  append_marker_line "$STORAGE_BASE/hashBrFmt/chatSessions/sessBrFmt${label}.jsonl" 0 "[1flow-usage] agent=fiserv-tester outcome=completed branch=${val} repo=repo-branch-format [/1flow-usage]"
+done
+
+run_aggregate "$REPO_BRFMT"
+FILE_BRFMT=$(metrics_file_for "$REPO_BRFMT" "feature/LBCO-9001")
+IDS_BRFMT=$(all_request_ids "$FILE_BRFMT")
+ALL_GOOD_PRESENT=true
+for label in "${GOOD_LABELS[@]}" "${SENTINEL_LABELS[@]}"; do
+  printf '%s\n' "$IDS_BRFMT" | grep -qx "rBrFmt${label}" || ALL_GOOD_PRESENT=false
+done
+ALL_BAD_ABSENT=true
+for label in "${BAD_LABELS[@]}"; do
+  printf '%s\n' "$IDS_BRFMT" | grep -qx "rBrFmt${label}" && ALL_BAD_ABSENT=false
+done
+VETOED_TURNS_BRFMT=$(jq -r '.quality.vetoedTurns' "$FILE_BRFMT" 2>/dev/null)
+if [[ "$ALL_GOOD_PRESENT" == "true" ]] && [[ "$ALL_BAD_ABSENT" == "true" ]] && [[ "$VETOED_TURNS_BRFMT" == "3" ]]; then
+  pass "formatos equivalentes (/, __, maiúsculas, chave Jira isolada, refs/heads/) e sentinelas (none/unknown/detached/HEAD) não vetam; branch diferente, main (base) e outra chave Jira continuam vetando (quality.vetoedTurns=3)"
+else
+  fail "canonicalização de branch= incorreta — ids=$IDS_BRFMT vetoedTurns=$VETOED_TURNS_BRFMT goodPresent=$ALL_GOOD_PRESENT badAbsent=$ALL_BAD_ABSENT"
+fi
+
+echo "== Cenário 69: veto decidido pelo ÚLTIMO marcador do requestId (agente pai) — marcador de subagente embutido não veta o turno do pai (adr/0013) =="
+REPO_MARKORD="$FAKE_HOME/repo-marker-order"
+make_repo "$REPO_MARKORD"
+register_folder_workspace "hashMarkOrd" "$REPO_MARKORD"
+git -C "$REPO_MARKORD" checkout -q -b feature/LBCO-9001
+T_MARKORD_BASE=$((NOW_MS + 106 * HOUR_MS))
+
+REQ_MO_OK=$(make_request "rMarkOrdOk" "$T_MARKORD_BASE" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" "sessMarkOrdOk" "2020-01-01T00:00:00Z" "m1" "[$REQ_MO_OK]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" 0 "[1flow-usage] agent=explore outcome=completed branch=dev [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdOk.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed branch=feature-LBCO-9001 repo=repo-marker-order [/1flow-usage]"
+
+T_MARKORD_2=$((T_MARKORD_BASE + 60000))
+REQ_MO_VETO=$(make_request "rMarkOrdVeto" "$T_MARKORD_2" 10 2 1 100 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" "sessMarkOrdVeto" "2020-01-01T00:00:00Z" "m1" "[$REQ_MO_VETO]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" 0 "[1flow-usage] agent=fiserv-plan outcome=completed branch=feature-LBCO-9001 repo=repo-marker-order [/1flow-usage]"
+append_marker_line "$STORAGE_BASE/hashMarkOrd/chatSessions/sessMarkOrdVeto.jsonl" 0 "[1flow-usage] agent=fiserv-implementation outcome=completed branch=feature-LBCO-9002 repo=repo-marker-order [/1flow-usage]"
+
+run_aggregate "$REPO_MARKORD"
+FILE_MARKORD=$(metrics_file_for "$REPO_MARKORD" "feature/LBCO-9001")
+IDS_MARKORD=$(all_request_ids "$FILE_MARKORD")
+AGENT_PLAN_MARKORD=$(jq -r '.byAgent[] | select(.agentName=="fiserv-plan") | .invocations' "$FILE_MARKORD" 2>/dev/null)
+if printf '%s\n' "$IDS_MARKORD" | grep -qx "rMarkOrdOk" && ! printf '%s\n' "$IDS_MARKORD" | grep -qx "rMarkOrdVeto" \
+  && [[ "$AGENT_PLAN_MARKORD" == "1" ]]; then
+  pass "subagente (branch=dev) embutido antes do agente pai não veta (rMarkOrdOk reivindicado, atribuído a fiserv-plan); marcador posterior divergente veta mesmo havendo marcador anterior correto (rMarkOrdVeto vetado)"
+else
+  fail "regra do último marcador incorreta — ids=$IDS_MARKORD invocationsPlan=$AGENT_PLAN_MARKORD"
+fi
+
+echo "== Cenário 70: paridade entre as cópias de branchMatches (aggregate.jq, repair-claims.jq) sobre o mesmo cenário do 68 (adr/0013) =="
+REPAIR_DRYRUN_OUT=$(bash "${SCRIPT_DIR}/repair-claims.sh" --repo "repo-branch-format" --branch "feature/LBCO-9001" --repo-root "$REPO_BRFMT")
+MISMATCH_68=$(jq -r '.quality.branchMarkerMismatches' "$FILE_BRFMT" 2>/dev/null)
+REPAIR_TURNS_TO_TOMBSTONE=$(printf '%s' "$REPAIR_DRYRUN_OUT" | grep -oE 'turnos a tombstonar: [0-9]+' | grep -oE '[0-9]+')
+# branchMarkerMismatches (aggregate.jq) so considera marcadores JA REIVINDICADOS
+# (ver secao 7, $markersIn = $claimMarkers filtrados por claimedByUs) — os 3
+# "bad" do Cenario 68 foram VETADOS por claims.jq (nunca chegam a ser
+# reivindicados), entao corretamente NAO aparecem aqui (permanece 0; o sinal
+# de veto e quality.vetoedTurns/vetoedMarkers, ja verificado no Cenario 68).
+# A paridade real testada aqui e: repair-claims.jq (reparo retroativo, outra
+# copia de branchMatches) concorda que os 9 turnos corretamente
+# formatados/sentinela, ja reivindicados, NAO precisam ser tombstoned.
+if [[ "$MISMATCH_68" == "0" ]] && [[ "$REPAIR_TURNS_TO_TOMBSTONE" == "0" ]]; then
+  pass "paridade: aggregate.jq não conta os 3 turnos vetados como mismatch (branchMarkerMismatches=0, correto — eles nunca foram reivindicados); repair-claims.jq concorda que os 9 turnos corretamente formatados/sentinela já reivindicados NÃO precisam de reparo (0 turnos a tombstonar)"
+else
+  fail "paridade entre cópias de branchMatches falhou — branchMarkerMismatches=$MISMATCH_68 tombstonarRepair=$REPAIR_TURNS_TO_TOMBSTONE"
+fi
+
+echo "== Cenário 71: guarda estática — extract-usage.sh não usa mais --argjson para estado que cresce com a sessão (adr/0013) =="
+EXTRACT_SCRIPT="${SCRIPT_DIR}/extract-usage.sh"
+if grep -qE -- '--argjson (prev|structuralSubagentCalls|limits)\b' "$EXTRACT_SCRIPT"; then
+  fail "extract-usage.sh ainda usa --argjson para estado sem teto de crescimento — risco de estouro de linha de comando no Windows"
+else
+  pass "extract-usage.sh não usa mais --argjson para prev/structuralSubagentCalls/limits (sempre --slurpfile)"
+fi
+
 echo ""
 if [[ "$FAILURES" -eq 0 ]]; then
   echo "Todos os cenários passaram."
