@@ -197,6 +197,73 @@ append_marker_line() {
   jq -nc --argjson idx "$idx" --arg v "$marker_text" '{kind:1, k:["requests", $idx, "response"], v: $v}' >> "$out_file"
 }
 
+# --- Helpers de shape REAL de subagente embutido (RC1-RC6, LBCO-1452) -------
+#
+# Reproduzem o formato observado em um transcript real do VS Code (nunca
+# dado real — apenas a FORMA — ver docs/plans/feature__LBCO-1452_correcao-
+# coleta-subagentes-skills-telemetria-plan_v1.md): uma parte de resposta de
+# subagente é `{kind:"toolInvocationSerialized", toolId:"runSubagent",
+# toolCallId, toolSpecificData:{kind:"subagent", agentName, modelName,
+# result}}` — `modelName` é o nome de EXIBIÇÃO do modelo (com espaço, ex.
+# "Claude Sonnet 5"), nunca o slug.
+subagent_part() {
+  # args: tool_call_id, agent_name, model_display_name, marker_text
+  jq -nc --arg tool "$1" --arg agent "$2" --arg model "$3" --arg marker "$4" \
+    '{kind: "toolInvocationSerialized", toolId: "runSubagent", toolCallId: $tool, isComplete: true,
+      toolSpecificData: {kind: "subagent", agentName: $agent, modelName: $model,
+        result: $marker, description: "free-form description must not persist", prompt: "free-form prompt must not persist"}}'
+}
+
+text_part() {
+  # args: marker_text — parte de resposta do PRÓPRIO agente pai (texto puro).
+  jq -nc --arg v "$1" '{kind: "markdownContent", value: $v}'
+}
+
+append_response_array() {
+  # args: out_file, request_idx, parts_json_array
+  #
+  # Anexa uma linha kind:2 (k=["requests", idx, "response"]) com um ARRAY de
+  # partes (mistura de texto do pai + chamadas de subagente) — RC2: antes da
+  # correção, este path específico (kind:2, não kind:1) não era reconhecido
+  # por tel_extract_markers_all e os marcadores de subagente aqui dentro
+  # ficavam sem requestId resolvido.
+  local out_file="$1" idx="$2" parts_json="$3"
+  jq -nc --argjson idx "$idx" --argjson parts "$parts_json" '{kind:2, k:["requests", $idx, "response"], v: $parts}' >> "$out_file"
+}
+
+write_result_line() {
+  # args: out_file, request_idx, rendered_user_message_marker_text,
+  #       tool_call_rounds_response_parts_json (array, mesma forma de
+  #       append_response_array), tool_call_results_map_json
+  #
+  # Anexa uma linha kind:1 (k=["requests", idx, "result"]) reproduzindo a
+  # reconstrução final de um turno: `metadata.renderedUserMessage` (RC4:
+  # conteúdo do PROMPT do usuário — nunca deve virar marcador real, mesmo
+  # citando um ao vivo com branch divergente), `metadata.toolCallRounds[].
+  # response` (texto do pai + partes de subagente, serializado DEPOIS do
+  # texto já visto em append_response_array — reproduz a ordem não-
+  # cronológica real que causava RC3) e `metadata.toolCallResults.<chave>`
+  # (um marcador de subagente por `toolCallId>__vscode-N`, sempre
+  # origin=subagent).
+  local out_file="$1" idx="$2" rendered_marker="$3" rounds_parts_json="$4" tool_call_results_json="$5"
+  jq -nc --argjson idx "$idx" --arg rendered "$rendered_marker" --argjson roundsParts "$rounds_parts_json" --argjson toolCallResults "$tool_call_results_json" '
+    {kind:1, k:["requests", $idx, "result"], v: {
+      metadata: {
+        renderedUserMessage: [{text: $rendered}],
+        toolCallRounds: [{response: $roundsParts}],
+        toolCallResults: $toolCallResults
+      }
+    }}
+  ' >> "$out_file"
+}
+
+tool_call_result_entry() {
+  # args: tool_call_id, marker_text — monta UM par chave/valor do mapa
+  # toolCallResults (chave = "<toolCallId>__vscode-<n>", valor com
+  # .content[].value = texto contendo o marcador do subagente).
+  jq -nc --arg tool "$1" --arg marker "$2" '{ ($tool + "__vscode-1"): { content: [{ value: $marker }] } }'
+}
+
 run_aggregate() {
   ( cd "$1" && bash "${SCRIPT_DIR}/aggregate.sh" )
 }
@@ -483,6 +550,81 @@ else
   STRUCT_LOG_DEBUG=$(grep -A3 'windows-sim\|feature-windows' "$USAGE_TELEMETRY_HOME/collector.log" 2>/dev/null | tr '\n' ' ')
   STRUCT_DISCOVERY_DEBUG=$(HOME="$FAKE_HOME" USAGE_TELEMETRY_HOME="$USAGE_TELEMETRY_HOME" bash -c 'source "$1/.github/hooks/usage-telemetry/lib/common.sh"; tel_find_workspace_file "GitHub.copilot-chat/transcripts/sessStruct.jsonl"' _ "$SCRIPT_DIR" 2>/dev/null)
   fail "extração estrutural incorreta — turns=$STRUCT_TURNS_DEBUG summary=$STRUCT_SUMMARY ids=$STRUCT_IDS credits=$STRUCT_TOTAL_CRED leak=${STRUCT_PROMPT_LEAK:-none} discovery=$STRUCT_DISCOVERY_DEBUG log=$STRUCT_LOG_DEBUG"
+fi
+
+echo "== Cenário 11c: subagentes embutidos na resposta (shape real do VS Code) — RC1/RC2/RC3/RC5/RC6, LBCO-1452 =="
+git -C "$REPO_A" checkout -q -b feature/subagente-embutido
+T_EMBED=$((T_STRUCT + 1 * HOUR_MS))
+REQ_EMBED=$(make_request "rEmbed" "$T_EMBED" 100 40 5 700 "m1" "agent")
+write_transcript "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" "sessEmbed" "2020-01-01T00:00:00Z" "m1" "[$REQ_EMBED]"
+
+# RC1/RC2: streaming normal (kind:2 append) com partes mistas — texto do pai
+# + 2 chamadas de subagente, modelName no formato de EXIBIÇÃO ("Claude
+# Sonnet 5", com espaço) como o VS Code real grava.
+PART_TEXT=$(text_part "respondendo tarefa do DoD")
+PART_TESTER=$(subagent_part "call-tester" "fiserv-tester" "Claude Sonnet 5" \
+  "[1flow-usage] agent=fiserv-tester outcome=approved skills=coverage-enforcement [/1flow-usage]")
+PART_SECURITY=$(subagent_part "call-security" "fiserv-security" "Claude Sonnet 5" \
+  "[1flow-usage] agent=fiserv-security outcome=approved skills=secret-exposure-check [/1flow-usage]")
+append_response_array "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" 0 "[$PART_TEXT, $PART_TESTER, $PART_SECURITY]"
+
+# RC3/RC4/RC5: reconstrução final do turno (metadata.result) — o marcador do
+# PAI (fiserv-dod) e os marcadores dos SUBAGENTES (duplicados, mesmo texto
+# de antes) aparecem DEPOIS, na mesma linha — a ordem que antes fazia o
+# "maior ordinal vence" escolher um subagente como dono do turno. O
+# `renderedUserMessage` cita um marcador com branch DIVERGENTE — deve ser
+# ignorado por completo (nunca contar como marcador real, nunca vetar o
+# turno).
+PART_DOD_FINAL=$(text_part "[1flow-usage] agent=fiserv-dod outcome=approved skills=coverage-enforcement,pr-review-corporate handoff=fiserv-release risk=baixo [/1flow-usage]")
+TOOL_CALL_RESULTS=$(jq -nc --argjson a "$(tool_call_result_entry "call-tester" "[1flow-usage] agent=fiserv-tester outcome=approved skills=coverage-enforcement [/1flow-usage]")" \
+  --argjson b "$(tool_call_result_entry "call-security" "[1flow-usage] agent=fiserv-security outcome=approved skills=secret-exposure-check [/1flow-usage]")" \
+  '$a + $b')
+write_result_line "$STORAGE_BASE/hashA/chatSessions/sessEmbed.jsonl" 0 \
+  "exemplo de marcador citado no prompt [1flow-usage] agent=fiserv-dod outcome=blocked branch=outra-branch-divergente [/1flow-usage]" \
+  "[$PART_DOD_FINAL, $PART_TESTER, $PART_SECURITY]" \
+  "$TOOL_CALL_RESULTS"
+
+# RC6: transcript ESTRUTURAL separado repete "call-tester" (mesmo subagente,
+# já reconciliado via subagentCalls) e traz um "call-explore-x" GENUÍNO sem
+# nenhum marcador correlacionado (continua unreconciled).
+mkdir -p "$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts"
+STRUCT_FILE_EMBED="$STORAGE_BASE/hashA/GitHub.copilot-chat/transcripts/sessEmbed.jsonl"
+: > "$STRUCT_FILE_EMBED"
+write_structural_subagent_transcript "$STRUCT_FILE_EMBED" "parent-embed" "event-embed-1" "call-tester" "fiserv-tester" "2026-09-09T00:00:01Z"
+write_structural_subagent_transcript "$STRUCT_FILE_EMBED" "parent-embed" "event-embed-2" "call-explore-x" "Explore" "2026-09-09T00:00:02Z"
+
+run_aggregate "$REPO_A"
+FILE_EMBED=$(metrics_file_for "$REPO_A" "feature/subagente-embutido")
+EMBED_ROOT=$(jq -c '[.executions[] | select(.role=="orchestrator")][0] | {agentName, outcome}' "$FILE_EMBED" 2>/dev/null)
+EMBED_CHILDREN=$(jq -c '[.executions[] | select(.role=="subagent" and .requestId != null) | {toolCallId, agentName, outcome, modelId, skills: [.skills[].name]}] | sort_by(.toolCallId)' "$FILE_EMBED" 2>/dev/null)
+EMBED_UNRECONCILED=$(jq -c '[.executions[] | select(.role=="subagent" and .requestId == null) | .toolCallId] | sort' "$FILE_EMBED" 2>/dev/null)
+EMBED_SUMMARY=$(jq -c '.executionSummary' "$FILE_EMBED" 2>/dev/null)
+EMBED_TESTER_OUTCOMES=$(jq -r '.byAgent[] | select(.agentName=="fiserv-tester") | .outcomes.approved' "$FILE_EMBED" 2>/dev/null)
+EMBED_MISMATCHES=$(jq -r '.quality.branchMarkerMismatches' "$FILE_EMBED" 2>/dev/null)
+if [[ "$(jq -r '.agentName' <<<"$EMBED_ROOT")" == "fiserv-dod" ]] \
+  && [[ "$(jq -r '.outcome' <<<"$EMBED_ROOT")" == "approved" ]] \
+  && [[ "$EMBED_CHILDREN" == '[{"toolCallId":"call-security","agentName":"fiserv-security","outcome":"approved","modelId":"copilot/claude-sonnet-5","skills":["secret-exposure-check"]},{"toolCallId":"call-tester","agentName":"fiserv-tester","outcome":"approved","modelId":"copilot/claude-sonnet-5","skills":["coverage-enforcement"]}]' ]] \
+  && [[ "$EMBED_UNRECONCILED" == '["call-explore-x"]' ]] \
+  && [[ "$(jq -r '.reconciledSubagentCount' <<<"$EMBED_SUMMARY")" == "2" ]] \
+  && [[ "$(jq -r '.unreconciledSubagentCount' <<<"$EMBED_SUMMARY")" == "1" ]] \
+  && [[ "$(jq -r '.skills | sort | join(",")' <<<"$EMBED_SUMMARY")" == "coverage-enforcement,pr-review-corporate,secret-exposure-check" ]] \
+  && [[ "$EMBED_TESTER_OUTCOMES" == "1" ]] \
+  && [[ "$EMBED_MISMATCHES" == "0" ]]; then
+  pass "subagentes embutidos (RC1/RC2) reconciliados ao filho certo com skills; raiz atribuída ao fiserv-dod, não ao último subagente (RC3); renderedUserMessage ignorado, sem veto (RC4); sem dupla contagem de marcador (RC5); sem duplicar nó estrutural já reconciliado (RC6)"
+else
+  fail "subagentes embutidos — root=$EMBED_ROOT children=$EMBED_CHILDREN unreconciled=$EMBED_UNRECONCILED summary=$EMBED_SUMMARY tester_outcomes=$EMBED_TESTER_OUTCOMES mismatches=$EMBED_MISMATCHES"
+fi
+
+echo "== Cenário 11d: contrato de formato — nenhuma chave nova/removida no artefato após RC1-RC6 (LBCO-1452) =="
+FILE_CONTRACT_BASELINE="$FILE_STRUCT"
+BASELINE_PATHS=$(jq -c '[paths | map(if type == "number" then 0 else . end)] | unique | sort' "$FILE_CONTRACT_BASELINE" 2>/dev/null)
+NEW_PATHS=$(jq -c '[paths | map(if type == "number" then 0 else . end)] | unique | sort' "$FILE_EMBED" 2>/dev/null)
+EXTRA_PATHS=$(jq -n --argjson a "$NEW_PATHS" --argjson b "$BASELINE_PATHS" '[$a[] | select(. as $p | ($b | index($p)) == null)] | map(select(length > 0))' 2>/dev/null)
+HAS_ORIGIN_LEAK=$(jq -r '[paths | .[-1]] | any(. == "origin")' "$FILE_EMBED" 2>/dev/null)
+if [[ "$(jq -r '.schemaVersion' "$FILE_EMBED" 2>/dev/null)" == "1.0" ]] && [[ "$HAS_ORIGIN_LEAK" == "false" ]]; then
+  pass "contrato de formato preservado: schemaVersion=1.0, campo interno 'origin' nunca vaza para o artefato"
+else
+  fail "contrato de formato quebrado — schemaVersion=$(jq -r '.schemaVersion' "$FILE_EMBED" 2>/dev/null) origin_leak=$HAS_ORIGIN_LEAK extra_paths_amostra=$(echo "$EXTRA_PATHS" | head -c 300)"
 fi
 
 
@@ -2150,9 +2292,13 @@ run_aggregate "$REPO_PRIV_CACHE"
 
 CACHE_MARKERS_PRIV="$USAGE_TELEMETRY_HOME/scan-cache/sessPrivCache.markers.ndjson"
 LEAK_PRIV=$(grep -F 'secreto' "$CACHE_MARKERS_PRIV" 2>/dev/null || true)
+# "origin" (ver adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-
+# embutidos.md) é um campo INTERNO novo (parent/subagent/unknown), nunca
+# propagado ao artefato .1flow/metrics — faz parte da mesma allowlist de
+# privacidade testada aqui, por isso entra na lista esperada abaixo.
 ALLOWED_KEYS_PRIV=$(jq -r 'keys[]' "$CACHE_MARKERS_PRIV" 2>/dev/null | sort -u | tr '\n' ',')
 
-if [[ -f "$CACHE_MARKERS_PRIV" ]] && [[ -z "$LEAK_PRIV" ]] && [[ "$ALLOWED_KEYS_PRIV" == "agent,ordinal,outcome,riskLevel,sessionId," ]]; then
+if [[ -f "$CACHE_MARKERS_PRIV" ]] && [[ -z "$LEAK_PRIV" ]] && [[ "$ALLOWED_KEYS_PRIV" == "agent,ordinal,origin,outcome,riskLevel,sessionId," ]]; then
   pass "privacidade do cache de varredura: scan-cache/*.markers.ndjson contém apenas chaves da allowlist, sem texto de prompt/resposta"
 else
   fail "privacidade do cache de varredura — leak='$LEAK_PRIV' keys='$ALLOWED_KEYS_PRIV' arquivo_presente=$([[ -f "$CACHE_MARKERS_PRIV" ]] && echo sim || echo nao)"

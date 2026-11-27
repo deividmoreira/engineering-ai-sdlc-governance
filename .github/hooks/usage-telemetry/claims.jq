@@ -100,6 +100,26 @@ def branchMatches($declared; $currentBranchSlug; $jiraKey):
   | ($jiraKey // "") as $jk
   | ($d == $b) or ($jk != "" and $d == ($jk | ascii_downcase));
 
+# ownerMarker($group): entre os marcadores de UM MESMO requestId, o marcador
+# que de fato representa o AGENTE PAI deste turno — usado para decidir o
+# veto de branch/repo (secao 2b) sem deixar um subagente embutido (ex.:
+# Explore, ou qualquer fiserv-* chamado via runSubagent) vetar o turno
+# inteiro do pai so porque o proprio marcador do subagente nao segue o
+# protocolo de branch=/repo= (ver adr/0014-atribuicao-por-origem-de-
+# marcador-e-subagentes-embutidos.md, que generaliza a regra anterior
+# "maior ordinal vence" — antes desta correcao, um marcador de subagente
+# emitido POR ULTIMO no transcript podia vencer por ordinal mesmo sendo
+# origin="subagent"). Preferencia: maior `ordinal` entre os marcadores com
+# origin != "subagent"; se nenhum marcador do grupo tiver essa marcacao
+# (ledger/transcript anterior a esta correcao, sem o campo `origin`), cai
+# no comportamento anterior (maior ordinal do grupo inteiro) — compatibil-
+# idade retroativa, nunca quebra ledgers existentes.
+def ownerMarker($group):
+  ( [ $group[] | select((.origin // null) != "subagent") ] ) as $nonSubagent
+  | if ($nonSubagent | length) > 0 then ($nonSubagent | max_by(.ordinal))
+    else ($group | max_by(.ordinal))
+    end;
+
 # Verdadeiro se a entrada do ledger (turno) pertence ao repo+branch atuais —
 # mesma logica de claimedByUs em aggregate.jq, duplicada aqui pois claims.jq
 # roda antes e independentemente daquele arquivo.
@@ -176,7 +196,7 @@ def toEpochMs:
 | ( $markers
     | map(select((.requestId // null) != null))
     | group_by(.requestId)
-    | map(max_by(.ordinal))
+    | map(ownerMarker(.))
     | map(select(
         ((.repoName // null) != null and .repoName != $repo)
         or ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))

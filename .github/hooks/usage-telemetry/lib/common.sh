@@ -1263,7 +1263,26 @@ def note_request_id_set(idx, value):
     known_request_ids[idx] = value
 
 
-def emit_candidates(candidates, request_id, sink):
+# origin do marcador (ver adr/0014-atribuicao-por-origem-de-marcador-e-
+# subagentes-embutidos.md): campo INTERNO, usado apenas por claims.jq/
+# aggregate.jq para decidir o dono do turno e casar cada subagente com o
+# proprio marcador — nunca propagado ao artefato .1flow/metrics (schema
+# 1.0 inalterado).
+#   "parent"   — marcador encontrado fora de uma parte de subagente (texto
+#                do proprio agente que gerou a resposta deste turno).
+#   "subagent" — marcador encontrado dentro do resultado estrutural de UMA
+#                chamada de subagente (toolSpecificData.result ou
+#                toolCallResults.<toolCallId>__*), com toolCallId conhecido.
+#   "unknown"  — formato nao reconhecido (fallback de cobertura total);
+#                mesmo comportamento do coletor anterior a esta correcao.
+ORIGIN_PARENT = 'parent'
+ORIGIN_SUBAGENT = 'subagent'
+ORIGIN_UNKNOWN = 'unknown'
+
+TOOL_CALL_RESULT_KEY_RE = re.compile(r'^([A-Za-z0-9][A-Za-z0-9._:-]{0,127})__')
+
+
+def emit_candidates(candidates, request_id, origin, tool_call_id, sink):
     for candidate in candidates:
         tokens = parse_tokens(candidate)
         sanitized = sanitize(tokens)
@@ -1271,7 +1290,91 @@ def emit_candidates(candidates, request_id, sink):
             continue
         if request_id:
             sanitized['requestId'] = request_id
+        sanitized['origin'] = origin
+        if tool_call_id:
+            sanitized['toolCallId'] = tool_call_id
         sink.append(sanitized)
+
+
+def scan_response_parts(parts, request_id, sink):
+    # Varre um array de partes de resposta (streaming ou reconstrucao
+    # final) distinguindo a origem de cada marcador encontrado (RC2/RC3):
+    # uma parte de subagente (`toolSpecificData.kind == "subagent"`) so tem
+    # o proprio `toolSpecificData.result` varrido (nunca `.prompt`/
+    # `.description`, que sao texto livre do PAI sobre o subagente — ver
+    # extractSubagentCalls em extract-usage.jq, mesmo principio de
+    # allowlist) e fica com origin="subagent"+toolCallId; qualquer outra
+    # parte (texto do proprio agente) fica com origin="parent". Formato
+    # inesperado (nao-array, ex.: marcador cru de fixture sintetica) cai no
+    # comportamento anterior (origin="parent", sem toolCallId).
+    if not isinstance(parts, list):
+        emit_candidates(find_markers_in_value(parts), request_id, ORIGIN_PARENT, None, sink)
+        return
+    for part in parts:
+        tsd = part.get('toolSpecificData') if isinstance(part, dict) else None
+        if isinstance(tsd, dict) and tsd.get('kind') == 'subagent':
+            raw_tool_call_id = part.get('toolCallId')
+            tool_call_id = raw_tool_call_id if isinstance(raw_tool_call_id, str) else None
+            result_val = tsd.get('result')
+            if result_val is not None:
+                emit_candidates(find_markers_in_value(result_val), request_id, ORIGIN_SUBAGENT, tool_call_id, sink)
+        else:
+            emit_candidates(find_markers_in_value(part), request_id, ORIGIN_PARENT, None, sink)
+
+
+def scan_result(result, request_id, sink):
+    # Varre o snapshot final de um turno (`k=[...,"result"]`) sem jamais ler
+    # `metadata.renderedUserMessage` (RC4: conteudo do PROMPT do usuario —
+    # um `[1flow-usage]` ali e um exemplo citado/colado no prompt, nunca um
+    # marcador real emitido por um agente). `metadata.toolCallRounds[].
+    # response` reconstroi o mesmo formato de `scan_response_parts` (texto
+    # do pai + partes de subagente); `metadata.toolCallResults.<chave>` e um
+    # mapa cuja chave comeca pelo `toolCallId` (`<toolCallId>__vscode-N`) —
+    # cada entrada e sempre origin="subagent".
+    if not isinstance(result, dict):
+        return
+    metadata = result.get('metadata')
+    if not isinstance(metadata, dict):
+        return
+    for round_item in (metadata.get('toolCallRounds') or []):
+        if isinstance(round_item, dict):
+            scan_response_parts(round_item.get('response'), request_id, sink)
+    tool_call_results = metadata.get('toolCallResults')
+    if isinstance(tool_call_results, dict):
+        for key, value in tool_call_results.items():
+            m = TOOL_CALL_RESULT_KEY_RE.match(key) if isinstance(key, str) else None
+            tool_call_id = m.group(1) if m else None
+            content = value.get('content') if isinstance(value, dict) else None
+            if isinstance(content, list):
+                for part in content:
+                    val = part.get('value') if isinstance(part, dict) else None
+                    if val is not None:
+                        emit_candidates(find_markers_in_value(val), request_id, ORIGIN_SUBAGENT, tool_call_id, sink)
+
+
+def scan_request_object(r, request_id, sink):
+    # Decompoe um request inteiro (kind:0/kind:2 "requests") em vez de
+    # serializar o objeto todo de uma vez (comportamento anterior) — e o
+    # que permite atribuir origin correto mesmo quando o marcador do
+    # agente pai e dos subagentes chegam juntos, na mesma linha do
+    # transcript (ex.: snapshot inicial de uma sessao ja com varios turnos
+    # completos). `message` nunca e varrido (conteudo do prompt do
+    # usuario, mesmo principio de RC4/GR-SEC-03).
+    if not isinstance(r, dict):
+        emit_candidates(find_markers_in_value(r), request_id, ORIGIN_UNKNOWN, None, sink)
+        return
+    response = r.get('response')
+    if response is not None:
+        scan_response_parts(response, request_id, sink)
+    result = r.get('result')
+    if isinstance(result, dict):
+        scan_result(result, request_id, sink)
+    # Fallback de cobertura total: qualquer outro campo do request (exceto
+    # response/result, ja tratados acima, e message, nunca lido) continua
+    # sendo varrido como rede de seguranca — nunca perde um marcador por
+    # formato inesperado, apenas sem a origem fina (origin="unknown").
+    rest = {kk: vv for kk, vv in r.items() if kk not in ('response', 'result', 'message')}
+    emit_candidates(find_markers_in_value(rest), request_id, ORIGIN_UNKNOWN, None, sink)
 
 
 results = []
@@ -1306,14 +1409,14 @@ try:
                 requests = (v or {}).get('requests') or []
                 for idx, r in enumerate(requests):
                     req_id = r.get('requestId') if isinstance(r, dict) else None
-                    emit_candidates(find_markers_in_value(r), req_id, line_candidates)
+                    scan_request_object(r, req_id, line_candidates)
                 # Catch-all: qualquer marcador fora de requests[] (formato
                 # nao reconhecido, ou fixture sintetica de teste) continua
                 # sendo encontrado, apenas sem requestId resolvivel — nunca
                 # inventado. Evita duplicar o que ja foi encontrado acima
                 # varrendo apenas o restante do payload.
                 v_without_requests = {kk: vv for kk, vv in (v or {}).items() if kk != 'requests'}
-                emit_candidates(find_markers_in_value(v_without_requests), None, line_candidates)
+                emit_candidates(find_markers_in_value(v_without_requests), None, ORIGIN_UNKNOWN, None, line_candidates)
                 note_requests_snapshot(requests)
 
             elif kind == 2 and isinstance(k, list) and len(k) == 1 and k[0] == 'requests':
@@ -1322,41 +1425,67 @@ try:
                 appended = v or []
                 for r in appended:
                     req_id = r.get('requestId') if isinstance(r, dict) else None
-                    emit_candidates(find_markers_in_value(r), req_id, line_candidates)
+                    scan_request_object(r, req_id, line_candidates)
                 note_requests_append(appended)
 
-            elif kind == 1 and isinstance(k, list) and len(k) >= 2 and k[0] == 'requests':
-                # Streaming incremental normal (ex.: k=["requests", idx,
-                # "response"]): o indice ja e conhecido explicitamente na
-                # propria linha.
+            elif kind == 2 and isinstance(k, list) and len(k) == 3 and k[0] == 'requests' and k[2] == 'response':
+                # RC2: append de novas partes de resposta (streaming normal
+                # do VS Code) — antes desta correcao, este path NAO era
+                # reconhecido por nenhum ramo acima e caia no fallback
+                # generico (linha inteira, sem indice resolvido), deixando
+                # o requestId como null para todo marcador de subagente
+                # emitido enquanto a resposta ainda estava em streaming.
                 idx = k[1]
                 req_id = None
                 if isinstance(idx, int) and 0 <= idx < len(known_request_ids):
                     req_id = known_request_ids[idx]
-                emit_candidates(find_markers_in_value(v), req_id, line_candidates)
-                if len(k) >= 3 and k[2] == 'requestId':
+                scan_response_parts(v, req_id, line_candidates)
+
+            elif kind == 1 and isinstance(k, list) and len(k) >= 2 and k[0] == 'requests':
+                # Streaming incremental normal (ex.: k=["requests", idx,
+                # "response"/"result"]): o indice ja e conhecido
+                # explicitamente na propria linha. "response" e "result"
+                # usam a varredura ciente de origem (RC2-RC4); qualquer
+                # outro campo mantem o fallback anterior (origin=unknown).
+                idx = k[1]
+                req_id = None
+                if isinstance(idx, int) and 0 <= idx < len(known_request_ids):
+                    req_id = known_request_ids[idx]
+                field = k[2] if len(k) >= 3 else None
+                if field == 'response':
+                    scan_response_parts(v, req_id, line_candidates)
+                elif field == 'result':
+                    scan_result(v, req_id, line_candidates)
+                else:
+                    emit_candidates(find_markers_in_value(v), req_id, ORIGIN_UNKNOWN, None, line_candidates)
+                if field == 'requestId':
                     note_request_id_set(idx, v)
 
             else:
                 # Formato nao reconhecido: fallback de cobertura total,
                 # varrendo a linha inteira — nunca perde um marcador, apenas
                 # nao resolve requestId (o indice de origem e desconhecido).
-                emit_candidates(find_markers_in_text(line), None, line_candidates)
+                emit_candidates(find_markers_in_text(line), None, ORIGIN_UNKNOWN, None, line_candidates)
 
             results.extend(line_candidates)
 except Exception:
     sys.exit(0)
 
-# Colapsa duplicatas consecutivas IDENTICAS (streaming grava o mesmo
-# snapshot final mais de uma vez) — aplicado apos a coleta completa, pois
-# agora os candidatos de uma mesma linha (kind:0 com N requests) podem
-# legitimamente ser distintos entre si mesmo compartilhando a mesma linha.
+# RC5: colapsa QUALQUER duplicata identica (nao so consecutiva) — o mesmo
+# marcador de subagente e gravado mais de uma vez em pontos distintos do
+# transcript (ex.: no append de streaming E na reconstrucao final do
+# "result", ver scan_result) e, apos RC2, ambas as ocorrencias agora
+# resolvem para o MESMO requestId/origin/toolCallId, deixando de ser
+# "quase identicas" (antes diferiam so por requestId) para ficarem
+# EXATAMENTE identicas — a comparacao abaixo as colapsa em uma unica
+# entrada mesmo quando nao sao consecutivas na lista.
 deduped = []
-last_payload = None
+seen = set()
 for payload in results:
-    if payload == last_payload:
+    dedupe_key = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+    if dedupe_key in seen:
         continue
-    last_payload = payload
+    seen.add(dedupe_key)
     deduped.append(payload)
 
 for ordinal, payload in enumerate(deduped):

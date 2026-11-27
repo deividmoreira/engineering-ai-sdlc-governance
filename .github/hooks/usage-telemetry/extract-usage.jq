@@ -49,6 +49,24 @@ def emptyState:
     requestsList: []
   };
 
+# normalizeModelDisplayName($name): converte o nome de EXIBIÇÃO do modelo
+# gravado em toolSpecificData.modelName (ex.: "Claude Sonnet 5") para o
+# mesmo formato de slug usado em modelId dos turnos (ex.:
+# "copilot/claude-sonnet-5") — permite casar subagentCalls[].modelName com
+# byModel[].modelId sem introduzir um campo novo no estado interno (RC1,
+# ver docs/plans/feature__LBCO-1452_correcao-coleta-subagentes-skills-
+# telemetria-plan_v1.md). `null` é preservado como `null`.
+def normalizeModelDisplayName($name):
+  if $name == null then null
+  else
+    ($name
+      | gsub("[()]"; "")
+      | gsub("[ \t]+"; "-")
+      | ascii_downcase
+    ) as $slug
+    | if ($slug | startswith("copilot/")) then $slug else ("copilot/" + $slug) end
+  end;
+
 # extractSubagentCalls($value): projeta, de um array de partes de resposta
 # (streaming), APENAS as entradas estruturais de invocação de subagente —
 # nunca o texto de mensagem/invocationMessage/pastTenseMessage/result. Uma
@@ -62,6 +80,16 @@ def emptyState:
 # injeção) é descartado por completo aqui, nunca propagado adiante. Se
 # `$value` não for um array (ex.: string bruta usada por fixtures de
 # marcador), retorna vazio sem erro.
+#
+# RC1 (ver plano LBCO-1452): `modelName` chega do VS Code como o nome de
+# EXIBIÇÃO do modelo (ex.: "Claude Sonnet 5", com espaço/parênteses) — a
+# validação antiga exigia o charset de slug (`^[A-Za-z0-9][A-Za-z0-9._:-]
+# {0,127}$`), que um espaço sempre reprova, descartando a entrada INTEIRA
+# (não só o campo `modelName`) e zerando `subagentCalls` em 100% dos casos
+# reais. A validação abaixo usa um charset mais permissivo SOMENTE para
+# aceitar o nome de exibição; o valor persistido é sempre o slug
+# normalizado por `normalizeModelDisplayName`, nunca o texto de exibição
+# cru.
 def extractSubagentCalls($value):
   ($value | if type == "array" then . else [] end) as $items
   | [ $items[]
@@ -78,7 +106,8 @@ def extractSubagentCalls($value):
       | select((.modelName == null) or (.modelName | type) == "string")
       | select(.toolCallId | test("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"))
       | select(.agentName | test("^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"))
-      | select((.modelName == null) or (.modelName | test("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")))
+      | select((.modelName == null) or (.modelName | test("^[A-Za-z0-9][A-Za-z0-9 ._:()-]{0,127}$")))
+      | .modelName |= normalizeModelDisplayName(.)
     ];
 
 # mergeSubagentCalls($existing; $incoming): upsert por `toolCallId` — o

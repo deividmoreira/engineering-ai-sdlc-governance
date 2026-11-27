@@ -216,6 +216,28 @@ Ver [ADR-0012](adr/0012-suporte-windows-e-lib-compartilhada.md) para o detalhame
 - **Sintoma: sessões longas/com muitos subagentes (típico do `fiserv-plan`) nunca aparecem em `byAgent[]`/`byModel[]`, mesmo em máquina sem nenhum dos sintomas acima**. Causa (ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md)): antes desta correção, `extract-usage.sh` repassava o estado acumulado da sessão (tokens, chamadas de subagente) como argumento de linha de comando (`--argjson`) ao `jq` — no Windows esse limite é de ~32 KB (bem menor que o `ARG_MAX` do Linux/macOS), e sessões grandes excediam o limite silenciosamente. Pior: o cursor da sessão era avançado ANTES de os turnos serem materializados, então a sessão nunca mais era reprocessada. Diagnóstico em `~/.1flow/telemetry/collector.log`: `extract-usage.jq falhou (exit ...)` ou `nao foi possivel montar turns/<sessionId>.json`. Corrigido: o estado passa a trafegar por arquivo temporário (`--slurpfile`) e o cursor só avança após os turnos serem gravados com sucesso; uma sessão cujo cursor avançou sem o arquivo de turnos correspondente (efeito residual de versões anteriores a esta correção) é detectada e reprocessada do zero automaticamente, sem ação manual.
 - **Sintoma: para sessões muito grandes (centenas de turnos acumulados), `extract-usage.sh` trava por vários minutos sem erro em `collector.log`, mesmo após a correção acima**. Causa (ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md)): `tel_atomic_write`/`tel_read_json_file` sanitizavam BOM/CR em memória via *parameter expansion* do bash (`onef_sanitize_string`), que tem comportamento quadrático observado para strings grandes (centenas de KB+) com muitos caracteres estruturais de JSON — especialmente quando a string atravessa múltiplos escopos `local` aninhados entre funções. Corrigido: a sanitização passa a ocorrer sempre no **arquivo** (via `onef_strip_bom_cr`/`tail`+`tr`, externos, sempre O(n)), nunca sobre a string em memória.
 
+## Atribuição de subagentes embutidos (ver [ADR-0014](adr/0014-atribuicao-por-origem-de-marcador-e-subagentes-embutidos.md))
+
+- **Sintoma: um agente que invoca subagentes (ex.: `fiserv-dod` → `fiserv-tester`/`fiserv-security`/
+  `fiserv-reviewer`/`fiserv-techdocs`) não aparece em `executions[]`/`executionSummary` do bloco
+  correspondente — só os agentes invocados diretamente pelo usuário aparecem, e as skills dos
+  subagentes somem; ou pior, o turno do agente pai aparece atribuído ao nome de um dos
+  subagentes.** Causa: seis causas-raiz independentes no coletor (nunca no agente nem no
+  formato do artefato) — ver ADR-0014 para o detalhamento completo (RC1-RC6): regex de
+  `modelName` rejeitava o nome de exibição do modelo e descartava `subagentCalls` inteiro; um
+  ramo de streaming (`kind:2` em `response`) não era reconhecido pelo extrator de marcadores,
+  deixando o `requestId` não resolvido; a regra "maior `ordinal` vence" podia eleger um
+  subagente (serializado depois do pai na reconstrução final do turno) como dono do turno
+  inteiro; o conteúdo do **prompt** do usuário (`renderedUserMessage`) era varrido em busca de
+  marcador; o mesmo marcador de subagente gravado em pontos não consecutivos do transcript
+  inflava `byAgent[].outcomes`; e um subagente já reconciliado via `turn.subagentCalls`
+  continuava sendo contado também pelo caminho estrutural separado. Corrigido em
+  `usage-telemetry@v14` — nenhuma migração de dado é necessária (ledgers locais sem o campo
+  interno `origin` continuam funcionando, fail-open). **Limitação permanente**: blocos já
+  commitados (`blocks[]`) são imutáveis (ADR-0010) — esta correção nunca reprocessa
+  retroativamente um bloco já gravado antes do upgrade; apenas o topo cumulativo do arquivo e os
+  próximos blocos novos refletem a atribuição correta.
+
 ## Canonicalização de `branch=` no marcador `[1flow-usage]`
 
 Ver [ADR-0013](adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md) para o racional completo. O contrato (`ai-usage-telemetry.instructions.md`) exige que todo agente emita `branch=` já na forma de `tel_branch_slug()` (`/` → `-`). Como defesa em profundidade — nunca como um contrato alternativo —, o coletor tolera formatos equivalentes da MESMA branch emitidos antes desta correção ou por terceiros:
