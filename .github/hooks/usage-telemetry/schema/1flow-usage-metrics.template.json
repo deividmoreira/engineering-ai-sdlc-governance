@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "1.0",
+  "generator": "1flow-usage-telemetry",
+  "collectorVersion": "usage-telemetry@v12",
+  "frameworkVersion": "{{FRAMEWORK_VERSION_OR_NULL}}",
+  "generatedAt": "{{ISO_TIMESTAMP}}",
+  "identity": {
+    "userHash": "{{SHA256_EMAIL}}",
+    "userDomain": "{{EMAIL_DOMAIN}}",
+    "hostType": "{{vscode_or_copilot_cli}}"
+  },
+  "scope": {
+    "repository": "{{REPO_NAME}}",
+    "remoteHash": "{{SHA256_REMOTE_URL}}",
+    "branch": "{{BRANCH_NAME}}",
+    "jiraKey": "{{JIRA_KEY_OR_NULL}}",
+    "featureKey": "{{FEATURE_KEY_OR_NULL}}",
+    "featureKeySource": "{{resolved_no-branch_no-jira-key_no-repo-root_no-contexts-dir_or_no-candidate-matched}}",
+    "baseCommit": "{{COMMIT_SHA_OR_NULL}}",
+    "headCommit": "{{HEAD_COMMIT_SHA_OR_NULL}}",
+    "branchStartMs": 0,
+    "branchStartSource": "{{reflog_first-commit_merge-base_lookback-cap_or_none}}"
+  },
+  "window": {
+    "firstEventAt": "{{ISO_TIMESTAMP}}",
+    "lastEventAt": "{{ISO_TIMESTAMP}}",
+    "activeDays": 0
+  },
+  "totals": {
+    "sessions": 0,
+    "turns": 0,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "totalTokens": 0,
+    "copilotCredits": 0,
+    "wallClockMs": 0,
+    "ttftMsP50": 0,
+    "ttftMsP95": 0,
+    "filesTouched": 0,
+    "linesAdded": 0,
+    "linesRemoved": 0,
+    "byTurnState": [
+      {
+        "turnState": "{{completed_cancelled_error_or_unknown}}",
+        "turns": 0,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "copilotCredits": 0
+      }
+    ]
+  },
+  "byModel": [
+    {
+      "modelId": "{{MODEL_ID}}",
+      "family": "{{MODEL_FAMILY}}",
+      "turns": 0,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "copilotCredits": 0,
+      "contextWindowTokens": 0,
+      "maxOutputTokens": 0,
+      "peakContextUtilizationPct": 0,
+      "avgContextUtilizationPct": 0,
+      "contextOverflow": false,
+      "reasoningEffort": "{{REASONING_EFFORT_OR_NULL}}"
+    }
+  ],
+  "byAgent": [
+    {
+      "agentName": "{{AGENT_NAME_CANONICO_OR_unknown_OR_vscode_colon_mode}}",
+      "agentKind": "{{fiserv_vscode-native_or_unknown}}",
+      "invocations": 0,
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "durationMs": 0,
+      "copilotCredits": 0,
+      "outcomes": {
+        "approved": 0,
+        "blocked": 0,
+        "error": 0
+      },
+      "skillsUsed": [],
+      "attributionSource": "{{turns_mode_or_marker-only}}"
+    }
+  ],
+  "contextProfile": {
+    "avgPromptTokenDetailsPct": {
+      "system": 0,
+      "toolDefinitions": 0,
+      "history": 0,
+      "attachments": 0,
+      "other": 0
+    }
+  },
+  "blocks": [
+    {
+      "blockId": "blk-000001",
+      "sequence": 1,
+      "commitSha": "{{GITLAB_COMMIT_SHA}}",
+      "committedAt": "{{GITLAB_COMMITTED_AT}}",
+      "pushedAt": null,
+      "eventAt": "{{GITLAB_COMMITTED_AT}}",
+      "eventSource": "commit",
+      "totals": {
+        "sessions": 0,
+        "turns": 0,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0,
+        "copilotCredits": 0,
+        "wallClockMs": 0,
+        "ttftMsP50": 0,
+        "ttftMsP95": 0,
+        "filesTouched": 0,
+        "linesAdded": 0,
+        "linesRemoved": 0
+      },
+      "byModel": [],
+      "byAgent": [],
+      "sessions": [
+        {
+          "sessionId": "{{SESSION_ID}}",
+          "startedAt": "{{ISO_TIMESTAMP}}",
+          "endedAt": "{{ISO_TIMESTAMP_OR_NULL}}",
+          "hostType": "{{vscode_or_copilot_cli}}",
+          "turns": [
+            {
+              "requestId": "{{REQUEST_ID}}",
+              "startedAt": "{{ISO_TIMESTAMP}}",
+              "modelId": "{{MODEL_ID}}",
+              "agentName": "{{AGENT_NAME_RESOLVIDO_OR_NULL}}",
+              "turnState": "{{completed_cancelled_error_or_unknown}}",
+              "tokens": {
+                "prompt": 0,
+                "completion": 0
+              },
+              "context": {
+                "windowTokens": 0,
+                "utilizationPct": 0
+              },
+              "timing": {
+                "elapsedMs": 0,
+                "ttftMs": 0
+              },
+              "credits": 0
+            }
+          ]
+        }
+      ],
+      "contextProfile": {
+        "avgPromptTokenDetailsPct": {
+          "system": 0,
+          "toolDefinitions": 0,
+          "history": 0,
+          "attachments": 0,
+          "other": 0
+        }
+      },
+      "sdlc": {
+        "agentsInvoked": [],
+        "dodRuns": 0,
+        "dodApproved": 0,
+        "gateBlocks": []
+      }
+    }
+  ],
+  "sdlc": {
+    "agentsInvoked": [],
+    "dodRuns": 0,
+    "dodApproved": 0,
+    "gateBlocks": []
+  },
+  "quality": {
+    "completeness": "{{full_partial_or_degraded}}",
+    "degradedReasons": [],
+    "limitationCodes": [
+      "no-agent-hooks",
+      "transcript-unstable",
+      "marker-span-attribution",
+      "ledger-branch-ownership",
+      "multiroot-first-claim",
+      "max-sessions-cap",
+      "marker-veto-only",
+      "turn-state-includes-failed"
+    ],
+    "agentAttribution": "{{exact_partial_or_none}}",
+    "branchMarkerMismatches": 0,
+    "vetoedTurns": 0,
+    "vetoedMarkers": 0
+  }
+}

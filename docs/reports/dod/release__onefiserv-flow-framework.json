@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "cli-jira-issue-context",
+  "branchName": "release/onefiserv-flow-framework",
+  "commitSha": "45b7212660981995f620a3a8643e8435b92e5086",
+  "generatedAt": "2026-09-23T21:40:00Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Revalidação sobre /memories/session/plan.md; item bloqueante da rodada anterior resolvido via emenda formal (ADR-0008), conforme decisão do usuário.",
+      "evidence": "/memories/session/plan.md; /memories/session/plan-cache-frescor.md",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "app/src/jira/config.ts ganhou usedDefaultBaseUrl; app/src/jira/getIssueContext.ts emite aviso explícito em warnings sempre que o default é usado, antes de qualquer lógica de cache/rede.",
+      "evidence": "app/src/jira/config.ts; app/src/jira/getIssueContext.ts",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "120/120 testes do escopo Jira/CLI passam, incluindo cobertura dedicada de usedDefaultBaseUrl (config.test.ts) e do aviso (getIssueContext.test.ts).",
+      "evidence": "npx vitest run tests/jira tests/cliArgs.test.ts tests/cliCommandsIntegration.test.ts",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Aprovação da rodada anterior mantida (zero Crítico/Alto); nenhuma nova superfície de risco introduzida pela remediação (apenas metadado booleano e mensagem de aviso).",
+      "evidence": "Parecer fiserv-security da rodada anterior desta mesma task",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "ADR-0008 criado formalizando a decisão; ADR-0006 atualizado com link bidirecional; docs/jira-issue-context/README.md e app/docs/Install-doc.md documentam o aviso e a precedência. Resiliência/estrutural (Etapa 3) reconfirmada como APROVADO pelo fiserv-architect, levantando o bloqueio anterior.",
+      "evidence": "docs/adr/0008-url-padrao-fiserv-core-jira.md; docs/jira-issue-context/README.md; parecer fiserv-architect (reconfirmação)",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando aprovação humana antes do commit definitivo.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR foi aberto; o código já está commitado e publicado diretamente em release/onefiserv-flow-framework, fora do fluxo de revisão por MR. Regularizar antes do próximo ciclo.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Decisão do usuário (opção b) coletada via pergunta direta: default vale para qualquer ambiente, com aviso obrigatório.",
+      "evidence": "Resposta do usuário nesta sessão",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Build limpo; usedDefaultBaseUrl e aviso implementados e verificados manualmente contra o ambiente real.",
+      "evidence": "npm run build; smoke test manual com ONEFISERV_AI_FLOW_JIRA_BASE_URL não definida",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "120/120 testes do escopo Jira/CLI passam.",
+      "evidence": "app/tests/jira/*.test.ts; app/tests/cliArgs.test.ts; app/tests/cliCommandsIntegration.test.ts",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Cobertura de src/jira medida na rodada anterior (93.61%) permanece válida; a remediação desta rodada é coberta por testes dedicados novos em config.test.ts/getIssueContext.test.ts.",
+      "evidence": "fiserv-tester (rodada anterior) + testes novos desta rodada",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Zero Crítico/Alto (aprovação da rodada anterior mantida). Achados Médios não bloqueantes permanecem em nextActions.",
+      "evidence": "fiserv-security (rodada anterior)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Não aplicável — nenhum endpoint REST novo/alterado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Comando CLI consome contrato já existente do fiserv-core-jira sem alterá-lo.",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Bloqueio anterior LEVANTADO: fiserv-architect confirmou que ADR-0008 formaliza a decisão do fallback de URL (válido para qualquer ambiente, com aviso obrigatório), com link bidirecional a partir do ADR-0006, e que a implementação (usedDefaultBaseUrl + warning) está correta e testada.",
+      "evidence": "docs/adr/0008-url-padrao-fiserv-core-jira.md; parecer fiserv-architect (reconfirmação)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Não aplicável — nenhuma mudança em logging estruturado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhum framework de logging estruturado foi adicionado ou alterado nesta rodada.",
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "docs/jira-issue-context/README.md e app/docs/Install-doc.md atualizados com o comportamento de aviso e link ao ADR-0008; ADR-0006 com referência cruzada.",
+      "evidence": "docs/jira-issue-context/README.md; app/docs/Install-doc.md; docs/adr/0006-contexto-jira-sob-demanda-no-cli.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Aprovação da rodada anterior mantida (zero BLOCKING); mudança desta rodada é pequena e auto-contida (metadado + warning + ADR).",
+      "evidence": "fiserv-reviewer (rodada anterior)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando aprovação humana explícita.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR criado; código já commitado/publicado diretamente na branch de release — regularizar fluxo de revisão.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T21:40:00Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    {
+      "action": "Revisar e comitar as mudanças pendentes (git diff), incluindo docs/adr/0008-url-padrao-fiserv-core-jira.md",
+      "owner": null,
+      "priority": "HIGH"
+    },
+    {
+      "action": "Criar merge request para regularizar o fluxo de revisão — o código já está na branch de release sem MR desde a rodada anterior",
+      "owner": null,
+      "priority": "HIGH"
+    },
+    {
+      "action": "Corrigir RangeError não tratado em app/src/jira/htmlToText.ts (decodeEntities) para code points fora do range 0x0-0x10FFFF",
+      "owner": null,
+      "priority": "MEDIUM"
+    },
+    {
+      "action": "Isolar normalizeJiraResponse em try/catch próprio em app/src/jira/getIssueContext.ts para não contaminar o circuit breaker com erros de parsing/contrato",
+      "owner": null,
+      "priority": "MEDIUM"
+    },
+    {
+      "action": "Adicionar teste de robustez em htmlToText.test.ts para entrada grande sem tag de fechamento e para entidade numérica fora do range",
+      "owner": null,
+      "priority": "LOW"
+    },
+    {
+      "action": "Considerar logar o corpo (truncado) de um 400 antes de classificar como not_found, para não mascarar um bug próprio como issue inexistente",
+      "owner": null,
+      "priority": "LOW"
+    },
+    {
+      "action": "Itens não bloqueantes de rodadas anteriores: redirect manual no fetch, permissões 0600/0700 no cache/breaker, repetir aviso de segurança no Install-doc.md, teste unitário de gitIdentity.ts, uso real ou documentação de driftCheck.ts",
+      "owner": null,
+      "priority": "LOW"
+    }
+  ]
+}
+
+

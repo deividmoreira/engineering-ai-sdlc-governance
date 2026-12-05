@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fiserv.internal/1flow/schemas/1flow-usage-metrics.schema.json",
+  "title": "1Flow AI Usage Metrics",
+  "description": "Métricas de uso de IA (tokens, tempo, modelos, agentes) coletadas pelo framework 1Flow por branch/task, sem conteúdo de prompt, resposta ou código.",
+  "type": "object",
+  "required": ["schemaVersion", "generator", "identity", "scope", "totals", "blocks", "quality"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contrato unico da telemetria 1Flow. Formatos anteriores nao sao aceitos nem migrados."
+    },
+    "generator": { "type": "string" },
+    "collectorVersion": { "type": "string" },
+    "frameworkVersion": {
+      "type": ["string", "null"],
+      "description": "Versao semver do pacote onefiserv-ai-flow instalada no repositorio no momento da coleta (ex.: '2.0.16', '2.0.16-dev')."
+    },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "identity": {
+      "type": "object",
+      "required": ["userHash"],
+      "properties": {
+        "userHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "userDomain": { "type": ["string", "null"] },
+        "hostType": { "type": "string", "enum": ["vscode", "copilot-cli", "unknown"] }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["repository", "branch"],
+      "properties": {
+        "repository": { "type": "string" },
+        "remoteHash": { "type": ["string", "null"] },
+        "branch": { "type": "string" },
+        "jiraKey": { "type": ["string", "null"] },
+        "featureKey": {
+          "type": ["string", "null"],
+          "description": "Chave do diretorio de feature em docs/contexts/task/<FEATURE-KEY>/, resolvida por tel_task_feature_key(). Nunca um caminho de arquivo (ver politica de privacidade em .github/hooks/usage-telemetry/README.md)."
+        },
+        "featureKeySource": {
+          "type": ["string", "null"],
+          "enum": ["resolved", "no-branch", "no-jira-key", "no-repo-root", "no-contexts-dir", "no-candidate-matched", null],
+          "description": "Motivo pelo qual featureKey foi (ou nao foi) resolvido, resolvido por tel_task_feature_key_reason() (schema 3.1). Torna o null de featureKey auditavel sem jamais derivar/inventar o valor a partir de outra fonte."
+        },
+        "baseCommit": { "type": ["string", "null"] },
+        "headCommit": {
+          "type": ["string", "null"],
+          "description": "SHA curto do HEAD no momento da execucao do coletor. No pre-commit e sempre o commit PAI do que esta sendo criado. A partir do schema 4.0 serve apenas como referencia de escopo — o carimbo do SHA em blocks[] passou a ser feito pelo hook de post-commit (ver ADR-0010), nao mais por carimbo diferido."
+        },
+        "branchStartMs": {
+          "type": ["integer", "null"],
+          "description": "Epoch ms do 'nascimento' da branch atual nesta maquina, usado como janela de elegibilidade no ledger de posse (schema 3.2, ver ADR-0009). Resolvido por tel_branch_start_ms() — cascata reflog -> primeiro commit exclusivo -> merge-base -> teto de lookback. Ver scope.branchStartSource para saber qual passo da cascata produziu este valor."
+        },
+        "branchStartSource": {
+          "type": ["string", "null"],
+          "enum": ["reflog", "first-commit", "merge-base", "lookback-cap", "none", null],
+          "description": "Passo da cascata de tel_branch_start_ms() que produziu scope.branchStartMs (schema 3.2, ver ADR-0009). 'none' apenas quando nem o teto de lookback pode ser calculado (fail-open)."
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "firstEventAt": { "type": ["string", "null"], "format": "date-time" },
+        "lastEventAt": { "type": ["string", "null"], "format": "date-time" },
+        "activeDays": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "totals": { "$ref": "#/$defs/totals" },
+    "byModel": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/byModelItem" }
+    },
+    "byAgent": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/byAgentItem" }
+    },
+    "contextProfile": { "$ref": "#/$defs/contextProfile" },
+    "blocks": {
+      "type": "array",
+      "description": "Historico granular da branch em blocos incrementais, ordenado por sequence crescente. Cada bloco exposto pela plataforma possui commit GitLab e horario autoritativo.",
+      "items": { "$ref": "#/$defs/block" }
+    },
+    "codeContributions": {
+      "type": "array",
+      "description": "Agregado de todas as contribuicoes de codigo marcadas com AIP em blocks[] (deduplicado por id, ordenado por id). Fonte de verdade para rastreabilidade de codigo gerado/alterado por IA — reaproveita este mesmo artefato, nunca um arquivo proprio por contribuicao.",
+      "items": { "$ref": "#/$defs/codeContribution" }
+    },
+    "sdlc": { "$ref": "#/$defs/sdlc" },
+    "quality": {
+      "type": "object",
+      "required": ["completeness"],
+      "properties": {
+        "completeness": { "type": "string", "enum": ["full", "partial", "degraded"] },
+        "degradedReasons": { "type": "array", "items": { "type": "string" } },
+        "limitationCodes": {
+          "type": "array",
+          "description": "Codigos curtos das limitacoes observadas nesta coleta.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "no-agent-hooks",
+              "transcript-unstable",
+              "marker-span-attribution",
+              "ledger-branch-ownership",
+              "multiroot-first-claim",
+              "max-sessions-cap",
+              "marker-veto-only",
+              "turn-state-includes-failed",
+              "context-utilization-overflow",
+              "subagent-unreconciled"
+            ]
+          }
+        },
+        "agentAttribution": {
+          "type": "string",
+          "enum": ["exact", "partial", "none"],
+          "description": "Metodo de atribuicao turno<->agente nesta agregacao (ver ADR-0007, que substitui o fallback posicional da emenda ADR-0006). 'exact': todo marcador foi resolvido a um turno via join por requestId, atribuicao por span. 'partial': ao menos um marcador foi irresolutel (sem requestId, ou requestId fora desta branch) — o trecho ambiguo fica em agentName=unknown, o restante mantem atribuicao exata. 'none': nenhum turno pode ser atribuido a nenhuma sessao."
+        },
+        "branchMarkerMismatches": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Contagem de marcadores semanticos SEM requestId resolvido cujo branch=/repo= auto-declarado diverge do branch/repo desta agregacao (schema 3.1). A partir do schema 3.2, marcadores COM requestId resolvido que divergem sao VETADOS em claims.jq antes de chegar aqui (ver quality.vetoedTurns/vetoedMarkers) — este contador passa a ser residual, cobrindo apenas o fallback por sessao (ver ADR-0009)."
+        },
+        "vetoedTurns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Contagem, apenas desta rodada, de turnos excluidos do ledger de posse por um marcador correlacionado (via requestId) declarar branch=/repo= diferente do atual (schema 3.2, ver ADR-0009). Nao e cumulativo entre execucoes."
+        },
+        "vetoedMarkers": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Contagem, apenas desta rodada, de marcadores excluidos pelo mesmo mecanismo de vetoedTurns (schema 3.2, ver ADR-0009). Nao e cumulativo entre execucoes."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "totals": {
+      "type": "object",
+      "required": ["sessions", "turns", "promptTokens", "completionTokens", "totalTokens"],
+      "properties": {
+        "sessions": { "type": "integer", "minimum": 0 },
+        "turns": { "type": "integer", "minimum": 0 },
+        "promptTokens": { "type": "integer", "minimum": 0 },
+        "completionTokens": { "type": "integer", "minimum": 0 },
+        "totalTokens": { "type": "integer", "minimum": 0 },
+        "copilotCredits": { "type": "number", "minimum": 0 },
+        "wallClockMs": { "type": "integer", "minimum": 0 },
+        "ttftMsP50": { "type": "integer", "minimum": 0 },
+        "ttftMsP95": { "type": "integer", "minimum": 0 },
+        "filesTouched": { "type": "integer", "minimum": 0 },
+        "linesAdded": { "type": "integer", "minimum": 0 },
+        "linesRemoved": { "type": "integer", "minimum": 0 },
+        "byTurnState": {
+          "type": "array",
+          "description": "Discrimina totals por estado terminal do turno (schema 3.1) — ver adr/0008-fidelidade-marcador-e-turnos-incompletos.md. So presente no objeto totals do TOPO do arquivo (nao em blocks[].totals).",
+          "items": {
+            "type": "object",
+            "required": ["turnState", "turns"],
+            "properties": {
+              "turnState": { "type": "string", "enum": ["completed", "cancelled", "error", "unknown"] },
+              "turns": { "type": "integer", "minimum": 0 },
+              "promptTokens": { "type": "integer", "minimum": 0 },
+              "completionTokens": { "type": "integer", "minimum": 0 },
+              "copilotCredits": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "byModelItem": {
+      "type": "object",
+      "required": ["modelId", "turns"],
+      "properties": {
+        "modelId": { "type": "string" },
+        "family": { "type": ["string", "null"] },
+        "turns": { "type": "integer", "minimum": 0 },
+        "promptTokens": { "type": "integer", "minimum": 0 },
+        "completionTokens": { "type": "integer", "minimum": 0 },
+        "copilotCredits": { "type": "number", "minimum": 0 },
+        "contextWindowTokens": { "type": "integer", "minimum": 0 },
+        "maxOutputTokens": { "type": "integer", "minimum": 0 },
+        "peakContextUtilizationPct": { "type": "number", "minimum": 0 },
+        "avgContextUtilizationPct": { "type": "number", "minimum": 0 },
+        "contextOverflow": {
+          "type": "boolean",
+          "description": "true quando peakContextUtilizationPct excede 100 (schema 4.0, ver adr/0010-blocos-incrementais-por-commit.md). O valor bruto e PRESERVADO — o dado incoerente e sinalizado, nunca mascarado. A causa raiz esta na captura do transcript do VS Code (prompt acumulado ao longo dos loops de ferramenta de um mesmo turno) e esta fora do escopo do coletor."
+        },
+        "reasoningEffort": { "type": ["string", "null"] }
+      }
+    },
+    "byAgentItem": {
+      "type": "object",
+      "required": ["agentName", "invocations"],
+      "properties": {
+        "agentName": {
+          "type": "string",
+          "description": "Nome CANONICO do agente (schema 4.0). Aliases sao unificados na agregacao: fiserv-test -> fiserv-tester, fiserv-explore -> explore, copilot/github-copilot -> vscode:agent."
+        },
+        "agentKind": {
+          "type": "string",
+          "enum": ["fiserv", "vscode-native", "unknown"],
+          "description": "Classifica a origem do agentName canonico. A partir do schema 4.0 e derivado por ALLOWLIST explicita, nunca por exclusao: 'fiserv' apenas para o prefixo fiserv-*; 'vscode-native' para vscode:* e para o subagente explore; 'unknown' para qualquer outro. Antes disso, a derivacao por exclusao classificava incorretamente copilot/github-copilot/explore como agentes corporativos."
+        },
+        "invocations": { "type": "integer", "minimum": 0 },
+        "promptTokens": { "type": "integer", "minimum": 0 },
+        "completionTokens": { "type": "integer", "minimum": 0 },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "copilotCredits": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Soma de creditos Copilot dos turnos atribuidos a este agente via correlacao turno<->marcador (ver blocks[].sessions[].turns[].agentName). Turnos nao atribuiveis somam em um item agentName=unknown."
+        },
+        "outcomes": {
+          "type": "object",
+          "properties": {
+            "approved": { "type": "integer", "minimum": 0 },
+            "blocked": { "type": "integer", "minimum": 0 },
+            "error": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "skillsUsed": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "attributionSource": {
+          "type": "string",
+          "enum": ["turns", "mode", "marker-only"],
+          "description": "'turns': ha pelo menos um turno com PELO MENOS uma invocacao correlacionada por marcador semantico (join exato por requestId). 'mode' (schema 3.1): ha turnos reais atribuidos, mas TODOS via fallback de modeInfo (nunca por marcador) — cobre modos nativos do VS Code e agentes fiserv-* cujo marcador nao foi emitido/resolvido nesta sessao. 'marker-only': o item existe apenas porque um marcador semantico citou este agente, mas nenhum turno foi correlacionado — invocations/promptTokens/completionTokens/durationMs/copilotCredits permanecem 0 e nao devem ser lidos como dado real de uso."
+        }
+      }
+    },
+    "codeContribution": {
+      "type": "object",
+      "description": "Uma ocorrencia do marcador de proveniencia de IA ('AIP-<id> | generated by <modelo>') detectada em linha adicionada no diff staged. Deliberadamente NAO inclui caminho de arquivo (mesma garantia de privacidade do restante do coletor — ver 'O que NUNCA e coletado' no README.md): o identificador ja esta fisicamente no arquivo, e a localizacao e recuperada por busca literal no repositorio (ex.: 'git grep -n \"AIP-<id>\"'), nunca pelo artefato de telemetria. NUNCA e prova de autoria por linha nem exclui o trecho de lint/cobertura/analise estatica/SonarQube — e apenas um sinal operacional para rastreabilidade e investigacao de incidentes (ver ai-usage-telemetry.instructions.md).",
+      "required": ["id", "operation", "evidenceStatus"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador unico citado no comentario (parte apos 'AIP-'). Unicidade e responsabilidade de quem gera o identificador — o coletor apenas deduplica entradas repetidas dentro do mesmo artefato."
+        },
+        "operation": {
+          "type": "string",
+          "enum": ["created", "modified"],
+          "description": "Heuristica por hunk do diff unificado: 'modified' quando o mesmo hunk tambem remove linhas, 'created' quando o hunk so adiciona. Nao e uma prova de autoria de linha."
+        },
+        "modelDeclared": {
+          "type": ["string", "null"],
+          "description": "Texto literal apos 'generated by' no comentario — AUTO-DECLARADO pelo agente/modelo que escreveu a linha, nunca observado estruturalmente pela telemetria. Pode divergir do modelo real; ver evidenceStatus."
+        },
+        "evidenceStatus": {
+          "type": "string",
+          "enum": ["unavailable", "agent-declared", "agent-declared-corroborated", "agent-declared-uncorroborated"],
+          "description": "'unavailable': modelo nao declarado ou declarado como desconhecido. 'agent-declared': declarado, mas sem execucao observada no mesmo bloco para comparar. 'agent-declared-corroborated': o texto declarado bate com um modelId observado estruturalmente nas execucoes do bloco. 'agent-declared-uncorroborated': ha execucoes no bloco, mas nenhuma bate com o texto declarado — sinal de possivel divergencia a investigar."
+        },
+        "detectedAt": { "type": ["string", "null"], "format": "date-time", "description": "Timestamp da rodada do coletor em que o marcador foi detectado (nao e o instante em que a linha foi escrita)." }
+      }
+    },
+    "block": {
+      "type": "object",
+      "description": "Um bloco incremental de trabalho da branch (schema 4.0, ver adr/0010-blocos-incrementais-por-commit.md). A identidade do bloco e interna (`blockId`/`sequence`) e nao depende de metadados de commit no proprio bloco.",
+      "required": ["blockId", "sequence", "commitSha", "committedAt", "eventAt", "eventSource", "totals", "sessions"],
+      "properties": {
+        "blockId": {
+          "type": "string",
+          "pattern": "^blk-[0-9]{6}$",
+          "description": "Identificador interno estavel, derivado deterministicamente de sequence. Nao e um hash criptografico."
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Posicao monotonica do bloco dentro da branch, nunca reutilizada. Compoe a chave natural (scope.repository, scope.branch, sequence) para persistencia relacional."
+        },
+        "commitSha": { "type": "string", "pattern": "^[0-9a-fA-F]{40}$", "description": "SHA completo do commit GitLab que introduziu o bloco." },
+        "committedAt": { "type": "string", "format": "date-time" },
+        "pushedAt": { "type": ["string", "null"], "format": "date-time" },
+        "eventAt": { "type": "string", "format": "date-time" },
+        "eventSource": { "type": "string", "enum": ["commit", "push"] },
+        "frameworkVersion": {
+          "type": ["string", "null"],
+          "description": "Versao semver do pacote onefiserv-ai-flow instalada no repositorio quando este bloco incremental foi criado."
+        },
+        "totals": { "$ref": "#/$defs/totals" },
+        "byModel": { "type": "array", "items": { "$ref": "#/$defs/byModelItem" } },
+        "byAgent": { "type": "array", "items": { "$ref": "#/$defs/byAgentItem" } },
+        "sessions": { "type": "array", "items": { "$ref": "#/$defs/session" } },
+        "contextProfile": { "$ref": "#/$defs/contextProfile" },
+        "sdlc": { "$ref": "#/$defs/sdlc" },
+        "codeContributions": {
+          "type": "array",
+          "description": "Marcadores AIP ('AIP-<id> | generated by <modelo>') detectados no diff staged deste bloco (ver ai-usage-telemetry.instructions.md e aggregate.sh/tel_scan_ai_provenance_markers). Reaproveita este mesmo artefato — nunca cria arquivo proprio de proveniencia.",
+          "items": { "$ref": "#/$defs/codeContribution" }
+        }
+      }
+    },
+    "contextProfile": {
+      "type": "object",
+      "properties": {
+        "avgPromptTokenDetailsPct": {
+          "type": "object",
+          "description": "Composicao media do prompt, renormalizada para somar 100 a partir do schema 4.0 (antes, por serem medias independentes de amostras de tamanhos diferentes, os buckets podiam somar mais de 100).",
+          "properties": {
+            "system": { "type": "number", "minimum": 0, "maximum": 100 },
+            "toolDefinitions": { "type": "number", "minimum": 0, "maximum": 100 },
+            "history": { "type": "number", "minimum": 0, "maximum": 100 },
+            "attachments": { "type": "number", "minimum": 0, "maximum": 100 },
+            "other": { "type": "number", "minimum": 0, "maximum": 100 }
+          }
+        }
+      }
+    },
+    "sdlc": {
+      "type": "object",
+      "properties": {
+        "agentsInvoked": { "type": "array", "items": { "type": "string" } },
+        "dodRuns": { "type": "integer", "minimum": 0 },
+        "dodApproved": { "type": "integer", "minimum": 0 },
+        "gateBlocks": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": ["sessionId", "startedAt", "turns"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": ["string", "null"], "format": "date-time" },
+        "hostType": { "type": "string", "enum": ["vscode", "copilot-cli", "unknown"] },
+        "turns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["requestId", "startedAt"],
+            "properties": {
+              "requestId": { "type": "string" },
+              "startedAt": { "type": "string", "format": "date-time" },
+              "modelId": { "type": ["string", "null"] },
+              "agentName": {
+                "type": ["string", "null"],
+                "description": "Nome do agente/modo RESOLVIDO por join exato via requestId com o marcador semantico da mesma sessao (com atribuicao por span ciente de ambiguidade — ver ADR-0007), ou por fallback de modeInfo quando nenhum marcador correlaciona o turno (schema 3.1 — ver ADR-0008; formato vscode:<modo> para modos nativos). null quando o turno cai em um trecho ambiguo (marcador irresolutel antes dele) e nenhum fallback de modo foi possivel."
+              },
+              "turnState": {
+                "type": "string",
+                "enum": ["completed", "cancelled", "error", "unknown"],
+                "description": "Estado terminal do turno (schema 3.1 — ver ADR-0008). 'unknown' tambem cobre turnos persistidos por versoes anteriores do coletor, que nao gravavam este campo."
+              },
+              "tokens": {
+                "type": "object",
+                "properties": {
+                  "prompt": { "type": "integer", "minimum": 0 },
+                  "completion": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "windowTokens": { "type": "integer", "minimum": 0 },
+                  "utilizationPct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Percentual de utilizacao da janela de contexto reportado pelo transcript. SEM teto de 100 a partir do schema 4.0: valores acima de 100 ocorrem na pratica (prompt acumulado ao longo dos loops de ferramenta de um mesmo turno) e sao preservados como vieram, sinalizados via byModel[].contextOverflow."
+                  }
+                }
+              },
+              "timing": {
+                "type": "object",
+                "properties": {
+                  "elapsedMs": { "type": "integer", "minimum": 0 },
+                  "ttftMs": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "credits": { "type": "number", "minimum": 0 },
+              "modeInfo": {
+                "type": "object",
+                "description": "Metadados estruturais do modo/agente ativo neste turno (schema 3.1 — ver ADR-0008). Nunca contem conteudo de instrucao (modeInstructions.content/name), apenas caminho de arquivo, booleano e enum.",
+                "properties": {
+                  "uriPath": { "type": ["string", "null"] },
+                  "uriScheme": { "type": ["string", "null"] },
+                  "isBuiltin": { "type": ["boolean", "null"] },
+                  "telemetryModeId": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

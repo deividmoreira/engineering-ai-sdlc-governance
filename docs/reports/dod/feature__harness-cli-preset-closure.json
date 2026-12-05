@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "harness-engineering-C01-C06",
+  "branchName": "feature/harness-cli-preset-closure",
+  "commitSha": "53177629b44e8824b4281113351655062fb8f9e8",
+  "generatedAt": "2026-09-18T20:17:25Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano em /memories/session/plan.md cobre C01 (presets completos por dependencia) e C06 (cache multi-root e checkpoint duravel) com aceite e verificacao definidos.",
+      "evidence": "/memories/session/plan.md secoes C01 e C06",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "20 arquivos alterados/criados: manifesto de dependencias, resolucao transitiva, hook session-start.sh enriquecido + teste automatizado, SKILL.md, template de checkpoint, ADR-0004 e ADR-0005, CHANGELOG.md, ajustes em 4 agentes.",
+      "evidence": "git status --short lista 20 entradas (15 modificadas, 5 novas)",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "176/176 testes passam (26 arquivos). Gaps do DoD anterior corrigidos: loadManifest.ts agora cobre 100% das branches novas de validacao de 'dependencies' malformado (6 testes negativos/positivos novos); session-start.sh ganhou teste automatizado dedicado (test-session-start.sh, 6 cenarios, isolado de HOME/git config real); resolveSelection.ts ganhou testes de cadeia transitiva 3+ niveis e dependencia orfa nao vazada.",
+      "evidence": "npx vitest run: 176 passed (26 files); bash .github/hooks/task-context/test-session-start.sh: 6 cenarios, EXIT=0; coverage: dependencies-validation branches de loadManifest.ts 100% cobertas (residuo nao coberto e validacao pre-existente de assetGroups/presets, fora do escopo do delta)",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security: aprovado com ressalva. Nenhum achado Critico/Alto/Medio. 1 achado Baixo (caminho absoluto do worktree exposto na mensagem do hook, nao persistido em arquivo versionado) — nao bloqueante, registrado como melhoria futura. Sem dependencia nova adicionada. GR-SEC-01/GR-SEC-03 respeitados.",
+      "evidence": "subagente fiserv-security: outcome=approved risk=baixo",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-architect: aprovado com ressalvas (nao bloqueantes), recomendou ADR-0005 para C01 — criado e referenciado. fiserv-reviewer: 0 BLOCKING (2 SUGGESTION endereçadas: isolamento de HOME/git config no teste do hook e testes de cadeia 3+/dependencia orfa adicionados; 1 NIT corrigido). fiserv-techdocs: aprovado, corrigiu residuo de nomenclatura 'status'->'discovery_status' no SKILL.md e atualizou CHANGELOG.md. OpenAPI/Resiliencia/Logging nao aplicaveis (sem endpoint REST, integracao HTTP externa ou codigo de logging de aplicacao no diff).",
+      "evidence": "subagentes fiserv-architect (approved), fiserv-reviewer (blocking=0), fiserv-techdocs (approved); docs/adr/0004 e 0005; CHANGELOG.md atualizado",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "DoD automatizado aprovado; aguardando revisao humana antes do commit/push definitivo.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR aberto; alteracoes ainda nao commitadas nesta branch.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Tasks C01 e C06 com passos, arquivos, aceite e verificacao definidos no plano antes da implementacao.",
+      "evidence": "/memories/session/plan.md secoes C01 e C06",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Codigo e artefatos de C01+C06 completos, incluindo correcoes pos-review (ADR-0005, isolamento de teste, testes de cadeia transitiva).",
+      "evidence": "git status --short (20 entradas); git rev-parse HEAD inalterado (working tree)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "176/176 testes passam sem regressao, incluindo os 6 testes novos de loadManifest.ts, 2 testes novos de dependencia transitiva/orfa em resolveSelection.ts e o script test-session-start.sh com 6 cenarios.",
+      "evidence": "npx vitest run: 176 passed (26 files); bash test-session-start.sh: EXIT=0",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Delta desta task (validacao de 'dependencies' em loadManifest.ts, fechamento transitivo/ciclo/exclusao em resolveSelection.ts, logica de identidade multi-root em session-start.sh) esta integralmente coberto por teste. Residuo de linhas nao cobertas em loadManifest.ts/resolveSelection.ts pertence a validacao pre-existente de assetGroups/presets e catch blocks anteriores a esta branch — fora do escopo do delta, confirmado via git diff.",
+      "evidence": "npx vitest run --coverage: loadManifest.ts 83.56%/78.57% (residuo pre-existente, dependencies 100% coberto); resolveSelection.ts 90.38%/89.74%",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhum achado Critico/Alto/Medio. 1 achado Baixo nao bloqueante (caminho absoluto do worktree em mensagem de hook, nunca persistido em arquivo versionado). Nenhuma dependencia nova. GR-SEC-01/03 respeitados.",
+      "evidence": "subagente fiserv-security: outcome=approved risk=baixo",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Diff nao introduz nem altera endpoint REST.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhum arquivo do diff contem @RestController/@GetMapping/router.get ou equivalente — mudanca restrita a manifesto de instalacao do CLI e governanca de agentes.",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Diff nao toca integracao HTTP externa.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhum arquivo do diff usa RestTemplate/WebClient/fetch/axios/requests — resolucao de manifesto e hooks shell operam apenas sobre o filesystem local.",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Diff nao altera codigo de logging de aplicacao.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Mudancas restritas a hooks shell (sem logging estruturado de aplicacao), TypeScript de manifesto/preset e markdown de governanca — nenhum logger/console/structlog tocado.",
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "ADR-0004 e ADR-0005 criados no formato padrao; app/docs/Install-doc.md documenta o campo 'dependencies'; CHANGELOG.md atualizado (gap corrigido pelo fiserv-techdocs); SKILL.md consistente apos correcao de nomenclatura.",
+      "evidence": "docs/adr/0004-checkpoint-durvel-e-cache-multiroot.md, docs/adr/0005-dependencias-transitivas-presets.md, CHANGELOG.md, app/docs/Install-doc.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-reviewer: 0 [BLOCKING]. 2 [SUGGESTION] enderecadas (isolamento HOME/git config no teste do hook; testes de cadeia 3+ niveis e dependencia orfa adicionados) e 1 [NIT] corrigido (mkdir redundante removido).",
+      "evidence": "subagente fiserv-reviewer: outcome=approved blocking=0",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando revisao humana antes do commit/push.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR aberto; mudancas nao commitadas.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-18T20:17:25Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    "git add as mudancas relevantes desta branch (excluir artefatos de coverage regenerados) e revisar git diff --cached",
+    "Commitar e abrir MR para feature/harness-cli-preset-closure",
+    "Nao bloqueante, registrado para acompanhamento futuro: separar C01 e C06 em branches distintas em entregas futuras (recomendacao do fiserv-architect); confirmar que o glob de secret-scanning cobre docs/contexts/task/**/*-checkpoint.md antes da adocao em F03/B02; considerar suprimir o caminho absoluto do worktree na mensagem do hook em favor de apenas REPO_NAME (achado Baixo do fiserv-security)"
+  ]
+}

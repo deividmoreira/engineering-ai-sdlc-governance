@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": ".github/hooks/task-context/session-start.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/task-context/session-start.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/task-context/session-start.sh -MaxSeconds 13",
+        "cwd": ".",
+        "timeout": 15
+      }
+    ]
+  }
+}

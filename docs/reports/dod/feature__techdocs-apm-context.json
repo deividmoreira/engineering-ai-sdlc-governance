@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "regras-de-negocio-por-jornada",
+  "branchName": "feature/techdocs-apm-context",
+  "commitSha": "7ce700bc27c595689fd61ae0485562dee242f1a1",
+  "generatedAt": "2026-11-11T12:03:57Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano aprovado em /memories/session/plan.md e docs/plans/feature__techdocs-apm-context_regras-de-negocio-por-jornada-plan_v1.md (ADR-0012), com 7 fases de framework detalhadas.",
+      "evidence": "docs/plans/feature__techdocs-apm-context_regras-de-negocio-por-jornada-plan_v1.md",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Fases 1-7 implementadas: skill business-rules-extraction + ADR-0012, templates journeys/business-rules.md, 3 agentes atualizados, validador C1-C5 + teste de regressao, manifest/CATALOG/docs/agents/CHANGELOG.",
+      "evidence": "git diff HEAD --stat (11 arquivos alterados, 4 novos)",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Cobertura percentual N/A (sem codigo de aplicacao). Evidencia de qualidade: scripts/test-validate-engineering-context.sh 8/8 cenarios PASS; scripts/validate-skills.sh sucesso.",
+      "evidence": "bash scripts/test-validate-engineering-context.sh -> 8 passaram, 0 falharam",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security revisou 14 arquivos: 0 achados Critico/Alto/Medio/Baixo. Fixture de credencial do teste V8 confirmada como sintetica, isolada em mktemp e removida por trap.",
+      "evidence": "fiserv-security subagent report (2026-11-11), veredito APROVADO",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Resiliencia e OpenAPI N/A (sem integracao externa/endpoint REST). Logging N/A (sem codigo de logging). Code review (fiserv-reviewer): 0 BLOCKING, 4 SUGGESTION/NIT/QUESTION nao bloqueantes. TechDocs (fiserv-techdocs): ADR-0012, docs/agents/README.md, CATALOG.md e CHANGELOG.md auditados e aprovados; docs/context/ nao existe neste repo, subverificacao via context-auditor N/A.",
+      "evidence": "fiserv-reviewer + fiserv-techdocs subagent reports (2026-11-11)",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aprovacao humana do commit/push ainda pendente apos o DoD automatizado.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "MR/PR ainda nao criado para esta branch.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano estruturado com contexto tecnico, arquitetura, fases e DoD, aprovado antes da implementacao.",
+      "evidence": "docs/plans/feature__techdocs-apm-context_regras-de-negocio-por-jornada-plan_v1.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Fases 1-7 do plano implementadas integralmente no framework (skill nova, ADR, templates, 3 agentes, validador, manifest, docs).",
+      "evidence": "git status --short (11 modificados, 4 novos)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nao aplicavel a codigo de aplicacao (Java/TS/Python/Dart). Para o script Bash alterado, 8 cenarios sinteticos cobrem sucesso e as falhas esperadas de cada checagem nova.",
+      "evidence": "scripts/test-validate-engineering-context.sh -> 8/8 PASS",
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Tarefa nao altera codigo de aplicacao Java/TypeScript/Python/Dart instrumentavel por ferramenta de cobertura; apenas agentes/skills/templates (Markdown) e scripts Bash, validados por teste de cenarios dedicado.",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Sem superficie de medicao de cobertura percentual (criterio de 90% nao se aplica a Markdown/governanca nem a scripts Bash neste framework).",
+      "evidence": "fiserv-tester subagent report (2026-11-11), veredito N/A",
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Ausencia de codigo de aplicacao instrumentavel (JaCoCo/Istanbul/coverage.py); gate de qualidade substituto e o teste de cenarios do script Bash (8/8 PASS).",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Varredura completa dos 14 arquivos alterados/criados contra padroes de credencial/PII/PCI (GR-SEC-01, GR-SEC-03): 0 achados. Fixture de teste com credencial sintetica confirmada como isolada e rejeitada corretamente pelo validador (V8).",
+      "evidence": "fiserv-security subagent report (2026-11-11), veredito APROVADO, 0 findings",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhum endpoint REST novo ou alterado nesta tarefa.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Tarefa nao adiciona nem altera endpoints REST (sem arquivos .java/.ts/.py com anotacoes de controller/rota).",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhuma integracao externa (HTTP client, fila, broker) introduzida ou alterada.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Tarefa nao toca integracao externa nem introduz dependencia de rede; mudanca restrita a agentes/skills/templates/scripts de documentacao.",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhum codigo de logging ou configuracao de logging alterado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Tarefa nao altera logging estruturado (sem arquivos .java/.ts/.py/.dart com chamadas de log nem config de transporte de logs).",
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "ADR-0012 segue o template completo; docs/agents/README.md reflete fielmente os 3 agentes alterados; CATALOG.md lista a skill nova; CHANGELOG.md (Unreleased) descreve Adicionado/Alterado de forma rastreavel. Repositorio nao tem docs/context/, subverificacao via fiserv-context-auditor modo PR nao se aplica.",
+      "evidence": "fiserv-techdocs subagent report (2026-11-11), veredito APROVADO, 5/5 itens OK",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Code review via skill pr-review-corporate: 0 [BLOCKING]. 4 itens nao bloqueantes registrados (1 SUGGESTION sobre falso-negativo da checagem C5 com fonte 'owner, {data}'; 1 SUGGESTION sobre escopo parcial da checagem C1; 1 SUGGESTION sobre cobertura de teste de C4/C5; 1 NIT de estilo de acentuacao; 1 QUESTION sobre dependencia do manifest).",
+      "evidence": "fiserv-reviewer subagent report (2026-11-11), veredito APROVADO, 0 BLOCKING",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando aprovacao humana para commit/push desta branch.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "MR/PR ainda nao foi aberto para esta branch.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-11T12:03:57Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    "Revisar os 4 itens nao bloqueantes do code review (ver docs/reports/dod/feature__techdocs-apm-context.json, criterio docs-ai-review) antes do piloto no APM0002806 -- prioridade: falso-negativo da checagem C5 em scripts/validate-engineering-context.sh para o formato de fonte 'owner, {data}'",
+    "git add + commit + push desta branch",
+    "Abrir MR/PR e solicitar aprovacao humana",
+    "Decidir se e quando iniciar o piloto (Fases 8-11) via @fiserv-context-discovery no repositorio chargeback-docs-apm"
+  ]
+}

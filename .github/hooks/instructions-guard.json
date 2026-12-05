@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/instructions-guard/protect-instructions.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/instructions-guard/protect-instructions.sh -MaxSeconds 13",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/instructions-guard/protect-instructions.sh -MaxSeconds 13",
+        "cwd": ".",
+        "timeout": 15
+      }
+    ]
+  }
+}

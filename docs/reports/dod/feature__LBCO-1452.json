@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "LBCO-1452",
+  "branchName": "feature/LBCO-1452",
+  "commitSha": "052e2d0",
+  "generatedAt": "2026-11-25T18:07:30Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano aprovado em docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md, com critérios de aceite, rastreabilidade e DoD definidos.",
+      "evidence": "docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Fases 1-5 do plano implementadas e item bloqueante de code review corrigido (EXTRACT_OK=0 fail-open em aggregate.sh + limpeza de .tmp.$$ + guard declare -f onef_sanitize_string).",
+      "evidence": ".github/hooks/usage-telemetry/lib/common.sh, .github/hooks/lib/platform.sh, .github/hooks/usage-telemetry/extract-usage.sh, .github/hooks/usage-telemetry/resolve-model-limits.sh, .github/hooks/usage-telemetry/aggregate.sh",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-tester aprovou na 2ª rodada: test-aggregate.sh (63 cenários, incluindo Cenário 63 para EXTRACT_OK fail-open), test-platform.sh (20 cenários) e test-install.sh (13 cenários) com 0 falhas.",
+      "evidence": "bash .github/hooks/usage-telemetry/test-aggregate.sh; bash .github/hooks/lib/test-platform.sh; bash .github/hooks/usage-telemetry/test-install.sh — 0 falhas",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security aprovou na 2ª rodada sem achados Crítico/Alto/Médio. GR-SEC-01/03, hardening ALTO-01, fail-open (ADR-0002/0005), portabilidade (ADR-0012) e encoding (ADR-0011) preservados.",
+      "evidence": "Revisão de segurança de lib/common.sh, lib/platform.sh, extract-usage.sh, resolve-model-limits.sh, aggregate.sh e test-aggregate.sh",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Resiliência e OpenAPI não aplicáveis (sem integração externa/endpoint). Code review (fiserv-reviewer, 0 BLOCKING), logging estruturado (fiserv-logger) e TechDocs (fiserv-techdocs) aprovados.",
+      "evidence": ".github/hooks/usage-telemetry/README.md (seção Desempenho do pre-commit), CHANGELOG.md e relatórios de fiserv-reviewer, fiserv-logger e fiserv-techdocs",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aprovação humana pendente no fluxo de Merge Request.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando commit, push e abertura do Merge Request pelo desenvolvedor.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano com contexto técnico, arquitetura, fases, rastreabilidade e DoD definidos antes da implementação.",
+      "evidence": "docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Todas as 5 fases do plano implementadas + correção de EXTRACT_OK=0 em aggregate.sh, sem alterar schema do artefato nem regras de atribuição por branch.",
+      "evidence": "Diff em .github/hooks/usage-telemetry/** e .github/hooks/lib/platform.sh",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "9 cenários novos (55-63) + cenário 48 estendido em test-aggregate.sh, 4 cenários novos em test-platform.sh, todos passando. Regressão (cenários 1-54 + suítes platform/install) sem alteração de comportamento.",
+      "evidence": "bash .github/hooks/usage-telemetry/test-aggregate.sh (63/63); bash .github/hooks/lib/test-platform.sh (20/20); bash .github/hooks/usage-telemetry/test-install.sh (13/13)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Sem JaCoCo/Istanbul/pytest-cov aplicável (stack Bash/jq/Python). Cobertura validada por cenário: toda função nova/alterada tem caminho feliz e falha/degradação exercitados (incluindo EXTRACT_OK sem +x no Cenário 63).",
+      "evidence": "Relatório de fiserv-tester (2ª rodada), tabela de rastreabilidade do plano (CA-01..CA-07)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security aprovou na 2ª rodada sem achados Crítico/Alto/Médio; 2 achados Baixo não-bloqueantes documentados.",
+      "evidence": "Relatório de fiserv-security (1ª e 2ª rodadas)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Sem endpoint REST adicionado/alterado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Mudança interna em hooks de Git (bash/jq/python) — nenhum endpoint HTTP/REST envolvido.",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Sem padrão de integração externa síncrona introduzido ou alterado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhum padrão de integração externa (RestTemplate/fetch/requests/httpx/Dio etc.) adicionado — toda a mudança é local (leitura de arquivo/processo em disco).",
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-logger aprovou tel_log_timing e confirmou ausência de regressão em tel_log_degraded após o ajuste de EXTRACT_OK: formato event.category/event.action conforme e sem vazamento de PII/PCI/caminhos.",
+      "evidence": "Relatório de fiserv-logger (1ª e 2ª rodadas)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-techdocs confirmou consistência total entre o código corrigido e .github/hooks/usage-telemetry/README.md ('Desempenho do pre-commit') + CHANGELOG.md; feature autocontida (ADR-0004), sem necessidade de ADR novo, docs/index.md ou catalog-info.yml.",
+      "evidence": ".github/hooks/usage-telemetry/README.md e CHANGELOG.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-reviewer aprovou na 2ª rodada com 0 [BLOCKING] (corrigidos EXTRACT_OK=0, limpeza de .tmp.$$ e guard declare -f onef_sanitize_string; validado pelo Cenário 63). Permanece 1 [NIT] cosmético de numeração em test-platform.sh.",
+      "evidence": "Relatório de fiserv-reviewer (2ª rodada)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Pendente revisão e aprovação humana no Merge Request.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Pendente commit, push da branch feature/LBCO-1452 e abertura do Merge Request.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-11-25T18:07:30Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    {
+      "action": "Revisar mudanças staged/unstaged, commitar na branch feature/LBCO-1452 e abrir Merge Request para aprovação humana.",
+      "owner": null,
+      "priority": "MEDIUM"
+    },
+    {
+      "action": "Opcional em iteração futura: renumerar sequencialmente os cenários em test-platform.sh e adicionar teste unitário isolado da sanitização de tel_log_timing.",
+      "owner": null,
+      "priority": "LOW"
+    }
+  ]
+}

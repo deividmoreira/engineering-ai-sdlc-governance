@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "cli-jira-issue-context",
+  "branchName": "feature/cli-jira-issue-context",
+  "commitSha": "f38bfdfadbc9af10b16cf219de2cb2e824b4200b",
+  "generatedAt": "2026-09-23T16:00:00Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Planos revisados com o usuário via ask-questions (contexto Jira sob demanda em plan.md e frescor de cache em plan-cache-frescor.md) antes da implementação.",
+      "evidence": "/memories/session/plan.md e /memories/session/plan-cache-frescor.md",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Módulo app/src/jira/ implementado (10 arquivos), CLI estendido (args.ts/index.ts), skill e 3 agentes atualizados com toque leve. Build limpo.",
+      "evidence": "npm run build sem erros em app/",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-tester mediu cobertura real e aprovou; suíte completa com flakiness pré-existente confirmada (não regressão).",
+      "evidence": "src/jira 92.87% stmts/lines; args.ts linhas alteradas 100% stmts; 260/261 testes passam na suíte completa (1 flake pré-existente reconfirmado isolado 2x)",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security aprovou: zero Crítico/Alto no código desta mudança. 3 achados Médios não bloqueantes registrados em nextActions.",
+      "evidence": "Auditoria manual de app/src/jira/*, app/src/cli/{args,index}.ts e cache/breaker em disco",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Resiliência aprovada (fiserv-architect), OpenAPI não aplicável, code review aprovado com zero BLOCKING (fiserv-reviewer), logging não aplicável, TechDocs criado (fiserv-techdocs).",
+      "evidence": "docs/adr/0006, docs/adr/0007, docs/jira-issue-context/README.md, app/docs/Install-doc.md, docs/agents/README.md, CHANGELOG.md",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando aprovação humana antes do merge.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Merge request ainda não criado.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Ambos os planos foram discutidos e ajustados com o usuário (perguntas de esclarecimento) antes de iniciar a implementação.",
+      "evidence": "/memories/session/plan.md; /memories/session/plan-cache-frescor.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Código implementado conforme as duas fases do plano; build TypeScript limpo.",
+      "evidence": "app/src/jira/*.ts; app/src/cli/{args,index}.ts",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "101 testes no escopo Jira/CLI passam isoladamente, incluindo prova end-to-end de supressão de rede por cache fresco.",
+      "evidence": "app/tests/jira/*.test.ts; app/tests/cliArgs.test.ts; app/tests/cliCommandsIntegration.test.ts (fiserv-tester)",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Cobertura medida diretamente pelo fiserv-tester, acima do gate de 90% no total do pacote e nas linhas alteradas do CLI.",
+      "evidence": "src/jira: 92.87% stmts/lines, 87.57% branches, 96.87% funcs; args.ts (linhas novas): 100% stmts, 95% branches",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Revisão manual de segurança (sem SAST/DAST automatizado configurado neste CLI): zero achados Crítico/Alto no código desta mudança.",
+      "evidence": "3 achados Médios não bloqueantes (redirect automático no fetch, permissões de arquivo do cache/breaker, aviso de pendência não repetido em Install-doc.md) — ver nextActions",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Não aplicável — nenhum endpoint REST novo ou alterado.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Comando CLI consome o contrato já existente do fiserv-core-jira (POST /api/jira/issues/search) sem alterá-lo; nenhum endpoint próprio foi criado nesta entrega.",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Timeout, retry limitado e circuit breaker persistente aprovados pelo fiserv-architect; ADR-0007 valida os parâmetros de frescor de cache.",
+      "evidence": "app/src/jira/{client,circuitBreaker,config}.ts; docs/adr/0007-frescor-cache-jira-sob-demanda.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Não aplicável — nenhuma mudança em logging estruturado/Splunk/Dynatrace.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "CLI usa apenas process.stdout/stderr no mesmo padrão já existente no repositório; nenhum framework de logging estruturado foi adicionado ou alterado.",
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "TechDoc de feature criado; ADRs confirmados presentes e completos.",
+      "evidence": "docs/jira-issue-context/README.md (novo); docs/adr/0006-contexto-jira-sob-demanda-no-cli.md; docs/adr/0007-frescor-cache-jira-sob-demanda.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Zero [BLOCKING]; 5 comentários não bloqueantes ([SUGGESTION]/[NIT]/[QUESTION]).",
+      "evidence": "fiserv-reviewer: gitIdentity.ts sem teste unitário dedicado; driftCheck.ts sem chamador em produção; normalize.ts sem limite de tamanho de campo; Install-doc.md sem repetir aviso de segurança; confirmação de validação TLS padrão do fetch",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aguardando aprovação humana antes do merge.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Merge request ainda não criado.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-23T16:00:00Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    "Criar merge request e obter aprovação humana antes de mesclar na branch de release.",
+    "[SUGGESTION] Definir redirect: 'manual' (ou 'error') em app/src/jira/client.ts como defesa em profundidade contra redirecionamento automático (fiserv-security/fiserv-reviewer).",
+    "[SUGGESTION] Restringir permissões de arquivo/diretório do cache e do circuit breaker (0600/0700) em app/src/jira/{cache,circuitBreaker}.ts (fiserv-security).",
+    "[SUGGESTION] Repetir o aviso de pendência de segurança do fiserv-core-jira (credencial hardcoded, ausência de authN/authZ) na seção operacional de app/docs/Install-doc.md, não apenas nos ADRs (fiserv-security/fiserv-reviewer).",
+    "[SUGGESTION] Adicionar teste unitário dedicado para app/src/jira/gitIdentity.ts e decidir uso real ou documentação explícita de app/src/jira/driftCheck.ts como biblioteca para consumo futuro (fiserv-reviewer).",
+    "Confirmar remediação de segurança do fiserv-core-jira (repositório externo, credencial hardcoded e ausência de authN/authZ própria) antes de configurar ONEFISERV_AI_FLOW_JIRA_TOKEN em ambiente de produção — condição de ativação já documentada nos ADRs, não bloqueia este DoD."
+  ]
+}

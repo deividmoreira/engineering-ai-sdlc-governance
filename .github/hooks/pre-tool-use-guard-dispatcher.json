@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": ".github/hooks/pre-tool-use-guard-dispatcher.sh",
+        "powershell": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/pre-tool-use-guard-dispatcher.sh -MaxSeconds 28",
+        "windows": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .github/hooks/run-hook.ps1 .github/hooks/pre-tool-use-guard-dispatcher.sh -MaxSeconds 28",
+        "cwd": ".",
+        "timeout": 30
+      }
+    ]
+  }
+}

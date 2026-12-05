@@ -1,0 +1,37 @@
+# 1Flow Framework — normalizacao de encoding/EOL (ADR-0011)
+#
+# Objetivo: garantir UTF-8 sem BOM e LF neste repositorio, independente do SO
+# de quem commita (macOS, Linux, Windows). O .gitattributes NAO remove BOM —
+# apenas normaliza o final de linha no index/checkout. A remocao de BOM e
+# tratada pelos writers e pelo normalizador de pre-commit (ver
+# .github/hooks/json-normalize/ e docs/adr/0011-normalizacao-utf8-sem-bom-e-lf.md).
+#
+# Apos adicionar/alterar este arquivo, rode: git add --renormalize .
+
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.ps1     text eol=lf
+*.json    text eol=lf
+*.jq      text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.ts      text eol=lf
+*.js      text eol=lf
+*.mjs     text eol=lf
+*.cjs     text eol=lf
+*.feature text eol=lf
+
+# Binarios — nunca normalizar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.docx binary
+*.xlsx binary
+*.zip  binary
+*.tar  binary
+*.gz   binary

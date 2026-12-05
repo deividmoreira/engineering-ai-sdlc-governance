@@ -1,0 +1,31 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Build outputs
+dist/
+build/
+*.tar.gz
+*.zip
+
+# Node.js (se usado em scripts de automação)
+node_modules/
+npm-debug.log*
+app/.github/
+
+# Python (se usado em scripts de automação)
+__pycache__/
+*.pyc
+.venv/
+
+temp/
+
+# 1Flow — logs locais de diagnostico (nunca versionados; ver ADR-0012 hooks Windows)
+.1flow/hooks-windows.log

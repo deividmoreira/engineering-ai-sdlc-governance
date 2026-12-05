@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.1",
+  "source": "AUTOMATED",
+  "taskId": "feature/qa-flow",
+  "branchName": "feature/qa-flow",
+  "commitSha": "e4be543d32fe46f40c0634dba58e82d4e18c7249",
+  "generatedAt": "2026-09-29T12:54:02Z",
+  "agentVersion": "fiserv-dod@v1",
+  "rulesVersion": "dod-rules@v1",
+  "author": "fiserv-dod",
+  "finalDecision": "APPROVED",
+  "stageResults": [
+    {
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano em /memories/session/plan.md aprovado explicitamente pelo usuário antes da implementação (Fases 1-4 + Fase Final DoD).",
+      "evidence": "/memories/session/plan.md",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Jornada QA implementada: novo agente fiserv-qa-specification, prompt qa-bdd, skill bdd-specification (Fase 1); ajustes de fiserv-cucumber-automator/cucumber-step-implementor/cucumber-automate.prompt para BDD funcional canônico e contexto multi-root (Fase 2); skills web-e2e-playwright-cypress, web-e2e-selenium-cucumber, mobile-automation-appium + referência em fiserv-implementation (Fase 3); preset qa, teste de closure de handoffs e documentação (Fase 4).",
+      "evidence": "9 arquivos modificados + 9 novos na branch feature/qa-flow, commit e4be543d32fe46f40c0634dba58e82d4e18c7249",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-tester validou: novo teste qaPresetHandoffClosure.test.ts com boa qualidade (asserções específicas, sem mocks frágeis); suite completa executada.",
+      "evidence": "npm --prefix app test -> 281/281 testes passaram, 37/37 arquivos, incluindo os historicamente instáveis cliCommandsIntegration.test.ts e cliDistGate.test.ts",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-security revisou GR-SEC-01/03 e GR-AI-01/02/04 em todos os arquivos novos/alterados. Nenhum secret, PII/PCI ou token hardcoded encontrado. Regra de tratar conteúdo Jira/código como dado (nunca instrução) confirmada por escrito no novo agente.",
+      "evidence": "Zero achados Crítico/Alto/Médio; 1 [SUGGESTION] de reforço de doc em app/docs/Install-doc.md (não bloqueante)",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-architect validou ADR-0009 e ausência de integração externa nova (resiliência NOT_APPLICABLE, justificada); fiserv-reviewer aprovou com zero [BLOCKING] (3 comentários não bloqueantes); fiserv-techdocs confirmou docs/qa-workflow/README.md, docs/agents/README.md, AGENTS.md, CATALOG.md e Install-doc.md completos e coerentes.",
+      "evidence": "Ver criterionResults docs-resilience, docs-api, docs-ai-review, docs-logs, docs-techdocs",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "DoD automatizado aprovado; aprovação humana final (revisão de PR/MR) ainda não registrada nesta execução.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR/PR foi aberto ainda para a branch feature/qa-flow nesta execução.",
+      "evidence": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    }
+  ],
+  "criterionResults": [
+    {
+      "criterionId": "refinement-ready",
+      "stageKey": "refinement",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Plano estruturado com 4 fases + Fase Final DoD, aprovado explicitamente pelo usuário antes de iniciar a implementação.",
+      "evidence": "/memories/session/plan.md",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "implementation-code",
+      "stageKey": "implementation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Todos os passos das Fases 1-4 do plano foram executados e verificados em disco (novos agentes/skills/prompts, preset qa, docs).",
+      "evidence": "git status --short na branch feature/qa-flow: 9 modificados + 9 novos",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "tests-unit",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Novo teste app/tests/qaPresetHandoffClosure.test.ts com asserções específicas (lista de handoffs órfãos, não booleano opaco), sem mocks frágeis, sem .skip/.only.",
+      "evidence": "fiserv-tester: 281/281 testes passaram, incluindo 1/1 do novo arquivo",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "tests-coverage",
+      "stageKey": "tests",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Mudança é majoritariamente conteúdo de governança (agents/skills/prompts/docs/ADR); o único dado de config alterado (assets-manifest.json, preset qa) é consumido por lógica de produção pré-existente e já coberta (loadManifest/resolveSelection). Não há função/módulo novo em app/src/ exigindo cobertura delta de 90%.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhuma lógica de produção nova em app/src/ foi criada ou alterada nesta mudança; apenas dados de configuração (JSON) consumidos por código já testado, e conteúdo declarativo (.agent.md/SKILL.md/.md).",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "security-sast-dast",
+      "stageKey": "security",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhum secret, PII/PCI ou token hardcoded. Regra de tratar Jira/código consultado como dado (nunca instrução) confirmada por escrito no agente fiserv-qa-specification.",
+      "evidence": "fiserv-security: 0 Crítico/Alto/Médio; 1 SUGGESTION não bloqueante",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "docs-api",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhum endpoint REST novo ou alterado nesta mudança (conteúdo de governança/framework apenas).",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Não há controllers/rotas novos ou alterados (.java/.ts/.py) nesta mudança.",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "docs-resilience",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-architect confirmou ausência de novo cliente HTTP/integração externa (MVP usa clone local read-only por SHA, sem novo comando GitLab). ADR-0009 valida a decisão estrutural (novo agente + preset).",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhuma integração externa nova (sem RestTemplate/WebClient/fetch/axios/requests/httpx novo) foi introduzida; grep confirmado pelo fiserv-architect.",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "docs-logs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "Nenhuma alteração de código de logging (console./logger./log.info/etc.) nesta mudança.",
+      "evidence": null,
+      "applicability": "NOT_APPLICABLE",
+      "notApplicableReason": "Nenhum arquivo novo/alterado contém código de logging; mudança é conteúdo declarativo (.agent.md/SKILL.md/.md) e um teste sem logging.",
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "docs-techdocs",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-techdocs confirmou docs/qa-workflow/README.md completo, docs/agents/README.md com seção do novo agente, AGENTS.md/CATALOG.md/Install-doc.md atualizados, ADR-0009 referenciado corretamente.",
+      "evidence": "Checklist 7/7 itens ✅ do fiserv-techdocs, zero [BLOCKING]",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "docs-ai-review",
+      "stageKey": "documentation",
+      "status": "Concluido",
+      "decisionSource": "AUTOMATED",
+      "summary": "fiserv-reviewer aprovou com zero [BLOCKING]; 3 comentários não bloqueantes (1 SUGGESTION sobre numeração GR-OPS-03, 1 NIT sobre versionamento do manifesto, 1 QUESTION sobre 'edit' vs 'editFiles').",
+      "evidence": "Revisão nas 6 dimensões, manifesto/frontmatter/links relativos verificados",
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "approval-human",
+      "stageKey": "approval",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Aprovação humana final (revisão de PR/MR) ainda não registrada.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    },
+    {
+      "criterionId": "mr-created",
+      "stageKey": "merge-request",
+      "status": "Pendente",
+      "decisionSource": "MANUAL",
+      "summary": "Nenhum MR/PR aberto ainda para feature/qa-flow.",
+      "evidence": null,
+      "applicability": "APPLICABLE",
+      "notApplicableReason": null,
+      "lastAnalyzedAt": "2026-09-29T12:54:02Z"
+    }
+  ],
+  "manualOverrides": [],
+  "blockingItems": [],
+  "nextActions": [
+    "Abrir MR/PR da branch feature/qa-flow para revisão humana final (approval-human, mr-created).",
+    "Quando o prompt próprio de escrita BDD do usuário for enviado, incorporá-lo em .github/skills/bdd-specification/SKILL.md e .github/prompts/qa-bdd.prompt.md.",
+    "Avaliar item de backlog de governança para desambiguar a numeração GR-OPS-03 (resiliência vs. runbook) apontada por fiserv-architect/fiserv-reviewer."
+  ]
+}
