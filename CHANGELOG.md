@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## Unreleased
 
 ### Adicionado
+- `1flow-sdlc context-budget` mede bytes UTF-8 de contexto por preset e por arquivo, com saída JSON para comparação entre revisões.
 - **Rastreabilidade da versão do framework nos artefatos SDLC (`ADR-0015`)**:
   - `.github/1flow-version` (sincronizado com `app/package.json` via `app/scripts/sync-framework-version.js` e `prepare-package-assets.js`, distribuído por todos os presets em `assets-manifest.json` e por `scripts/sync-to-template.sh`) + `VERSION` na raiz alinhado à versão vigente (`2.0.16`)
   - `.github/skills/environment-preflight/SKILL.md` — nova seção F (cascata de resolução sem terminal: `.github/.onefiserv-ai-flow-install.json` → `.github/1flow-version` → `app/package.json`) e linha `Framework-Version:` no contrato de delegação pai → subagente
@@ -18,6 +19,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `app/docs/Install-doc.md` — seção "Atualizar o CLI" ganha o contrato JSON de `update --check`/`--yes`, `--max-age` e a estratégia de invocação do `npm` no Windows
 
 ### Alterado
+- `fiserv-techdocs` carrega os templates específicos de cada etapa a partir de `.github/templates/techdocs/`. Os presets seletivos que incluem o agente levam os recursos pelo manifesto.
 - `app/src/cli/args.ts` — `--max-age` passa a ser aceito também em `update --check` (campo próprio `updateMaxAgeSeconds`, mantendo `jiraMaxAgeSeconds` inalterado para `jira issue`); rejeita combinação com `--yes`/`--target`
 - `app/src/update/npmViewClient.ts` — fallback `npm view` passa a usar `npmCommand.ts`
 - `app/manifest/assets-manifest.json` — presets `cucumber`, `qa`, `backend-java`, `frontend-react` e `bankworks` passam a distribuir `skills/framework-update-preflight`

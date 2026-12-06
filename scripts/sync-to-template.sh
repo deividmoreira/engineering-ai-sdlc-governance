@@ -13,6 +13,11 @@ for dir in agents hooks instructions prompts skills; do
   fi
 done
 
+if [ -d "./.github/templates/techdocs" ]; then
+  mkdir -p "${TARGET_TEMPLATE_PATH}/.github/templates/techdocs"
+  rsync -a "./.github/templates/techdocs/" "${TARGET_TEMPLATE_PATH}/.github/templates/techdocs/"
+fi
+
 if [ -f "./.github/1flow-version" ]; then
   mkdir -p "${TARGET_TEMPLATE_PATH}/.github"
   cp "./.github/1flow-version" "${TARGET_TEMPLATE_PATH}/.github/1flow-version"

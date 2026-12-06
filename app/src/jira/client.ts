@@ -120,7 +120,7 @@ function jiraRequest(
 export async function fetchJiraIssue(
   config: JiraServiceConfig,
   jiraKey: string,
-  doFetch: JiraTransport = createCorporateTransport(buildCorporateTrustStore())
+  doFetch: CorporateTransport = createCorporateTransport(buildCorporateTrustStore())
 ): Promise<unknown> {
   const url = `${config.baseUrl}/api/jira/issues/search`;
   const headers: Record<string, string> = { "Content-Type": "application/json" };

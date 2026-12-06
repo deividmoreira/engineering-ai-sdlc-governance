@@ -2,7 +2,7 @@ import type { ConflictPolicy } from "../copy/copyEngine";
 import { renderPanel, type PanelRow } from "./helpPanels";
 
 export interface CliArgs {
-  command: "init" | "help" | "update" | "doctor" | "jira";
+  command: "init" | "help" | "update" | "doctor" | "jira" | "context-budget";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -13,6 +13,7 @@ export interface CliArgs {
   yes: boolean;
   listPresets: boolean;
   manifestPath?: string;
+  contextSourcePath?: string;
   conflictPolicy: ConflictPolicy;
   help: boolean;
   checkOnly: boolean;
@@ -44,7 +45,7 @@ function readOptionValue(argv: string[], index: number, option: string): string 
 }
 
 export function parseCliArgs(argv: string[]): CliArgs {
-  let command: "init" | "help" | "update" | "doctor" | "jira" = "init";
+  let command: CliArgs["command"] = "init";
   let pointer = 0;
 
   if (argv[0] && !argv[0].startsWith("-")) {
@@ -53,7 +54,8 @@ export function parseCliArgs(argv: string[]): CliArgs {
       argv[0] !== "help" &&
       argv[0] !== "update" &&
       argv[0] !== "doctor" &&
-      argv[0] !== "jira"
+      argv[0] !== "jira" &&
+      argv[0] !== "context-budget"
     ) {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
@@ -186,6 +188,12 @@ export function parseCliArgs(argv: string[]): CliArgs {
       continue;
     }
 
+    if (token === "--source" && command === "context-budget") {
+      args.contextSourcePath = readOptionValue(argv, i, token);
+      i += 1;
+      continue;
+    }
+
     if (token === "--on-conflict") {
       const value = readOptionValue(argv, i, token);
       if (value !== "ask" && value !== "overwrite" && value !== "skip" && value !== "abort") {
@@ -248,7 +256,8 @@ const COMMAND_ROWS: PanelRow[] = [
   { label: "help", description: "Exibe ajuda e caminhos dos arquivos de documentacao" },
   { label: "update", description: "Verifica e atualiza o pacote onefiserv-ai-flow via npm" },
   { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" },
-  { label: "jira issue <jira-id>", description: "Consulta somente a issue informada no fiserv-core-jira (task ou feature)" }
+  { label: "jira issue <jira-id>", description: "Consulta somente a issue informada no fiserv-core-jira (task ou feature)" },
+  { label: "context-budget", description: "Mede em bytes os assets de contexto de cada preset, sem instalar" }
 ];
 
 const OPTION_ROWS: PanelRow[] = [
@@ -266,7 +275,8 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--check", description: "Apenas verifica (usado com update, inclusive update --target)" },
   { label: "--fix", description: "doctor: instala/repara os hooks de Git de telemetria em vez de so verificar" },
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
-  { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue)" },
+  { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue, context-budget)" },
+  { label: "--source <.github>", description: "context-budget: mede assets de outra revisao (use seu --manifest)" },
   { label: "--refresh", description: "jira issue: ignora cache fresco e forca consulta ao fiserv-core-jira" },
   {
     label: "--max-age <segundos>",

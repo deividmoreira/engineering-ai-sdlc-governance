@@ -86,6 +86,30 @@ Voce pode executar com `npx`:
 npx 1flow-sdlc --help
 ```
 
+## Medir o contexto por preset
+
+`context-budget` usa o mesmo manifesto e a mesma resolução de arquivos da instalação, incluindo dependências do preset. Relata separadamente os bytes UTF-8 de instruções globais, instruções por escopo, corpos de agentes e metadados de skills. O total dos corpos de agentes é a soma do catálogo selecionado. Cada sessão usa os agentes pertinentes ao fluxo.
+
+```bash
+1flow-sdlc context-budget
+1flow-sdlc context-budget --preset backend-java,qa --json
+1flow-sdlc context-budget --preset backend-java --target ./meu-repo --json
+```
+
+Sem `--preset`, mede cada preset do manifesto individualmente. `--json` inclui o detalhe por arquivo e pode ser guardado como referência para comparação. `--target` mede também o `AGENTS.md` da raiz daquele workspace, exibido à parte porque o instalador não o distribui. Os metadados de skill contabilizam os valores de `name` e `description`, sem o corpo. Templates consultados sob demanda ficam fora do inventário de contexto.
+
+Para comparar revisões usando o mesmo medidor, aponte `--source` para a pasta `.github` e `--manifest` para o manifesto de cada checkout. A saída JSON não inclui caminhos absolutos nem timestamps, portanto os arquivos podem ser comparados com `git diff --no-index antes.json depois.json`.
+
+```bash
+1flow-sdlc context-budget --source ../governance-base/.github \
+  --manifest ../governance-base/app/manifest/assets-manifest.json \
+  --target ../governance-base --json > antes.json
+1flow-sdlc context-budget --target . --json > depois.json
+git diff --no-index antes.json depois.json
+```
+
+A medição é local e não instala assets nem consulta o Copilot. Use diagnósticos do Copilot e telemetria de uso para medir contexto carregado, tokens e créditos efetivos.
+
 ## Atualizar o CLI
 
 O comando `update` verifica a versao mais recente publicada no Nexus e, opcionalmente, executa a atualizacao via `npm install -g`.

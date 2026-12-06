@@ -2,7 +2,7 @@
 
 ## O que é este template
 
-Conjunto de templates usados pelo agente `fiserv-techdocs` para gerar/atualizar documentação técnica estruturada. Extraído do corpo do agente para reduzir a carga condicional de contexto quando `@fiserv-techdocs` está ativo — o agente referencia este arquivo em vez de embutir os templates inline.
+Referência histórica de templates do TechDocs. O agente `fiserv-techdocs` usa os [recursos distribuídos em `.github/templates/techdocs`](../../.github/templates/techdocs), selecionados conforme a etapa.
 
 Para o template de ADR, ver [templates/adr/README.md](../adr/README.md) — não duplicado aqui.
 
