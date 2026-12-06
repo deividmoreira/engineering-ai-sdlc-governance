@@ -23,6 +23,11 @@ if [ -f "./.github/1flow-version" ]; then
   cp "./.github/1flow-version" "${TARGET_TEMPLATE_PATH}/.github/1flow-version"
 fi
 
+if [ -d "./.github/templates/checkpoint" ]; then
+  mkdir -p "${TARGET_TEMPLATE_PATH}/.github/templates/checkpoint"
+  rsync -a "./.github/templates/checkpoint/" "${TARGET_TEMPLATE_PATH}/.github/templates/checkpoint/"
+fi
+
 if [ -d "./templates" ]; then
   rsync -a --delete "./templates/" "${TARGET_TEMPLATE_PATH}/templates/"
 fi

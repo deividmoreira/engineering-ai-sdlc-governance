@@ -47,7 +47,7 @@ Exemplos de uso, saídas detalhadas, critérios de severidade, fluxos típicos c
 2. **DoD é inviolável**: Sem ≥ 90% de cobertura ou findings Crítico/Alto, tarefa não sai do DoD
 3. **Handoffs são rastreáveis**: Toda transição entre agentes fica registrada em contexto
 4. **Agentes não duplicam responsabilidades**: Reviewer não faz security profunda, Tester não faz design review
-5. **Memória de sessão é compartilhada**: `/memories/session/plan.md` é o documento de verdade durante a tarefa
+5. **Retomada de tarefa**: use o checkpoint e a versão aprovada do plano. Revalide o escopo antes de usar a memória de sessão
 6. **Guardrails são invioláveis**: GR-SEC-01..07, GR-LOG-01, etc. bloqueiam implementação se violados
 7. **Suporte multi-stack**: Detecção automática garante padrões corretos por linguagem
 

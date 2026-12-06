@@ -151,7 +151,7 @@ Quando o agente afetado é um **subagente**, o aviso vai no texto de retorno ao 
 
 ### Quando executar
 
-Apenas quando o agente foi **invocado diretamente pelo usuário** (top-level), na **primeira resposta** da conversa, antes de qualquer outra fase. Um agente invocado **como subagente** (prompt de delegação contém a linha `Branch:`, conforme seção B) **pula esta verificação** — o agente pai já a executou (ou não se aplica a ele).
+Apenas quando o agente foi **invocado diretamente pelo usuário** (top-level), na **primeira resposta** da conversa, antes de qualquer outra fase. Um agente invocado por **delegação interna** (seção B) pula esta verificação. Um bloco `Handoff-SDLC` com `Branch:`, enviado pelo usuário ou por um botão, é contexto de uma invocação top-level.
 
 ### Detecção (heurística)
 
