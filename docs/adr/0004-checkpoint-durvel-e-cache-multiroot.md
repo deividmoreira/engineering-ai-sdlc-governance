@@ -25,13 +25,14 @@ O cache de sessão descrito em `.github/skills/task-context-discovery/SKILL.md` 
 
 ## Decisão
 
-1. **Cache de sessão passa a ser uma chave composta** por `repo` (nome do repositório), `worktree` (caminho absoluto do `git rev-parse --show-toplevel`), `branch` e `head_sha` (SHA validado no momento da descoberta), além dos campos já existentes (`path`, `nivel`, `status`). Qualquer leitura subsequente do cache **compara os quatro primeiros campos com o estado git atual**; divergência em qualquer um invalida o cache e reexecuta a descoberta (Nível 1→3).
-2. **`head_sha` diferente do HEAD atual não invalida o cache de descoberta** (o arquivo de contexto da task não muda com commits de código), mas **marca qualquer checkpoint associado como "requer revalidação"** — evidências de teste/build vinculadas ao SHA antigo não podem ser reapresentadas como válidas sem nova execução.
-3. **Checkpoint durável por task** é um arquivo de convenção `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md`, **versionado no repositório de produto** (não em `/memories/`), sibling do arquivo de contexto gerado pelo backend. Ele registra: identidade da task, repositório/branch/HEAD da última atualização, escopo, itens concluídos/pendentes, arquivos afetados, evidências (comandos e resultado, nunca payload sensível), decisões tomadas, bloqueios e próximo passo. Template em `.github/templates/checkpoint/task-checkpoint.template.md`.
-4. **O cache de sessão aponta para o checkpoint, não o substitui.** `/memories/session/task-context.md` ganha um campo opcional `checkpoint: <path|nenhum>`. A fonte de verdade para retomada entre sessões é sempre o arquivo versionado, nunca a memória de sessão.
-5. **Responsabilidade de escrita é dos agentes, não do hook.** `session-start.sh` permanece shell puro (sem acesso à tool de memória) e passa a **emitir** `repo`, `worktree` e `head_sha` na mensagem ao agente, além de sinalizar se existe um `*-checkpoint.md` sibling. O agente (`fiserv-plan` ao aprovar o plano, `fiserv-implementation` ao final de cada fase, `fiserv-dod` ao concluir a validação) grava/atualiza o checkpoint e o cache de sessão.
-6. **Fail-open preservado.** Ausência de checkpoint, checkpoint malformado ou impossibilidade de escrita nunca bloqueiam plano, implementação ou DoD — apenas reduzem o contexto reaproveitável.
-7. **Nenhum secret, PII ou transcript de conversa** é permitido no checkpoint, mesmo sendo versionado — apenas fatos objetivos (SHAs, caminhos de arquivo do repo, comandos executados, resultado resumido).
+1. **Cache de sessão por repositório, worktree e branch.** Divergência em qualquer dimensão invalida o cache. Se apenas o HEAD mudar, confirme que o arquivo de contexto ainda existe e declara a branch atual. Refaça descobertas negativas, pois a nova revisão pode conter o arquivo.
+2. **Um checkpoint versionado por task.** O formato guarda o ID do repositório, branch original, chave da task, plano aprovado, objetivo, critérios de aceite, progresso e próximo passo. Use `docs/contexts/task/<FEATURE-KEY>/<TASK-KEY>-checkpoint.md`; se a feature for desconhecida, a mesma chave ocupa os dois níveis. Preserve o caminho existente depois de validar sua identidade.
+3. **O handoff referencia a versão aprovada do plano.** Plan escreve o checkpoint após aprovação explícita e publica o bloco de handoff. Implementation atualiza ao concluir cada fase e antes de encaminhar para o DoD. O DoD atualiza depois de aplicar os gates. Sem checkpoint, use a referência aprovada do plano ou instruções do usuário. O hook continua sugerindo caminhos.
+4. **Resultados de verificação identificam seus insumos.** O helper da skill fornece identidade, HEAD completo e hash dos arquivos atuais e de seu estado no índice Git. Compare esses metadados antes de reutilizar uma evidência. Mudanças no worktree, incluindo edições antes do commit, tornam a evidência afetada histórica. O DoD executa os gates exigidos para a validação atual.
+5. **A baseline Jira acompanha a aprovação.** Quando confirmada ao vivo, registre apenas o hash aprovado no checkpoint. Uma diferença confirmada após reconsulta volta para alinhamento de escopo.
+6. **Artefatos de retomada são opcionais e concisos.** Ausência, conflito de identidade ou impossibilidade de validar uma evidência exige recorrer ao plano ou à fonte e refazer a verificação afetada. Nenhum desses casos remove um gate. A meta de tamanho do checkpoint é 8 KiB. Use somente fatos, referências e resultados sanitizados, sem dados sensíveis, caminhos absolutos, saídas brutas ou transcrições.
+
+O contrato operacional está na [skill de descoberta](../../.github/skills/task-context-discovery/SKILL.md#checkpoint-durável-por-task). A versão anterior usava somente o HEAD para sinalizar evidências vencidas.
 
 ---
 
@@ -51,13 +52,13 @@ O cache de sessão descrito em `.github/skills/task-context-discovery/SKILL.md` 
 **Positivas**:
 - Troca de repositório, worktree ou branch não reaproveita evidência de outro contexto
 - Nova sessão pode retomar uma task lendo um único arquivo pequeno, sem transcript
-- Evidência vinculada a HEAD antigo é sinalizada para revalidação em vez de silenciosamente reaproveitada
+- Evidências vencidas por mudança de HEAD, worktree ou insumos passam por nova verificação
 - Convenção reutiliza a mesma pasta (`docs/contexts/task/<FEATURE-KEY>/`) já usada pelo arquivo de contexto gerado pelo backend, sem novo diretório
 
 **Negativas / Riscos**:
-- Escrita do checkpoint depende do agente seguir o protocolo — não há enforcement mecânico (mesma limitação já aceita em ADR-0003 para skills)
+- Escrita do checkpoint depende de o agente seguir o protocolo. O cálculo do estado dos insumos é determinístico
 - Checkpoint pode crescer ao longo de uma task longa — o template limita a itens objetivos e sugere resumo, não log completo
-- Este ADR define o padrão no framework; a adoção nos repositórios de produto (UI/backend) é entregue por tasks separadas (F03/B02) e não está implementada aqui
+- Esta mudança distribui o protocolo e os assets pelo framework. A adoção em repositórios de produto requer atualizar seus presets
 
 ---
 

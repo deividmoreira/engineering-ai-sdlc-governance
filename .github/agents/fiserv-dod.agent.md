@@ -15,7 +15,7 @@ handoffs:
     send: true
   - label: Back to Plan
     agent: fiserv-plan
-    prompt: 'DoD BLOQUEADO. Revise o plano original considerando os itens bloqueantes identificados no relatório DoD.'
+    prompt: 'DoD BLOQUEADO. Revise o plano referenciado no bloco Handoff-SDLC ou no checkpoint validado, considerando os itens do relatório DoD.'
     send: false
 ---
 
@@ -136,20 +136,21 @@ Antes de iniciar a Etapa 1, execute o protocolo `.github/skills/hooks-preflight/
 
 Se invocado diretamente pelo usuário (não como subagente), execute `.github/skills/framework-update-preflight/SKILL.md` — verifica se há versão mais nova do CLI global `onefiserv-ai-flow` e, havendo, pergunta se deseja atualizar agora. **Fail-open**: nunca bloqueia a validação do DoD.
 
-## Contexto da task (se existir)
-- Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
+## Contexto da task e handoff
 
-Ao iniciar, verifique `/memories/session/task-context.md`:
-- Se aprovado, leia o arquivo de contexto para enriquecer as Etapas 5 e 6
-- Siga o protocolo em `.github/skills/task-context-discovery/SKILL.md`
+- Resolva o repositório, a branch, o checkpoint e o plano aprovado conforme `.github/skills/task-context-discovery/SKILL.md`. Use os critérios por ID do checkpoint para localizar o plano e as evidências, inclusive em uma sessão nova.
+- Revalide o cache de descoberta antes de ler as seções pertinentes do contexto. Checkpoint serve para triagem e rastreabilidade. Execute os gates desta validação; decisão anterior ou evidência vencida não satisfaz gate.
 - Se uma chave Jira for conhecida, reconsulte `1flow-sdlc jira issue <chave> --refresh --json` (execute o binário diretamente primeiro) ao iniciar a validação para confirmar que os critérios de aceite validados ainda refletem a issue mais recente antes de decidir; se o shell reportar `comando não encontrado`, tente `npx --no-install 1flow-sdlc jira issue <chave> --refresh --json` como fallback (não use `npx` como primeira tentativa — o forwarding do subcomando `jira issue` é instável em algumas versões e pode falhar mesmo com o CLI corretamente instalado). Verifique o campo `revalidated` no envelope e não aprove com base em contexto não revalidado nesta execução. Binário `1flow-sdlc` não encontrado (em ambas as formas) é indisponibilidade de ferramenta, não motivo de `BLOQUEADO` por essa causa isolada — trate como o contexto local ausente (fail-open) e registre a limitação no relatório
+- Compare o retorno Jira ao vivo com o `contentHash` aprovado quando disponível. Em caso de mudança, encaminhe para realinhamento antes de validar o escopo novo ou emitir aprovação para ele.
 - Dentro das **Etapas 5 (Code Review) e 6 (TechDocs)**, verifique **rastreabilidade**:
   - Cada `## Critérios de Aceite` do contexto deve ter teste ou evidência correspondente
   - Critério sem cobertura → `[SUGGESTION]`; regra de negócio crítica sem teste → `[BLOCKING]`
 - Inclua a linha `Task Context: <path|Nenhum>` no cabeçalho do Relatório DoD
 - **Fail-open**: sem arquivo ou divergência → fluxo normal, nenhum gate depende do contexto
 
-Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint durável (`<TASK-KEY>-checkpoint.md`, se existir) com o status final, evidências desta validação e próximo passo (`🚀 Release Check` se aprovado, ou a lista de bloqueios). Template: `.github/templates/checkpoint/task-checkpoint.template.md` (caminho relativo à raiz do workspace atual — resolva para absoluto com o separador nativo do SO e leia com a ferramenta de leitura de arquivo, nunca via comando de shell/terminal com o caminho relativo cru; se não localizar, busque por nome — `task-checkpoint.template.md` — antes de concluir ausência). Sem checkpoint → não bloqueia a decisão (fail-open).
+Ao concluir a decisão (APROVADO ou BLOQUEADO), atualize o checkpoint validado da task com os IDs de aceite, a referência do relatório DoD desta execução, o resultado e o próximo passo. Registre as evidências desta execução conforme a skill. Se o checkpoint estiver ausente ou não puder ser escrito, registre a limitação no relatório; os gates continuam obrigatórios.
+
+Quando a decisão exigir revisão do plano, publique o bloco `Handoff-SDLC` para `planejamento` antes do botão de retorno a Plan.
 
 ## Inputs esperados
 
