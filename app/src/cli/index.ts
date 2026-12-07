@@ -5,6 +5,7 @@ import process from "node:process";
 import { readFile, stat } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { collectAssetFiles } from "../copy/collectFiles";
+import { formatContextBudget, measureContextBudget } from "../reporting/contextBudget";
 import { copySelectedAssets } from "../copy/copyEngine";
 import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
 import { ensureGitattributesBlock, type EnsureGitattributesBlockResult } from "../gitattributes/managedBlock";
@@ -315,6 +316,28 @@ async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
   const packageRoot = path.resolve(__dirname, "..", "..");
   const cliVersion = await loadCliVersion(packageRoot);
+
+  if (parsed.command === "context-budget") {
+    if (parsed.help) {
+      process.stdout.write(`${getHelpText()}\n`);
+      return;
+    }
+    const { manifest } = await loadManifest(
+      parsed.manifestPath ?? path.join(packageRoot, "manifest", "assets-manifest.json")
+    );
+    const report = await measureContextBudget({
+      manifest,
+      sourceGithubRoot: parsed.contextSourcePath
+        ? path.resolve(parsed.contextSourcePath)
+        : await resolveSourceGithubRoot(packageRoot),
+      workspaceRoot: parsed.targetRootProvided ? path.resolve(parsed.targetRoot) : undefined,
+      presets: parsed.presets,
+      includes: parsed.includes,
+      excludes: parsed.excludes
+    });
+    process.stdout.write(`${parsed.json ? JSON.stringify(report, null, 2) : formatContextBudget(report)}\n`);
+    return;
+  }
 
   if (parsed.command === "jira") {
     try {
