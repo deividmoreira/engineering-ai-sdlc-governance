@@ -2,7 +2,7 @@ import type { ConflictPolicy } from "../copy/copyEngine";
 import { renderPanel, type PanelRow } from "./helpPanels";
 
 export interface CliArgs {
-  command: "init" | "help" | "update" | "doctor" | "jira" | "context-budget" | "metrics";
+  command: "init" | "help" | "update" | "doctor" | "jira" | "context-budget" | "metrics" | "eval";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -26,6 +26,9 @@ export interface CliArgs {
   jiraKey?: string;
   jiraRefresh: boolean;
   jiraMaxAgeSeconds?: number;
+  evalAgent?: string;
+  evalResponses?: string;
+  evalBaseline?: string;
   /** update --check: idade maxima aceitavel (em segundos) do cache de versao antes de forcar rede. */
   updateMaxAgeSeconds?: number;
 }
@@ -57,7 +60,8 @@ export function parseCliArgs(argv: string[]): CliArgs {
       argv[0] !== "doctor" &&
       argv[0] !== "jira" &&
       argv[0] !== "metrics" &&
-      argv[0] !== "context-budget"
+      argv[0] !== "context-budget" &&
+      argv[0] !== "eval"
     ) {
       throw new Error(`Comando invalido: ${argv[0]}`);
     }
@@ -115,6 +119,10 @@ export function parseCliArgs(argv: string[]): CliArgs {
       continue;
     }
 
+    if (command === "eval" && !["--agent", "--responses", "--baseline", "--json"].includes(token)) {
+      throw new Error(`Opção inválida para eval: ${token}. Consulte eval --help.`);
+    }
+
     if (token === "--dry-run") {
       args.dryRun = true;
       continue;
@@ -143,6 +151,24 @@ export function parseCliArgs(argv: string[]): CliArgs {
 
     if (token === "--json") {
       args.json = true;
+      continue;
+    }
+
+    if (command === "eval" && token === "--agent") {
+      args.evalAgent = readOptionValue(argv, i, token);
+      i += 1;
+      continue;
+    }
+
+    if (command === "eval" && token === "--responses") {
+      args.evalResponses = readOptionValue(argv, i, token);
+      i += 1;
+      continue;
+    }
+
+    if (command === "eval" && token === "--baseline") {
+      args.evalBaseline = readOptionValue(argv, i, token);
+      i += 1;
       continue;
     }
 
@@ -265,7 +291,8 @@ const COMMAND_ROWS: PanelRow[] = [
   { label: "metrics", description: "Coleta SQLite e envio ao painel (metrics --help)" },
   { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" },
   { label: "jira issue <jira-id>", description: "Consulta somente a issue informada no fiserv-core-jira (task ou feature)" },
-  { label: "context-budget", description: "Mede em bytes os assets de contexto de cada preset, sem instalar" }
+  { label: "context-budget", description: "Mede em bytes os assets de contexto de cada preset, sem instalar" },
+  { label: "eval", description: "Testa decisões de agentes em cenários com gabarito e compara versões" }
 ];
 
 const OPTION_ROWS: PanelRow[] = [
@@ -283,8 +310,11 @@ const OPTION_ROWS: PanelRow[] = [
   { label: "--check", description: "Apenas verifica (usado com update, inclusive update --target)" },
   { label: "--fix", description: "doctor: instala/repara os hooks de Git de telemetria em vez de so verificar" },
   { label: "--registry <url>", description: "Sobrescreve o registry usado para verificar/instalar" },
-  { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue, context-budget)" },
+  { label: "--json", description: "Saida em JSON (init, update, doctor, jira issue, context-budget, eval)" },
   { label: "--source <.github>", description: "context-budget: mede assets de outra revisao (use seu --manifest)" },
+  { label: "--agent <nome>", description: "eval: seleciona o agente para gerar cenários de teste" },
+  { label: "--responses <arquivo>", description: "eval: avalia as respostas do agente em JSON" },
+  { label: "--baseline <arquivo>", description: "eval: compara com as respostas da versão anterior" },
   { label: "--refresh", description: "jira issue: ignora cache fresco e forca consulta ao fiserv-core-jira" },
   {
     label: "--max-age <segundos>",

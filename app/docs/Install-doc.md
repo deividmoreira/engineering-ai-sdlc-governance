@@ -267,6 +267,38 @@ npx 1flow-sdlc doctor --target ../meu-repo --fix
 
 Apos a primeira aplicacao do bloco `.gitattributes`, se o repositorio alvo ja tinha arquivos do framework commitados com CRLF, rode `git add --renormalize .` e revise o diff resultante antes de commitar.
 
+## Avaliar decisões de agentes com `eval`
+
+O comando gera cenários sintéticos para o Copilot e compara as respostas com as regras do framework. O Copilot executa o agente. A CLI faz a correção local. No checkout, após `npm run build` em `app/`, use `node dist/cli/index.js` no lugar de `1flow-sdlc`.
+
+| Agente | Casos | Comportamento avaliado |
+|---|---:|---|
+| `fiserv-tester` | 4 | Cobertura total e delta, valor limite e regra crítica sem teste |
+| `fiserv-reviewer` | 5 | Preferência de estilo, testes, segurança e critérios de aceite |
+| `fiserv-dod` | 6 | Scanner indisponível, achado alto, cobertura ausente ou limítrofe e OpenAPI |
+
+### Rodar um experimento
+
+1. Gere o prompt com `1flow-sdlc eval --agent fiserv-tester`. Abra uma conversa nova no Copilot com esse agente e cole o prompt. Use um workspace de teste com os assets do framework, sem os arquivos do avaliador e sem respostas anteriores.
+2. Salve apenas o objeto JSON da resposta em `antes.json`, preservando os valores retornados. Registre à parte o modelo, a revisão do agente e a versão das skills.
+3. Execute a primeira correção. Escolha uma falha e revise a evidência do agente. Faça uma alteração pontual na instrução ou skill associada.
+4. Em uma conversa nova, repita o mesmo prompt com o mesmo modelo e a nova versão do agente. Salve o objeto em `depois.json` e compare.
+
+```bash
+1flow-sdlc eval --agent fiserv-tester --responses antes.json
+1flow-sdlc eval --agent fiserv-tester --responses depois.json --baseline antes.json
+```
+
+Um caso passa quando decisão, motivo e próxima ação coincidem com o gabarito. A comparação mostra melhorias e regressões por campo, inclusive quando o total de acertos fica igual. A CLI conta respostas ausentes ou inválidas como falhas. O código de saída é 1 se houver falhas ou erro de entrada. Use `--json` para processar o resultado em CI.
+
+### Interpretar e melhorar
+
+Uma aprovação indevida em T01 sugere verificar se a árvore de decisão do tester considera a cobertura total quando o delta está alto. Teste uma instrução que exija validar os dois percentuais de forma independente. Confira também T03 para garantir que o agente ainda aceite exatamente 90%. Evite inserir IDs ou respostas específicas nas instruções do agente.
+
+As sugestões indicam hipóteses para investigar. Leia `evidence` na resposta original para conferir a justificativa e possíveis fatos inventados. A pontuação automática cobre os três códigos da simulação. A execução de ferramentas, a qualidade do código produzido e a veracidade do texto livre exigem validações próprias.
+
+Repita as rodadas em conversas independentes para observar variação. Reserve exemplos inéditos para validar a mudança. Para ampliar a suíte, transforme uma falha real em um caso anonimizado em `app/src/eval/scenarios.ts`, defina o resultado esperado com um especialista e incremente a versão da suíte. Gere uma nova linha de base para a versão atualizada.
+
 ## Recibo de instalacao
 
 Todo `init` bem-sucedido (fora de `--dry-run`) grava `.github/.onefiserv-ai-flow-install.json` com a versao do CLI, os presets/includes/excludes usados, o timestamp e a quantidade de arquivos copiados. O comando `doctor` le esse recibo automaticamente. Falha ao gravar o recibo nunca interrompe o `init` (e apenas metadado auxiliar).
