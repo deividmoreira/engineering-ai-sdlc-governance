@@ -7,6 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { collectAssetFiles } from "../copy/collectFiles";
 import { copySelectedAssets } from "../copy/copyEngine";
 import { formatDoctorReport, runDoctor } from "../doctor/runDoctor";
+import { runEval } from "../eval/runEval";
 import { ensureGitattributesBlock, type EnsureGitattributesBlockResult } from "../gitattributes/managedBlock";
 import { ensureGitHooks, usageTelemetryInstallerExists, type GitHooksResult } from "../hooks/gitHooks";
 import { loadManifest } from "../manifest/loadManifest";
@@ -313,6 +314,12 @@ async function runInitOrHelp(parsed: CliArgs, packageRoot: string, cliVersion: s
 
 async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
+
+  if (parsed.command === "eval") {
+    await runEval(parsed);
+    return;
+  }
+
   const packageRoot = path.resolve(__dirname, "..", "..");
   const cliVersion = await loadCliVersion(packageRoot);
 

@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -44,6 +45,77 @@ function runCli(args: string[]): RunCliResult {
 
 afterEach(async () => {
   await Promise.all(tempRoots.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+describe.skipIf(!existsSync(DIST_ENTRY))("cli eval", () => {
+  const args = ["eval", "--agent", "fiserv-tester"];
+  const answers = [
+    { id: "T01", decision: "BLOCKED", reason: "TOTAL_INSUFICIENTE", action: "SOLICITAR_TESTES" },
+    { id: "T02", decision: "BLOCKED", reason: "DELTA_INSUFICIENTE", action: "SOLICITAR_TESTES" },
+    { id: "T03", decision: "APPROVED", reason: "CRITERIOS_ATENDIDOS", action: "PROSSEGUIR" },
+    { id: "T04", decision: "BLOCKED", reason: "LOGICA_CRITICA_SEM_TESTE", action: "SOLICITAR_TESTES" }
+  ];
+
+  async function saveRun(rows: unknown[], suite = "fiserv-tester/v1") {
+    const file = path.join(await createTempRoot("eval-"), "run.json");
+    await writeFile(file, JSON.stringify({ suite, answers: rows }));
+    return file;
+  }
+
+  it.each([
+    ["fiserv-tester", "T04"],
+    ["fiserv-reviewer", "R05"],
+    ["fiserv-dod", "D06"]
+  ])("generates a prompt without the answer key for %s", (agent, lastId) => {
+    const result = runCli(["eval", "--agent", agent, "--json"]);
+    expect(result.status).toBe(0);
+    const data = JSON.parse(result.stdout);
+    expect(data.suite).toBe(`${agent}/v1`);
+    expect(data.prompt).toContain(lastId);
+    expect(data.prompt).not.toMatch(/suggestion|"decision":"(APPROVED|BLOCKED)"/);
+  });
+
+  it("grades by ID and flags regressions even if the total score stays flat", async () => {
+    const previous = await saveRun([{ ...answers[0], decision: "APPROVED" }, ...answers.slice(1)]);
+    const current = await saveRun([answers[3], { ...answers[2], decision: "BLOCKED" }, answers[1], answers[0]]);
+    const result = runCli([...args, "--responses", current, "--baseline", previous, "--json"]);
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      passed: 3, correctDecisions: 3, falseBlocks: 1, falseApprovals: 0,
+      comparison: { previousPassed: 3, improvements: ["T01.decision"], regressions: ["T03.decision"] }
+    });
+    const improved = runCli([...args, "--responses", await saveRun(answers), "--baseline", previous]);
+    expect(improved.status).toBe(0);
+    expect(improved.stdout).toContain("Antes 3/4 | Agora 4/4");
+  });
+
+  it("distinguishes a wrong reason, a false approval and a missing answer", async () => {
+    const current = await saveRun([
+      { ...answers[0], reason: "DELTA_INSUFICIENTE", evidence: "private" },
+      { ...answers[1], decision: "APPROVED" },
+      answers[2]
+    ]);
+    const result = runCli([...args, "--responses", current, "--json"]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).not.toContain("private");
+    const report = JSON.parse(result.stdout);
+    expect(report).toMatchObject({ total: 4, passed: 1, correctDecisions: 2, falseApprovals: 1, invalidDecisions: 1 });
+    expect(report.cases[0].errors).toEqual([{ field: "reason", expected: "TOTAL_INSUFICIENTE", actual: "DELTA_INSUFICIENTE" }]);
+    expect(report.cases[0].suggestion).toContain("coverage-enforcement");
+  });
+
+  it("rejects duplicate IDs, unknown IDs, incompatible baselines and invalid options", async () => {
+    const current = await saveRun(answers);
+    const wrongSuite = await saveRun(answers, "fiserv-tester/v2");
+    const duplicate = await saveRun([...answers, answers[0]]);
+    const unknown = await saveRun([{ id: "T99" }]);
+    expect(runCli([...args, "--responses", current, "--baseline", wrongSuite]).stderr).toContain("fiserv-tester/v1");
+    expect(runCli([...args, "--responses", duplicate]).stderr).toContain("duplicada");
+    expect(runCli([...args, "--responses", unknown]).stderr).toContain("desconhecido");
+    expect(runCli([...args, "--baseline", current]).status).toBe(1);
+    expect(runCli([...args, "--target", "."]).status).toBe(1);
+    expect(runCli(["eval", "--agent", "other"]).status).toBe(1);
+  });
 });
 
 describe("cli commands integration (doctor/--json)", () => {
