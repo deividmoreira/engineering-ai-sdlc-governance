@@ -82,6 +82,9 @@ tel_enabled() {
 # Registra causa de degradação/erro em collector.log. event.category=telemetry.
 tel_log_degraded() {
   local msg="${1:-motivo desconhecido}"
+  if [[ "${TEL_PRECOMMIT:-}" == "1" && "${2:-}" != "quiet" ]]; then
+    printf '1Flow (telemetria): %s\n' "$msg" >&2
+  fi
   local home
   home="$(tel_home)"
   mkdir -p "$home" 2>/dev/null || return 0
@@ -185,9 +188,8 @@ tel_remote_hash() {
 # tel_current_branch: branch atual, ou vazio se HEAD destacado / fora de repo.
 tel_current_branch() {
   local branch
-  branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || printf '')
-  [[ "$branch" == "HEAD" ]] && { printf ''; return 0; }
-  printf '%s' "$branch"
+  branch=$(git symbolic-ref --quiet HEAD 2>/dev/null || printf '')
+  printf '%s' "${branch#refs/heads/}"
 }
 
 # tel_jira_key <branch>: extrai a última ocorrência de [A-Z][A-Z0-9]+-[0-9]+.
@@ -399,11 +401,12 @@ tel_metrics_file() {
 tel_metrics_is_empty() {
   local file="${1:-}"
   [[ -z "$file" || ! -f "$file" ]] && { printf 'true'; return 0; }
-  tel_read_json_file "$file" | jq -r '
-    (.totals.turns == 0 and .totals.totalTokens == 0
+  jq -sr '
+    if length != 1 or (.[0] | type) != "object" then true
+    else .[0] | (.totals.turns == 0 and .totals.totalTokens == 0
      and ((.blocks // []) | length) == 0
-     and (.byAgent | length) == 0 and (.byModel | length) == 0)
-  ' 2>/dev/null || printf 'true'
+     and (.byAgent | length) == 0 and (.byModel | length) == 0) end
+  ' "$file" 2>/dev/null || printf 'true'
 }
 
 # tel_task_feature_key [branch]: localiza o arquivo de contexto de task
@@ -634,6 +637,39 @@ tel_scan_signature() {
 # ---------------------------------------------------------------------------
 # Escrita atômica e utilidades JSON
 # ---------------------------------------------------------------------------
+
+# O subdiretório numérico identifica o dono. Uma recuperação concorrente só
+# remove o diretório daquele PID e nunca o de uma nova coleta.
+TEL_OWNED_LOCK=""
+tel_lock_collector() {
+  local lock owner pid
+  lock="$(tel_home)/collector.lock"
+  if ! mkdir "$lock" 2>/dev/null; then
+    [[ -d "$lock" && ! -L "$lock" ]] || return 1
+    for owner in "$lock"/*; do
+      # Interrupção entre a criação do diretório e o registro do PID.
+      # Só recupere um diretório vazio após um período de tolerância.
+      if [[ ! -e "$owner" && ! -L "$owner" ]]; then
+        [[ -n "$(find "$lock" -prune -type d -mmin +5 -print 2>/dev/null)" ]] || return 1
+        break
+      fi
+      pid="${owner##*/}"
+      [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+      if kill -0 "$pid" 2>/dev/null; then return 1; fi
+      rmdir "$owner" 2>/dev/null || return 1
+    done
+    rmdir "$lock" 2>/dev/null && mkdir "$lock" 2>/dev/null || return 1
+  fi
+  mkdir "$lock/$$" 2>/dev/null || { rmdir "$lock" 2>/dev/null; return 1; }
+  TEL_OWNED_LOCK="$lock"
+}
+
+tel_unlock_collector() {
+  if [[ -n "$TEL_OWNED_LOCK" ]]; then
+    rmdir "$TEL_OWNED_LOCK/$$" "$TEL_OWNED_LOCK" 2>/dev/null || true
+    TEL_OWNED_LOCK=""
+  fi
+}
 
 # tel_json_escape <string>: escapa uma string para uso como valor JSON (com aspas).
 tel_json_escape() {
@@ -1540,65 +1576,27 @@ PYEOF
 # Compatível com bash 3.2 (macOS) — sem arrays associativos, sem namerefs,
 # sem funções aninhadas.
 tel_scan_ai_provenance_markers() {
-  local diff_output
-  diff_output="$(git diff --cached -U0 2>/dev/null)" || return 0
-  [[ -z "$diff_output" ]] && return 0
-
-  local hunk_idx=-1
-  local -a hunk_removal=()
-  local -a add_line=()
-  local -a add_hunk=()
-
-  while IFS= read -r line; do
-    case "$line" in
-      '--- '*)
-        :
-        ;;
-      '+++ '*)
-        :
-        ;;
-      '@@'*)
-        hunk_idx=$((hunk_idx + 1))
-        hunk_removal[$hunk_idx]=0
-        ;;
-      '-'*)
-        [[ $hunk_idx -ge 0 ]] && hunk_removal[$hunk_idx]=1
-        ;;
-      '+'*)
-        if [[ $hunk_idx -ge 0 ]]; then
-          add_line+=("${line#+}")
-          add_hunk+=("$hunk_idx")
-        fi
-        ;;
-      *)
-        :
-        ;;
-    esac
-  done <<< "$diff_output"
-
-  local i
-  for ((i = 0; i < ${#add_line[@]}; i++)); do
-    local candidate="${add_line[$i]}"
-    if [[ "$candidate" =~ AIP-([A-Za-z0-9][A-Za-z0-9._-]*)[[:space:]]*\|[[:space:]]*generated[[:space:]]+by[[:space:]]+(.+)$ ]]; then
-      local id="${BASH_REMATCH[1]}"
-      id="${id:0:64}"
-      local model_raw="${BASH_REMATCH[2]}"
-      # Remove fechamentos comuns de comentario de bloco/HTML e espacos
-      # residuais — nao e uma normalizacao completa, apenas os casos mais
-      # frequentes (/* ... */, <!-- ... -->).
-      model_raw="${model_raw%\*/}"
-      model_raw="${model_raw%-->}"
-      model_raw="$(printf '%s' "$model_raw" | sed -e 's/[[:space:]]*$//')"
-      model_raw="${model_raw:0:80}"
-      [[ -z "$model_raw" ]] && model_raw="unknown"
-      local hidx="${add_hunk[$i]}"
-      local operation="created"
-      [[ "${hunk_removal[$hidx]:-0}" == "1" ]] && operation="modified"
-      jq -nc --arg id "$id" --arg model "$model_raw" --arg op "$operation" \
-        '{id: $id, modelDeclared: $model, operation: $op}' 2>/dev/null
-    fi
-  done
-
-  return 0
+  # Uma passagem pelo diff. Guarde apenas candidatos AIP do hunk corrente.
+  # A classificação depende de haver remoção em qualquer posição do hunk.
+  [[ "$#" -gt 0 ]] || set -- --cached
+  git diff "$@" --no-ext-diff --no-textconv -U0 -- . ':(exclude).1flow/metrics/**' 2>/dev/null |
+    LC_ALL=C awk '
+      function flush_hunk(    i) {
+        for (i = 1; i <= count; ++i) {
+          print (removed ? "modified" : "created") "\t" candidates[i]
+          delete candidates[i]
+        }
+        count = removed = 0
+      }
+      /^diff --git / { flush_hunk(); active = 0; next }
+      /^@@/ { flush_hunk(); active = 1; next }
+      active && /^-/ { removed = 1 }
+      active && /^\+/ && /AIP-/ { candidates[++count] = $0 }
+      END { flush_hunk() }
+    ' |
+    jq -Rc '
+      capture("^(?<operation>created|modified)\\t.*?AIP-(?<id>[A-Za-z0-9][A-Za-z0-9._-]*)\\s*\\|\\s*generated\\s+by\\s+(?<model>.+)$")
+      | (.model | sub("(\\*/|-->)?$"; "") | sub("\\s+$"; "") | .[:80]) as $model
+      | {id: .id[:64], operation, modelDeclared: (if $model == "" then "unknown" else $model end)}
+    '
 }
-

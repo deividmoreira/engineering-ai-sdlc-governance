@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { runMetrics } from "./metrics";
 import path from "node:path";
 import process from "node:process";
 import { readFile, stat } from "node:fs/promises";
@@ -315,6 +316,12 @@ async function run(): Promise<void> {
   const parsed = parseCliArgs(process.argv.slice(2));
   const packageRoot = path.resolve(__dirname, "..", "..");
   const cliVersion = await loadCliVersion(packageRoot);
+
+  if (parsed.command === "metrics") {
+    const source = await resolveSourceGithubRoot(packageRoot);
+    process.exitCode = await runMetrics(source, parsed.metricsArgs ?? []);
+    return;
+  }
 
   if (parsed.command === "jira") {
     try {

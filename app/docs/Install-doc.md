@@ -56,6 +56,38 @@ npx 1flow-sdlc doctor --target .
 
 O `doctor` reporta explicitamente se o `bash.exe` do Git for Windows foi localizado, se `jq`/Python estão funcionais e se a `ExecutionPolicy` do PowerShell permite a execução do wrapper (GPO corporativa pode restringir isso — nesse caso, o `doctor` emite aviso).
 
+## Métricas em SQLite com envio assíncrono
+
+A partir da telemetria v16, use o monitor da CLI para tirar a coleta do pre-commit. Atualize o pacote e a pasta completa de hooks antes de habilitar o modo. Requer Git, Bash, jq e Python 3.9+ com sqlite3. O modo padrão continua sendo `git`.
+
+```bash
+1flow-sdlc metrics enable
+# Opcional, antes de vincular ou coletar, se a branch já tiver um histórico 1.0 revisado
+1flow-sdlc metrics import .1flow/metrics/feature-exemplo.json
+1flow-sdlc metrics watch
+```
+
+O monitor roda em outro terminal ou sob o supervisor de processos da equipe. Ele verifica a branch atual a cada 15 segundos. Para coletar uma vez, use `1flow-sdlc metrics collect`. A ativação por si só desliga a coleta no hook e não instala um serviço no sistema.
+
+### Conectar a uma tarefa do painel
+
+O backend precisa oferecer o endpoint de sincronização. Configure `ONEFLOW_API_URL` com a raiz HTTPS do serviço, sem `/api`, e injete o token de sessão do workflow em `ONEFLOW_API_TOKEN` pelo gerenciador de segredos. O token pessoal do GitLab permanece no perfil do usuário do painel. Execute na branch da tarefa, substituindo os valores pelos IDs da tela de Codificação.
+
+```bash
+1flow-sdlc metrics bind --project 42 --executor "$EXECUTOR_ID" --feature "$FEATURE_ID" --task "$TASK_ID"
+1flow-sdlc metrics watch --interval 15
+```
+
+Se o monitor já estiver em execução, reinicie-o para receber mudanças nas variáveis de ambiente. Use `1flow-sdlc metrics status` para comparar a revisão local (`revision`) com a confirmada (`sent`). Sem vínculo, os dados ficam locais. Após o push, o backend pode confirmar a branch e o commit. `1flow-sdlc metrics sync` antecipa uma tentativa e `1flow-sdlc metrics export` imprime o JSON atual.
+
+Consulte [operação, recuperação e limites](../../.github/hooks/usage-telemetry/README.md#monitor-sqlite).
+
+## Métricas no pre-commit
+
+Com a telemetria v15, o hook atualiza `.1flow/metrics/` apenas quando as métricas mudam. Para gravar fora da árvore de trabalho neste clone, use `git config --local oneflow.metricsMode local`. O painel do GitLab deixa de receber atualizações desse clone. Confira o destino com `bash .github/hooks/usage-telemetry/aggregate.sh --path` em Bash ou Git Bash.
+
+Para voltar ao padrão, use `git config --local oneflow.metricsMode git`. Os turnos coletados localmente podem ser incluídos no próximo commit. Consulte [armazenamento e recuperação](../../.github/hooks/usage-telemetry/README.md#onde-os-dados-ficam).
+
 ## Build local do pacote
 
 ```bash

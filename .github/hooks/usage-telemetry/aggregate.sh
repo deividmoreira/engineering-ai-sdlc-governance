@@ -22,7 +22,7 @@
 #      repo+branch atuais. Idempotente por requestId/sessionId#ordinal —
 #      nunca reatribui algo ja reivindicado. Ver claims.jq para as regras de
 #      bootstrap (nao reivindica retroativo) e anti-lag do watermark.
-#   4. aggregate.jq: filtra TODOS os turns/*.json locais pelo ledger
+#   4. aggregate.jq: carrega as sessões da branch indicadas pelo ledger
 #      (mantem apenas o que foi reivindicado para este repo+branch), une com
 #      o arquivo ja commitado ($prev) e recomputa totals/byModel/byAgent.
 #   5. Guarda anti-vazio/anti-regressao: nunca cria nem sobrescreve o arquivo
@@ -33,7 +33,7 @@
 # script termina com exit 0.
 #
 # Uso:
-#   aggregate.sh
+#   aggregate.sh [--stage | --path]
 #
 # Environment variables:
 #   SKIP_USAGE_TELEMETRY - "true" para desabilitar (default: unset)
@@ -46,7 +46,40 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
 source "${SCRIPT_DIR}/lib/common.sh" 2>/dev/null || exit 0
 
+source "${SCRIPT_DIR}/lib/metrics.sh" || exit 0
+TEL_PRECOMMIT=0
+[[ "${1:-}" == "--stage" ]] && TEL_PRECOMMIT=1
+
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
+[[ -z "$REPO_ROOT" ]] && exit 0
+cd "$REPO_ROOT" || exit 0
+
+BRANCH=$(tel_current_branch)
+[[ -z "$BRANCH" ]] && exit 0
+tel_resolve_metrics || exit 0
+if [[ "${1:-}" == "--path" ]]; then
+  printf '%s\n' "$METRICS_FILE"
+  exit 0
+fi
 tel_enabled || exit 0
+DIFF_REFS=(--cached)
+if [[ "${1:-}" == --worker ]]; then
+  # O worker fornece uma cópia privada da última revisão do SQLite.
+  # Só ele pode publicar o resultado no banco, após conferir o HEAD novamente.
+  [[ "$METRICS_MODE" == sqlite && "$BRANCH" == "$3" && "$(git rev-parse HEAD)" == "$4" ]] || exit 1
+  METRICS_FILE="$2/snapshot.json"
+  WORKER_DONE="$2/ok"
+  parent=$(git rev-parse --verify "$4^" 2>/dev/null || git hash-object -t tree --stdin </dev/null) || exit 1
+  # Vários commits podem ter ocorrido entre duas leituras do monitor.
+  if [[ "${5:-}" =~ ^[0-9a-f]{40,64}$ && "$5" != "$4" ]] &&
+     git merge-base --is-ancestor "$5" "$4" 2>/dev/null; then
+    parent="$5"
+  fi
+  DIFF_REFS=("$parent" "$4")
+elif [[ "$METRICS_MODE" == sqlite ]]; then
+  [[ "$TEL_PRECOMMIT" == 1 ]] || printf '%s\n' 'Use 1flow-sdlc metrics collect ou metrics watch.' >&2
+  exit 0
+fi
 
 # Fase 1 do plano LBCO-1452: marca o inicio da medicao de tempo total desta
 # rodada (SECONDS e um builtin do bash, nao depende de "date +%N" —
@@ -71,12 +104,6 @@ if ! command -v jq &>/dev/null; then
   exit 0
 fi
 
-REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || printf '')
-[[ -z "$REPO_ROOT" ]] && exit 0
-cd "$REPO_ROOT" || exit 0
-
-BRANCH=$(tel_current_branch)
-[[ -z "$BRANCH" ]] && exit 0
 REPO_NAME=$(tel_repo_name)
 REMOTE_HASH=$(tel_remote_hash)
 SLUG=$(tel_branch_slug "$BRANCH")
@@ -86,10 +113,6 @@ FEATURE_KEY_SOURCE=$(tel_task_feature_key_reason "$BRANCH")
 BASE_COMMIT=$(tel_base_commit)
 USER_HASH=$(tel_user_hash)
 USER_DOMAIN=$(tel_user_domain)
-
-METRICS_DIR="$(tel_metrics_dir "$REPO_ROOT")"
-mkdir -p "$METRICS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $METRICS_DIR"; exit 0; }
-METRICS_FILE="$(tel_metrics_file "$BRANCH" "$REPO_ROOT")"
 
 # ---------------------------------------------------------------------------
 # Merge-base da branch (estatisticas de diff), janela de nascimento da
@@ -119,16 +142,27 @@ BRANCH_START_SOURCE="${BRANCH_START_RESULT##*|}"
 # (contexto informativo). Repositorio sem nenhum commit ainda -> vazio.
 HEAD_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || printf '')
 
-WORK_DIR=$(mktemp -d 2>/dev/null || printf '/tmp/tel-agg-%s' "$$")
-mkdir -p "$WORK_DIR" 2>/dev/null || exit 0
-# Combina a limpeza do WORK_DIR com o registro do tempo TOTAL desta rodada
-# (Fase 1, LBCO-1452) em um unico trap EXIT — bash mantem apenas o ULTIMO
-# trap registrado para um dado sinal, entao os dois efeitos precisam viver
-# na mesma chamada de trap.
-trap '
+WORK_DIR=$(mktemp -d) || exit 0
+PUBLISH_TMP=""
+LEDGER_TMP=""
+cleanup() {
+  [[ -z "$PUBLISH_TMP" ]] || rm -f "$PUBLISH_TMP"
+  [[ -z "$LEDGER_TMP" ]] || rm -f "$LEDGER_TMP"
+  tel_unlock_collector
   tel_log_timing "total" "$((SECONDS - TOTAL_START))" 2>/dev/null || true
   rm -rf "$WORK_DIR"
-' EXIT
+}
+trap cleanup EXIT
+trap 'exit 0' HUP INT TERM
+
+# Cursores e claims.json são compartilhados por todas as worktrees e repos.
+# Uma coleta concorrente não deve sobrescrever os claims da primeira.
+mkdir -p "$(tel_home)" || exit 0
+if ! tel_lock_collector; then
+  tel_log_degraded "coleta em andamento ou sem acesso a collector.lock; repita a coleta após o término"
+  exit 0
+fi
+tel_prepare_metrics || { tel_log_degraded "falha ao ler o arquivo de métricas"; exit 0; }
 
 MAX_SESSIONS="${USAGE_TELEMETRY_MAX_SESSIONS:-50}"
 STORAGE_ROOT="$(tel_ide_storage_root)"
@@ -159,7 +193,7 @@ if [[ -n "$STORAGE_HASHES" ]]; then
     done
   done <<< "$STORAGE_HASHES"
 else
-  tel_log_degraded "nenhum workspaceStorage resolvido para este repositorio nesta rodada"
+  tel_log_degraded "nenhum workspaceStorage resolvido para este repositorio nesta rodada" quiet
 fi
 tel_log_timing "resolve_storage" "$((SECONDS - STAGE_T0))"
 
@@ -217,16 +251,17 @@ def mtime_of(mixed_path, original_path):
     # o lote nao converteu por algum motivo).
     for candidate in (mixed_path, original_path):
         try:
-            if candidate and os.path.exists(candidate):
-                return os.path.getmtime(candidate)
+            stat = os.stat(candidate)
+            return stat.st_mtime_ns, stat.st_size
         except OSError:
             pass
-    return 0
+    return 0, None
 
 
-items = sorted(seen.items(), key=lambda kv: mtime_of(kv[1], kv[0]), reverse=True)
-for original, _mixed in items[:max_n]:
-    print(original)
+# Reutilize o stat da ordenação. Evita wc, tr e stat para cada sessão no Git Bash.
+items = [(path, *mtime_of(mixed, path)) for path, mixed in seen.items()]
+for path, mtime, size in sorted(items, key=lambda item: item[1], reverse=True)[:max_n]:
+    print(path if size is None else f"{path}\t{size}|{mtime}")
 PYEOF
   SORT_RC=$?
   if [[ $SORT_RC -ne 0 || ! -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
@@ -268,7 +303,7 @@ SESSIONS_SKIPPED_COUNT=0
 
 if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
   MISSING_TRANSCRIPTS_COUNT=0
-  while IFS= read -r transcript_path; do
+  while IFS=$'\t' read -r transcript_path metadata; do
     # Strip defensivo de CR: o python.exe nativo do Windows traduz '\n' para
     # CRLF no stdout redirecionado mesmo dentro do Git Bash (mesmo com o
     # sys.stdout.reconfigure acima, em interpretes < 3.7 sem suporte a
@@ -281,41 +316,40 @@ if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
       MISSING_TRANSCRIPTS_COUNT=$((MISSING_TRANSCRIPTS_COUNT + 1))
       continue
     fi
-    session_id=$(basename "$transcript_path" .jsonl)
+    session_id="${transcript_path##*/}"
+    session_id="${session_id%.jsonl}"
     printf '%s\n' "$session_id" >> "$CANDIDATE_SESSION_IDS_FILE"
     SESSIONS_TOTAL_COUNT=$((SESSIONS_TOTAL_COUNT + 1))
 
-    # Diretorio "workspaceStorage/<hash>" desta sessao (Fase 2, LBCO-1452) —
-    # derivacao puramente textual, sem I/O (tel_storage_dir_of_transcript).
-    # Repassado a extract-usage.sh (e, por ele, a resolve-model-limits.sh)
-    # para eliminar o "find" recursivo em TODO o workspaceStorage da maquina.
-    session_storage_dir="$(tel_storage_dir_of_transcript "$transcript_path")"
-
     cache_sig_file="${SCAN_CACHE_DIR}/${session_id}.sig"
     cache_markers_file="${SCAN_CACHE_DIR}/${session_id}.markers.ndjson"
-    current_sig="$(tel_scan_signature "$transcript_path")"
+    metadata="${metadata%$'\r'}"
+    if [[ -n "$metadata" ]]; then
+      current_sig="$metadata|$TEL_COLLECTOR_VERSION"
+    else
+      current_sig="$(tel_scan_signature "$transcript_path")"
+    fi
     cached_sig=""
     if [[ -n "$current_sig" && -f "$cache_sig_file" ]]; then
-      if declare -f onef_sanitize_string &>/dev/null; then
-        cached_sig="$(onef_sanitize_string "$(cat "$cache_sig_file" 2>/dev/null)")"
-      else
-        cached_sig="$(cat "$cache_sig_file" 2>/dev/null)"
-      fi
+      cached_sig=$(< "$cache_sig_file")
+      cached_sig="${cached_sig%$'\r'}"
     fi
 
-    if [[ -n "$current_sig" && -n "$cached_sig" && "$current_sig" == "$cached_sig" && -f "$cache_markers_file" ]]; then
-      # HIT: sessao identica a ultima rodada em que foi vista — reaproveita
-      # os marcadores ja extraidos, sem abrir nenhum processo novo.
-      cat "$cache_markers_file" >> "$NEW_MARKERS_NDJSON" 2>/dev/null
+    if [[ -n "$current_sig" && -n "$cached_sig" && "$current_sig" == "$cached_sig" && -f "$cache_markers_file" && -s "$TURNS_DIR/$session_id.json" ]]; then
+      # A maioria das sessões sem agente tem o cache de marcadores vazio.
+      if [[ -s "$cache_markers_file" ]]; then
+        cat "$cache_markers_file" >> "$NEW_MARKERS_NDJSON" || exit 0
+      fi
       SESSIONS_SKIPPED_COUNT=$((SESSIONS_SKIPPED_COUNT + 1))
       continue
     fi
 
     # MISS: fluxo de extracao normal (identico ao existente antes da Fase 4),
     # com --storage-dir repassado (Fase 2).
+    session_storage_dir="$(tel_storage_dir_of_transcript "$transcript_path")"
     EXTRACT_OK=0
-    if [[ -x "$EXTRACT_SCRIPT" ]]; then
-      if "$EXTRACT_SCRIPT" --session-id "$session_id" --transcript-path "$transcript_path" --storage-dir "$session_storage_dir"; then
+    if [[ -x "$EXTRACT_SCRIPT" || ( "$METRICS_MODE" == sqlite && -f "$EXTRACT_SCRIPT" ) ]]; then
+      if TEL_EXTRACT_STRICT=1 bash "$EXTRACT_SCRIPT" --session-id "$session_id" --transcript-path "$transcript_path" --storage-dir "$session_storage_dir"; then
         EXTRACT_OK=1
       else
         tel_log_degraded "extract-usage.sh falhou para sessao ${session_id}"
@@ -324,7 +358,7 @@ if [[ -s "$SORTED_TRANSCRIPTS_FILE" ]]; then
 
     SESSION_MARKERS_FILE="${WORK_DIR}/markers_${session_id}.ndjson"
     : > "$SESSION_MARKERS_FILE"
-    tel_extract_markers_all "$transcript_path" "$session_id" >> "$SESSION_MARKERS_FILE" 2>/dev/null || true
+    tel_extract_markers_all "$transcript_path" "$session_id" >> "$SESSION_MARKERS_FILE" 2>/dev/null || EXTRACT_OK=0
     cat "$SESSION_MARKERS_FILE" >> "$NEW_MARKERS_NDJSON" 2>/dev/null
 
     # So grava o cache em caso de sucesso de extract-usage.sh e com
@@ -352,44 +386,51 @@ tel_log_timing "extract" "$((SECONDS - STAGE_T0))" "sessions=${SESSIONS_TOTAL_CO
 # candidatas para o repo+branch atuais (claims.jq).
 # ---------------------------------------------------------------------------
 STAGE_T0=$SECONDS
-CANDIDATE_TURNS_NDJSON="${WORK_DIR}/candidate_turns.ndjson"
-: > "$CANDIDATE_TURNS_NDJSON"
-if [[ -s "$CANDIDATE_SESSION_IDS_FILE" ]]; then
+# Recebe IDs de sessão pela entrada padrão. Limite o tamanho do lote
+# para reduzir processos no Git Bash sem exceder o limite do Windows.
+collect_turns() {
+  local session_id tf count=0
+  local -a files
   while IFS= read -r session_id; do
-    [[ -z "$session_id" ]] && continue
-    tf="${TURNS_DIR}/${session_id}.json"
-    [[ -f "$tf" ]] && cat "$tf" >> "$CANDIDATE_TURNS_NDJSON" 2>/dev/null
-  done < "$CANDIDATE_SESSION_IDS_FILE"
+    [[ -n "$session_id" ]] || continue
+    if [[ "$session_id" == "*" ]]; then
+      # Compatibilidade com registros anteriores ao sessionId no ledger.
+      for tf in "$TURNS_DIR"/*.json; do
+        [[ ! -f "$tf" ]] || cat "$tf" || return 1
+      done
+      return 0
+    fi
+    tf="$TURNS_DIR/$session_id.json"
+    [[ -f "$tf" ]] || continue
+    files[count]="$tf"
+    count=$((count + 1))
+    if [[ "$count" == 32 ]]; then
+      cat "${files[@]}" || return 1
+      files=()
+      count=0
+    fi
+  done
+  [[ "$count" == 0 ]] || cat "${files[@]}"
+}
+CANDIDATE_TURNS_NDJSON="${WORK_DIR}/candidate_turns.ndjson"
+if ! collect_turns < "$CANDIDATE_SESSION_IDS_FILE" > "$CANDIDATE_TURNS_NDJSON"; then
+  tel_log_degraded "leitura incompleta dos turnos, coleta adiada"
+  exit 0
 fi
-CANDIDATE_TURNS_SESSIONS_FILE="${WORK_DIR}/candidate_turns_sessions.json"
-if [[ -s "$CANDIDATE_TURNS_NDJSON" ]]; then
-  jq -s '.' "$CANDIDATE_TURNS_NDJSON" > "$CANDIDATE_TURNS_SESSIONS_FILE" 2>/dev/null || echo '[]' > "$CANDIDATE_TURNS_SESSIONS_FILE"
-else
-  echo '[]' > "$CANDIDATE_TURNS_SESSIONS_FILE"
-fi
-
 LEDGER_FILE="$(tel_home)/claims.json"
-# PREV_LEDGER_FILE materializa o conteudo do ledger (ou "null") em um
-# arquivo de trabalho para ser lido via --slurpfile abaixo, nunca via
-# --argjson. O ledger cresce sem teto (acumula posse de turnos/marcadores
-# de toda branch/repo ja processados nesta maquina) e passa-lo como
-# argumento literal de linha de comando eventualmente estoura o limite do
-# SO — bem menor no Windows (CreateProcess, ~32KB) do que em Linux/macOS
-# (ARG_MAX, tipicamente na casa de MB) — ver ADR-0012.
-PREV_LEDGER_FILE="${WORK_DIR}/prev_ledger.json"
-printf 'null' > "$PREV_LEDGER_FILE"
-if [[ -f "$LEDGER_FILE" ]]; then
-  if jq empty "$LEDGER_FILE" 2>/dev/null; then
-    cp "$LEDGER_FILE" "$PREV_LEDGER_FILE" 2>/dev/null || cat "$LEDGER_FILE" > "$PREV_LEDGER_FILE"
-  else
-    tel_log_degraded "ledger de posse invalido: $LEDGER_FILE — sera recriado"
-  fi
+PREV_LEDGER_FILE="$LEDGER_FILE"
+if [[ ! -e "$LEDGER_FILE" ]]; then
+  PREV_LEDGER_FILE="$WORK_DIR/empty-ledger.json"
+  printf '{"watermark":null,"turns":{},"markers":{}}' > "$PREV_LEDGER_FILE"
 fi
 
+# Passe arquivos diretamente ao jq. O tamanho do ledger não pode depender
+# do limite de argumentos do SO nem de cópias de strings do Bash.
+LEDGER_TMP=$(mktemp "$(tel_home)/.claims.XXXXXX") || exit 0
 NOW_ISO="$(tel_now_iso)"
-UPDATED_LEDGER=$(jq -n \
+if ! jq -ne \
   --slurpfile prevLedger "$PREV_LEDGER_FILE" \
-  --slurpfile turnsSessions "$CANDIDATE_TURNS_SESSIONS_FILE" \
+  --slurpfile turnsSessions "$CANDIDATE_TURNS_NDJSON" \
   --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
   --arg repo "$REPO_NAME" \
   --arg remoteHash "$REMOTE_HASH" \
@@ -398,50 +439,40 @@ UPDATED_LEDGER=$(jq -n \
   --arg jiraKey "$JIRA_KEY" \
   --arg now "$NOW_ISO" \
   --argjson branchStartMs "$BRANCH_START_MS" \
-  -f "${SCRIPT_DIR}/claims.jq" 2>>"$(tel_home)/collector.log")
-
-# UPDATED_LEDGER_FILE e a contraparte de PREV_LEDGER_FILE para a chamada
-# seguinte (aggregate.jq, mais abaixo) — mesmo motivo: nunca repassar o
-# ledger via --argjson.
-UPDATED_LEDGER_FILE="${WORK_DIR}/updated_ledger.json"
-if [[ -z "$UPDATED_LEDGER" ]]; then
-  tel_log_degraded "claims.jq nao produziu saida — ledger preservado sem alteracoes"
-  UPDATED_LEDGER="$(cat "$PREV_LEDGER_FILE" 2>/dev/null || printf 'null')"
-  [[ "$UPDATED_LEDGER" == "null" ]] && UPDATED_LEDGER='{"watermark":null,"turns":{},"markers":{}}'
-  printf '%s' "$UPDATED_LEDGER" > "$UPDATED_LEDGER_FILE"
-else
-  printf '%s' "$UPDATED_LEDGER" > "$UPDATED_LEDGER_FILE"
-  tel_atomic_write "$LEDGER_FILE" "$UPDATED_LEDGER"
+  -f "${SCRIPT_DIR}/claims.jq" > "$LEDGER_TMP" 2>>"$(tel_home)/collector.log"; then
+  tel_log_degraded "falha ao calcular atribuições; claims.json e métricas preservados. Consulte collector.log"
+  exit 0
 fi
 
-# Contagem de veto DESTA RODADA (ADR-0009) — puramente informativa, lida do
-# _meta transiente do ledger imediatamente apos esta mesma invocacao de
-# claims.jq (ver comentario da secao 6 daquele arquivo).
-VETOED_TURNS_COUNT=$(printf '%s' "$UPDATED_LEDGER" | jq '(._meta.vetoedTurnRequestIds // []) | length' 2>/dev/null || echo 0)
-VETOED_MARKERS_COUNT=$(printf '%s' "$UPDATED_LEDGER" | jq '(._meta.vetoedMarkerKeys // []) | length' 2>/dev/null || echo 0)
-[[ -z "$VETOED_TURNS_COUNT" ]] && VETOED_TURNS_COUNT=0
-[[ -z "$VETOED_MARKERS_COUNT" ]] && VETOED_MARKERS_COUNT=0
+# Uma leitura do ledger para contadores e sessões da branch. Em instalações
+# antigas, claims sem sessionId exigem o caminho compatível de varredura total.
+if ! jq -r --arg b "$BRANCH" --arg r "$REPO_NAME" --arg rh "$REMOTE_HASH" '
+  [.turns[]? | select(.branch == $b and
+    (if (.remoteHash // "") == "" then .repo == $r else .remoteHash == $rh end))] as $ours
+  | ([ (._meta.vetoedTurnRequestIds | length), (._meta.vetoedMarkerKeys | length), ($ours | length) ] | @tsv),
+    (if any($ours[]; (.sessionId // "" | test("^[a-zA-Z0-9._-]+$") | not))
+     then "*" else ([$ours[].sessionId] | unique[]) end)
+' "$LEDGER_TMP" > "$WORK_DIR/branch-claims" 2>>"$(tel_home)/collector.log"; then
+  tel_log_degraded "falha ao ler atribuições; coleta adiada"
+  exit 0
+fi
+if ! cmp -s "$LEDGER_TMP" "$LEDGER_FILE"; then
+  if [[ "$(tel_current_branch)" != "$BRANCH" ]]; then
+    tel_log_degraded "branch alterada durante a coleta, atribuições preservadas"
+    exit 0
+  fi
+  mv -f "$LEDGER_TMP" "$LEDGER_FILE" || { tel_log_degraded "falha ao atualizar claims.json"; exit 0; }
+  LEDGER_TMP=""
+fi
 tel_log_timing "claims" "$((SECONDS - STAGE_T0))"
 
-# ---------------------------------------------------------------------------
-# Passo 4 — junta TODOS os turns/*.json locais (nao apenas os candidatos
-# desta rodada — sessoes reivindicadas em rodadas anteriores continuam
-# persistidas em disco e precisam ser recontadas) para o aggregate.jq
-# filtrar via ledger.
-# ---------------------------------------------------------------------------
-ALL_TURNS_NDJSON="${WORK_DIR}/all_turns.ndjson"
-: > "$ALL_TURNS_NDJSON"
-if [[ -d "$TURNS_DIR" ]]; then
-  for tf in "$TURNS_DIR"/*.json; do
-    [[ -f "$tf" ]] && cat "$tf" >> "$ALL_TURNS_NDJSON" 2>/dev/null
-  done
-fi
-ALL_TURNS_SESSIONS_FILE="${WORK_DIR}/all_turns_sessions.json"
-if [[ -s "$ALL_TURNS_NDJSON" ]]; then
-  jq -s '.' "$ALL_TURNS_NDJSON" > "$ALL_TURNS_SESSIONS_FILE" 2>/dev/null || echo '[]' > "$ALL_TURNS_SESSIONS_FILE"
-else
-  echo '[]' > "$ALL_TURNS_SESSIONS_FILE"
-fi
+# Passo 4 — leia apenas as sessões pertinentes, inclusive as que saíram
+# da janela dos N transcripts candidatos.
+ALL_TURNS_NDJSON="$WORK_DIR/all_turns.ndjson"
+{
+  IFS=$'\t' read -r VETOED_TURNS_COUNT VETOED_MARKERS_COUNT CLAIMED_FOR_BRANCH || exit 0
+  collect_turns || { tel_log_degraded "leitura incompleta dos turnos da branch"; exit 0; }
+} < "$WORK_DIR/branch-claims" > "$ALL_TURNS_NDJSON"
 
 # ---------------------------------------------------------------------------
 # Estatísticas de diff (melhor esforço — nunca bloqueante).
@@ -458,21 +489,19 @@ tel_shortstat_to_json() {
   local shortstat="$1"
   local files added removed
   [[ -z "$shortstat" ]] && { printf '{}'; return 0; }
-  files=$(printf '%s' "$shortstat" | grep -oE '[0-9]+ file' | grep -oE '[0-9]+' || echo 0)
-  added=$(printf '%s' "$shortstat" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+' || echo 0)
-  removed=$(printf '%s' "$shortstat" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+' || echo 0)
-  [[ -z "$files" ]] && files=0
-  [[ -z "$added" ]] && added=0
-  [[ -z "$removed" ]] && removed=0
+  files=0 added=0 removed=0
+  [[ "$shortstat" =~ ([0-9]+)[[:space:]]file ]] && files="${BASH_REMATCH[1]}"
+  [[ "$shortstat" =~ ([0-9]+)[[:space:]]insertion ]] && added="${BASH_REMATCH[1]}"
+  [[ "$shortstat" =~ ([0-9]+)[[:space:]]deletion ]] && removed="${BASH_REMATCH[1]}"
   printf '{"filesTouched":%s,"linesAdded":%s,"linesRemoved":%s}' "$files" "$added" "$removed"
 }
 
 DIFF_STATS='{}'
 if [[ -n "$MERGE_BASE" ]]; then
-  DIFF_STATS=$(tel_shortstat_to_json "$(git diff --shortstat "${MERGE_BASE}..HEAD" 2>/dev/null || printf '')")
+  DIFF_STATS=$(tel_shortstat_to_json "$(LC_ALL=C git diff --shortstat "${MERGE_BASE}..HEAD" -- . ':(exclude).1flow/metrics/**'  2>/dev/null || printf '')")
 fi
 
-STAGED_DIFF_STATS=$(tel_shortstat_to_json "$(git diff --cached --shortstat 2>/dev/null || printf '')")
+STAGED_DIFF_STATS=$(tel_shortstat_to_json "$(LC_ALL=C git diff "${DIFF_REFS[@]}" --shortstat -- . ':(exclude).1flow/metrics/**' 2>/dev/null || printf '')")
 [[ -z "$STAGED_DIFF_STATS" ]] && STAGED_DIFF_STATS='{}'
 
 # ---------------------------------------------------------------------------
@@ -484,30 +513,10 @@ STAGED_DIFF_STATS=$(tel_shortstat_to_json "$(git diff --cached --shortstat 2>/de
 # ---------------------------------------------------------------------------
 AI_PROVENANCE_NDJSON="${WORK_DIR}/ai_provenance.ndjson"
 : > "$AI_PROVENANCE_NDJSON"
-tel_scan_ai_provenance_markers >> "$AI_PROVENANCE_NDJSON" 2>>"$(tel_home)/collector.log" || true
-
-# ---------------------------------------------------------------------------
-# Carrega métricas já commitadas (se existirem) e monta identidade/escopo
-# ---------------------------------------------------------------------------
-# Lê via tel_read_json_file (sanitiza BOM/CR) antes de validar com jq — um
-# BOM residual (gravado antes da normalização, ou por instalação desatualizada
-# em Windows) nunca deve fazer este bloco recriar o arquivo do zero e
-# descartar o histórico incremental de blocks[] (ver docs/adr/0011-...).
-PREV_METRICS="null"
-if [[ -f "$METRICS_FILE" ]]; then
-  PREV_METRICS_RAW="$(tel_read_json_file "$METRICS_FILE")"
-  if printf '%s' "$PREV_METRICS_RAW" | jq empty 2>/dev/null; then
-    PREV_METRICS="$PREV_METRICS_RAW"
-  else
-    tel_log_degraded "arquivo de metricas existente invalido: $METRICS_FILE — sera recriado"
-  fi
+if ! tel_scan_ai_provenance_markers "${DIFF_REFS[@]}" > "$AI_PROVENANCE_NDJSON" 2>>"$(tel_home)/collector.log"; then
+  tel_log_degraded "falha ao ler marcadores AIP; verifique collector.log"
+  exit 0
 fi
-# Materializado em arquivo para --slurpfile (nunca --argjson) — mesmo
-# motivo do ledger acima: métricas já commitadas também crescem a cada
-# commit (blocks[] incrementais, ver ADR-0010) e não devem depender do
-# limite de linha de comando do SO.
-PREV_METRICS_FILE="${WORK_DIR}/prev_metrics.json"
-printf '%s' "$PREV_METRICS" > "$PREV_METRICS_FILE"
 
 IDENTITY_JSON=$(jq -n --arg h "$USER_HASH" --arg d "$USER_DOMAIN" '
   { userHash: ($h | if . == "" then null else . end), userDomain: ($d | if . == "" then null else . end), hostType: "vscode" }
@@ -524,11 +533,6 @@ SCOPE_JSON=$(jq -n --arg repo "$REPO_NAME" --arg remote "$REMOTE_HASH" --arg bra
     branchStartMs: $branchStartMs,
     branchStartSource: ($branchStartSource | if . == "" then "none" else . end) }
 ')
-
-CLAIMED_FOR_BRANCH=$(printf '%s' "$UPDATED_LEDGER" | jq --arg b "$BRANCH" --arg r "$REPO_NAME" --arg rh "$REMOTE_HASH" '
-  [.turns[]? | select(.branch == $b and (((($rh) != "") and .remoteHash == $rh) or ((($rh) == "") and .repo == $r)))] | length
-' 2>/dev/null || echo 0)
-[[ -z "$CLAIMED_FOR_BRANCH" ]] && CLAIMED_FOR_BRANCH=0
 
 COMPLETENESS="full"
 DEGRADED_REASONS='[]'
@@ -547,10 +551,12 @@ fi
 
 STAGE_T0=$SECONDS
 FRAMEWORK_VERSION="$(tel_framework_version "$REPO_ROOT")"
-NEW_METRICS=$(jq -n \
+NEW_METRICS_FILE="$WORK_DIR/new_metrics.json"
+if ! jq -nS \
+  --argjson hasPrevious "$HAS_PREVIOUS" \
   --slurpfile prev "$PREV_METRICS_FILE" \
-  --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
-  --slurpfile ledger "$UPDATED_LEDGER_FILE" \
+  --slurpfile turnsSessions "$ALL_TURNS_NDJSON" \
+  --slurpfile ledger "$LEDGER_FILE" \
   --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
   --slurpfile aiProvenanceMarkers "$AI_PROVENANCE_NDJSON" \
   --argjson identity "$IDENTITY_JSON" \
@@ -570,54 +576,26 @@ NEW_METRICS=$(jq -n \
   --arg headCommit "$HEAD_COMMIT" \
   --argjson vetoedTurns "$VETOED_TURNS_COUNT" \
   --argjson vetoedMarkers "$VETOED_MARKERS_COUNT" \
-  -f "${SCRIPT_DIR}/aggregate.jq" 2>>"$(tel_home)/collector.log")
+  -f "${SCRIPT_DIR}/aggregate.jq" > "$NEW_METRICS_FILE" 2>>"$(tel_home)/collector.log"; then
+  tel_log_degraded "histórico preservado; verifique JSON, schema e scope.branch de $METRICS_FILE em collector.log"
+  exit 0
+fi
 tel_log_timing "aggregate" "$((SECONDS - STAGE_T0))"
 
-if [[ -z "$NEW_METRICS" ]]; then
-  tel_log_degraded "aggregate.jq nao produziu saida para ${SLUG}"
+# jq usa empty quando o conteúdo útil continua igual.
+if [[ ! -s "$NEW_METRICS_FILE" ]]; then
+  [[ "$METRICS_MODE" != sqlite ]] || touch "$WORKER_DONE"
+  exit 0
+fi
+if [[ "$(tel_metrics_is_empty "$NEW_METRICS_FILE")" != false ]]; then
+  tel_log_degraded "agregacao vazia para ${SLUG} — arquivo preservado" quiet
+  [[ "$METRICS_MODE" != sqlite ]] || touch "$WORKER_DONE"
   exit 0
 fi
 
-# ---------------------------------------------------------------------------
-# Guarda anti-arquivo-vazio e anti-regressão
-#
-# Nunca cria nem sobrescreve o arquivo de métricas com uma agregação
-# integralmente vazia (nenhuma sessão/turno/agente/ferramenta/evento de hook
-# casou com a branch atual) — evita commitar um JSON zerado. Também nunca
-# regride um arquivo já commitado com dados para um estado zerado.
-# ---------------------------------------------------------------------------
-IS_EMPTY=$(printf '%s' "$NEW_METRICS" > "${WORK_DIR}/new_metrics.json" && tel_metrics_is_empty "${WORK_DIR}/new_metrics.json")
-
-if [[ "$IS_EMPTY" == "true" ]]; then
-  if [[ ! -f "$METRICS_FILE" ]]; then
-    tel_log_degraded "agregacao vazia para ${SLUG} — arquivo nao criado (nenhum dado local casou com a branch atual)"
-    exit 0
-  fi
-  tel_log_degraded "agregacao vazia para ${SLUG} — arquivo existente preservado sem alteracoes"
-  exit 0
+if tel_publish_metrics "$NEW_METRICS_FILE"; then
+  [[ "$METRICS_MODE" != sqlite ]] || touch "$WORKER_DONE"
+else
+  tel_log_degraded "métricas não publicadas nesta rodada"
 fi
-
-# ALTO-01 (hardening): PREV_TOTAL_TOKENS/NEW_TOTAL_TOKENS vem de um JSON que
-# pode ter sido versionado e distribuido via pull/merge (o arquivo de
-# metricas commitado). Nunca submeter um valor de origem externa a uma
-# avaliacao aritmetica do bash ([[ ... -gt ... ]]) sem antes validar que e um
-# inteiro puro — bash expande `$(...)` durante avaliacao aritmetica, o que
-# permite execucao de comando arbitrario via um payload como
-# "1 -o -x $(touch /tmp/pwned)" em totals.totalTokens. Guarda estrita antes
-# de qualquer uso em contexto aritmetico.
-PREV_TOTAL_TOKENS=$(printf '%s' "$PREV_METRICS" | jq -r '.totals.totalTokens // 0 | if type == "number" then . else 0 end' 2>/dev/null || echo 0)
-NEW_TOTAL_TOKENS=$(printf '%s' "$NEW_METRICS" | jq -r '.totals.totalTokens // 0 | if type == "number" then . else 0 end' 2>/dev/null || echo 0)
-[[ "$PREV_TOTAL_TOKENS" =~ ^[0-9]+$ ]] || PREV_TOTAL_TOKENS=0
-[[ "$NEW_TOTAL_TOKENS" =~ ^[0-9]+$ ]] || NEW_TOTAL_TOKENS=0
-if [[ "$PREV_TOTAL_TOKENS" -gt 0 && "$NEW_TOTAL_TOKENS" -eq 0 ]]; then
-  tel_log_degraded "agregacao para ${SLUG} regrediria totals.totalTokens de ${PREV_TOTAL_TOKENS} para 0 — escrita abortada"
-  exit 0
-fi
-
-# Ordena chaves para saída determinística (minimiza diff/conflito de merge).
-SORTED_METRICS=$(printf '%s' "$NEW_METRICS" | jq -S '.' 2>/dev/null || printf '%s' "$NEW_METRICS")
-
-tel_atomic_write "$METRICS_FILE" "${SORTED_METRICS}
-"
-
 exit 0

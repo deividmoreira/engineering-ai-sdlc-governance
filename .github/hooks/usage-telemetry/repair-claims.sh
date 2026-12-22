@@ -120,7 +120,11 @@ fi
 TURNS_DIR="$(tel_home)/turns"
 WORK_DIR=$(mktemp -d 2>/dev/null || printf '/tmp/tel-repair-%s' "$$")
 mkdir -p "$WORK_DIR" 2>/dev/null || exit 1
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'tel_unlock_collector; rm -rf "$WORK_DIR"' EXIT
+if [[ "$APPLY" == true ]] && ! tel_lock_collector; then
+  echo "erro: coleta em andamento ou sem acesso ao lock; tente novamente" >&2
+  exit 1
+fi
 
 ALL_TURNS_NDJSON="${WORK_DIR}/all_turns.ndjson"
 : > "$ALL_TURNS_NDJSON"
@@ -197,7 +201,7 @@ cp "$LEDGER_FILE" "$BACKUP_FILE" 2>/dev/null || { echo "erro: nao foi possivel c
 echo "backup criado em: ${BACKUP_FILE}"
 
 FINAL_LEDGER=$(printf '%s' "$REPAIRED_LEDGER" | jq 'del(._repairMeta)')
-tel_atomic_write "$LEDGER_FILE" "$FINAL_LEDGER"
+tel_atomic_write "$LEDGER_FILE" "$FINAL_LEDGER" || exit 1
 echo "ledger reparado e persistido em: ${LEDGER_FILE}"
 echo ""
 echo "proximo passo: gere um novo commit (ou 'git commit --allow-empty -m telemetry-repair') em ${REPO_ROOT:-<repo-root>} na branch ${BRANCH} para regenerar .1flow/metrics/${BRANCH_SLUG:-<slug>}.json com os totais corrigidos."

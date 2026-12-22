@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { getHelpText, parseCliArgs } from "../src/cli/args";
 
 describe("cli args", () => {
+  it("passes metrics options to the independent worker", () => {
+    const args = parseCliArgs(["metrics", "watch", "--interval", "3"]);
+    expect(args.command).toBe("metrics");
+    expect(args.metricsArgs).toEqual(["watch", "--interval", "3"]);
+    expect(getHelpText()).toContain("metrics");
+  });
+
   it("marks help when --help is provided", () => {
     const parsed = parseCliArgs(["--help"]);
 

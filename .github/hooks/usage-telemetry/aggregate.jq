@@ -8,9 +8,8 @@
 # Arquitetura pull (sem agent hooks — ver adr/0002-telemetria-sem-agent-hooks.md):
 # a atribuição de um turno/marcador a uma branch é feita pelo LEDGER DE POSSE
 # (claims.jq/$ledger), não mais por um carimbo feito no instante do evento
-# (não há hook nesse instante). `turnsSessions` contém TODOS os arquivos
-# turns/<sessionId>.json existentes localmente (não apenas os desta branch);
-# este arquivo filtra pelo ledger antes de agregar.
+# (não há hook nesse instante). turnsSessions recebe as sessões candidatas
+# em NDJSON. A posse de cada turno é conferida novamente pelo ledger.
 #
 # Regras de idempotência:
 #   - turnos são deduplicados por requestId (união determinística) e mantidos
@@ -29,7 +28,7 @@
 # Uso:
 #   jq -n \
 #     --slurpfile prev "$PREV_METRICS_FILE" \
-#     --slurpfile turnsSessions "$ALL_TURNS_SESSIONS_FILE" \
+#     --slurpfile turnsSessions "$ALL_TURNS_NDJSON" \
 #     --slurpfile ledger "$UPDATED_LEDGER_FILE" \
 #     --slurpfile markerLines "$NEW_MARKERS_NDJSON" \
 #     --slurpfile aiProvenanceMarkers "$AI_PROVENANCE_NDJSON" \
@@ -625,10 +624,18 @@ def executionSummaryFor($executions):
       )
     };
 
-($prev[0] // null) as $prev
+# Ignora metadados que mudam a cada git commit, mesmo sem nova evidência.
+def stableMetrics:
+  del(.generatedAt, .window.lastEventAt, .scope.headCommit, .scope.baseCommit,
+      .scope.branchStartMs, .scope.branchStartSource,
+      .totals.filesTouched, .totals.linesAdded, .totals.linesRemoved);
+
+(if ($prev | length) != 1 or ($prev[0] == null and $ARGS.named.hasPrevious == true)
+ then error("arquivo vazio, nulo ou com vários documentos")
+ else $prev[0] end) as $prev
 | ($ledger[0] // {}) as $ledger
 | ($prev // emptyBase) as $base0
-| ($turnsSessions[0] // []) as $allSessionsRaw
+| $turnsSessions as $allSessionsRaw
 | ($ledger.turns // {}) as $claimTurns
 | ($ledger.markers // {}) as $claimMarkers
 
@@ -658,6 +665,10 @@ def executionSummaryFor($executions):
       or (($prev.quality // {}) | has("sourceFormatVersion"))
     ) then
       error("artefato incompatível: chaves legadas não são aceitas no contrato 1.0")
+    elif $prev != null and $prev.scope.branch != $branch then
+      error("scope.branch diverge da branch atual")
+    elif $prev != null and (($prev.blocks | type) != "array" or ($prev.totals | type) != "object") then
+      error("histórico sem blocks[] ou totals válidos")
     else . end
   )
 | ($base0.blocks // []) as $prevBlocksRaw
@@ -1366,4 +1377,13 @@ def resolveNativeMode($turn):
     vetoedTurns: ($vetoedTurns // 0),
     vetoedMarkers: ($vetoedMarkers // 0)
   }
+# Todos os checks rodam no mesmo processo que gera o documento. Não enviar
+# valores do JSON para expressões aritméticas do Bash.
+| if ($prev.totals.totalTokens // 0) > 0 and .totals.totalTokens == 0 then
+    error("regressão de tokens para zero")
+  elif $prev != null and $nextBlock == null and
+       ((($newTurnSessions | length) == 0 and ($markersIn | length) == 0)
+        or (($prev | stableMetrics) == stableMetrics)) then
+    empty
+  else . end
 
