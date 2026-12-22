@@ -4,11 +4,11 @@
 
 ## Este diretório é autocontido (self-contained)
 
-Todo o código, documentação e ADRs desta feature vivem dentro de `.github/hooks/usage-telemetry/` — nada de essencial fica espalhado pelo resto do repositório. O **único** artefato que fica fora deste diretório é o dado versionado gerado a cada commit: `.1flow/metrics/<branch-slug>.json`. Isso torna a feature portável: para adotá-la em outro repositório, copie este diretório (mais 2 arquivos pequenos de wiring — ver "Portar para outro repositório" abaixo) e rode o instalador.
+Para instalar a telemetria em outro repositório, copie o diretório completo `.github/hooks/usage-telemetry/`, incluindo `lib/metrics.sh`, e siga [Portar para outro repositório](#portar-para-outro-repositório). A coleta está habilitada por padrão. Você pode [escolher onde gravar as métricas](#onde-os-dados-ficam) por clone.
 
 ## ⚠️ Coleta habilitada por padrão
 
-Esta telemetria roda automaticamente no pre-commit de qualquer repositório onde o hook estiver instalado (`install.sh`) — **não é necessário nenhum opt-in**. Ver [ADR-0005](adr/0005-telemetria-habilitada-por-padrao.md) para a justificativa da mudança em relação à versão anterior (opt-in).
+Nos modos `git` e `local`, a telemetria roda automaticamente no pre-commit de qualquer repositório onde o hook estiver instalado (`install.sh`) — **não é necessário nenhum opt-in**. Ver [ADR-0005](adr/0005-telemetria-habilitada-por-padrao.md) para a justificativa da mudança em relação à versão anterior (opt-in).
 
 **O que é coletado**: tokens, tempo, modelo, créditos Copilot e o marcador semântico dos agentes 1Flow — nunca prompt, resposta, código ou caminho de arquivo de negócio (ver seções abaixo).
 
@@ -23,19 +23,37 @@ SKIP_USAGE_TELEMETRY=true git commit -m "..."
 
 ## Propósito
 
-Dar visibilidade do uso real de IA no 1Flow Framework — quantos tokens, quanto tempo, quais modelos e quais etapas do fluxo SDLC estão sendo usados — para entender comportamento, obter insights e identificar pontos de melhoria. Os dados são coletados localmente na máquina do desenvolvedor e materializados em um arquivo JSON versionado com o código.
+Dar visibilidade do uso real de IA no 1Flow Framework — quantos tokens, quanto tempo, quais modelos e quais etapas do fluxo SDLC estão sendo usados — para entender comportamento, obter insights e identificar pontos de melhoria. Os dados são coletados localmente na máquina do desenvolvedor e materializados em um arquivo JSON por branch.
 
 ## Aviso importante: esta coleta NÃO usa agent hooks
 
 Em ambientes Fiserv, o VS Code força `chat.useHooks=false` por uma policy corporativa (`ChatHooks`) sempre que a organização do Copilot tem preview features desabilitadas — e não há workaround local (`disallowConfigurationDefault: true`). Por isso, a coleta **lê diretamente os transcripts de chat locais do VS Code** (`chatSessions/<sessionId>.jsonl`) no momento do `git commit`, em vez de depender de hooks disparados durante a conversa. Ver [ADR-0002](adr/0002-telemetria-sem-agent-hooks.md) para o diagnóstico completo e a decisão.
 
-## Como funciona (visão geral)
+## Monitor SQLite
+
+No modo `sqlite`, o pre-commit consulta a configuração e retorna imediatamente. O monitor acompanha a branch ativa da worktree. A interface de linha de comando requer Python 3.9+ com sqlite3, Git, Bash e jq.
+
+1. Atualize o pacote e os hooks. Execute `1flow-sdlc metrics enable` no clone. O SQLite fica em `<git-dir>/oneflow/metrics.sqlite3`. A configuração do Git é compartilhada pelas worktrees do clone e cada worktree tem seu banco e seu próprio monitor.
+2. Se já houver um histórico da branch, revise o JSON bruto 1.0 e use `1flow-sdlc metrics import .1flow/metrics/feature-exemplo.json` antes da primeira coleta e do vínculo. O arquivo inteiro pode ser enviado após o vínculo. Arquivos anteriores permanecem intocados.
+3. Para enviar, defina `ONEFLOW_API_URL` com a raiz HTTPS do backend e `ONEFLOW_API_TOKEN` com o token de acesso do workflow. Use `1flow-sdlc metrics bind --project 42 --executor "$EXECUTOR_ID" --feature "$FEATURE_ID" --task "$TASK_ID"` por branch. O destino e a tarefa ficam vinculados ao histórico. O token fica no ambiente. Para manter a coleta privada, pule o vínculo.
+4. Mantenha `1flow-sdlc metrics watch` em outro terminal ou em um supervisor. O monitor verifica o HEAD a cada 15 segundos e tenta enviar pendências de todas as branches vinculadas da worktree. Use Ctrl+C para encerrar. Reinicie o monitor ao renovar a credencial.
+5. Para operação manual, `metrics collect` reavalia o HEAD, `metrics export` imprime o JSON da branch atual, `metrics sync` antecipa os envios e `metrics status` exibe o caminho, a revisão, a confirmação e a última falha por branch. Todos são subcomandos de `1flow-sdlc`.
+
+### Garantias e limites
+
+- O banco usa WAL e uma transação por atualização. Cada revisão contém o histórico cumulativo, substituindo a pendência anterior. A confirmação só vale para a revisão e o SHA enviados. O servidor deduplica pelo conteúdo. Cursores e atribuições de turnos continuam compartilhados em `~/.1flow/telemetry/`.
+- A coleta usa o diff do commit concluído. Vários commits lineares entre verificações geram um único diff líquido. Na primeira coleta, após rebase ou sem o ancestral disponível, usa o último commit. A atribuição de novos blocos no servidor usa o HEAD verificado como aproximação. Se trocar de branch antes da verificação, volte a ela e rode `metrics collect`. Use o mesmo comando para turnos que chegaram tarde ao transcript.
+- Sem rede, a revisão continua pendente. O intervalo de nova tentativa dobra de 15 segundos até uma hora. HTTP 409 pode indicar push pendente ou histórico incompatível. Confira a branch, o SHA do GitLab e o JSON exportado. HTTP 403 indica permissão ou vínculo de tarefa, e HTTP 422 pode indicar um token GitLab ausente ou dados inválidos. A API aceita snapshots de até 8 MiB por padrão.
+- Para suspender a coleta e os envios use o arquivo `~/.1flow/telemetry/disabled` ou inicie o monitor com `SKIP_USAGE_TELEMETRY=true`. Uma variável passada só ao comando `git commit` não alcança o monitor independente.
+- Para voltar à gravação pelo hook, encerre o monitor e execute `git config --local oneflow.metricsMode git`. O SQLite permanece na worktree e não é mesclado automaticamente. No painel, um escopo que já recebeu dados por sincronização continua priorizando essa fonte para impedir que um JSON antigo substitua o histórico.
+
+## Como funciona o pre-commit nos modos git e local
 
 ```
 git commit
   └─ pre-commit-dispatcher.sh
      └─ 10-usage-telemetry.sh
-        └─ aggregate.sh (nunca bloqueia o commit)
+        └─ aggregate.sh --stage (falhas de coleta permitem o commit)
            │
            ├─ 1. Resolve workspaceStorage/<hash> deste repositório
            │      (workspace.json → pasta única ou multi-root)
@@ -49,9 +67,8 @@ git commit
            ├─ 4. Ledger de posse (claims.jq): reivindica cada turno/marcador
            │      NOVO para o repo+branch vigentes neste commit
            │
-           └─ 5. aggregate.jq: filtra pelo ledger, une com o arquivo já
-                  commitado e materializa .1flow/metrics/<branch-slug>.json
-                  anexando um novo bloco incremental (`blockId`/`sequence`)
+           └─ 5. aggregate.jq filtra os turnos e combina os dados com o histórico.
+                  lib/metrics.sh publica o JSON se o conteúdo mudou.
 ```
 
 > **Modelo atual**: um único hook de `pre-commit`. O bloco é identificado por `blockId`/`sequence` e não depende de `commitSha` dentro do artefato para ser navegável no frontend.
@@ -138,16 +155,34 @@ Isso é garantido estruturalmente: `extract-usage.jq` (tokens/modelo/tempo) nunc
 | `~/.1flow/telemetry/turns/`, `cursors/` | Turnos distilados (tokens/modelo/tempo) e cursores de extração incremental, por sessão | Não — fora do repositório, local à máquina |
 | `~/.1flow/telemetry/scan-cache/` | Cache de varredura por sessão (`<sessionId>.sig` + `<sessionId>.markers.ndjson`) — ver "Desempenho do pre-commit" abaixo | Não — fora do repositório, local à máquina |
 | `~/.1flow/telemetry/claims.json` | Ledger de posse (atribuição de turnos/marcadores a repo+branch) | Não — local à máquina |
-| `.1flow/metrics/<branch-slug>.json` | Métricas agregadas e distiladas da branch | **Sim** — commitado junto com o código |
+| `.1flow/metrics/<branch-slug>.json` | Histórico da branch no modo `git` (padrão) | Sim, quando houver atualização |
+| `<git-dir>/oneflow/metrics/<hash-da-branch>.json` | Histórico da branch no modo `local`, separado por worktree | Não |
+
+Para manter as próximas gravações fora do Git neste clone, execute na raiz do projeto em Bash ou Git Bash.
+
+```bash
+git config --local oneflow.metricsMode local
+bash .github/hooks/usage-telemetry/aggregate.sh --path
+```
+
+O segundo comando mostra o destino da branch atual, mesmo antes da primeira gravação. O modo `local` preserva os arquivos já versionados e deixa de atualizar o painel que lê o GitLab. A remoção de uma worktree pode apagar seu histórico local.
+
+Para voltar a enviar atualizações no commit, use `git config --local oneflow.metricsMode git`. Cada modo mantém seu próprio arquivo, sem migração automática dos blocos. Ambos usam os mesmos turnos e atribuições locais. Assim, ao reativar o modo `git`, turnos coletados no modo `local` podem entrar no próximo commit. Para suspender a coleta, use [o opt-out](#instalação-e-opt-out).
+
+### Quando uma gravação falha
+
+O coletor valida o histórico e a branch antes de substituir o arquivo por uma cópia completa no mesmo diretório. Se outra coleta estiver em curso, a segunda libera o commit sem esperar. Se o Git recusar o `git add`, o coletor tenta restaurar o estado anterior. O diagnóstico fica em `~/.1flow/telemetry/collector.log`.
+
+1. Confira `git status` e o destino com `aggregate.sh --path`. O hook preserva arquivos preexistentes não rastreados, edições fora do índice, exclusões e conflitos. Revise as alterações antes de adicioná-las ao índice.
+2. Para JSON inválido, salve uma cópia e recupere uma versão válida da mesma branch. Se duas branches gerarem o mesmo nome, como `feature/a` e `feature-a`, use o modo `local` para separar as gravações. Evite editar `scope.branch` para reaproveitar o histórico de outra branch.
+3. Confira os arquivos preparados para o commit e rode `bash .github/hooks/usage-telemetry/aggregate.sh --stage` para tentar de novo. A coleta usa o diff que estiver no índice naquele momento. Sem `--stage`, a execução manual grava apenas no disco e exige revisão e `git add` manual no modo `git`.
 
 ## Desempenho do pre-commit
 
-> Contexto completo: [docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md](../../../docs/plans/feature__LBCO-1452_otimizacao-coleta-telemetria-pre-commit-plan_v1.md) (plano da Etapa 1).
-
-Sem otimização, o custo do `aggregate.sh` cresce com o **uso acumulado do VS Code na máquina** (não só com o tamanho deste repositório), por dois motivos: (1) localizar arquivos auxiliares de cada sessão (transcript estrutural de subagentes, limites de modelo) exigia varrer **todo** `workspaceStorage` do VS Code a cada sessão candidata; (2) sessões de chat já estacionadas (sem linha nova desde o último commit) ainda eram revarridas por inteiro a cada rodada em busca de marcadores `[1flow-usage]`. A partir de `usage-telemetry@v11`, dois mecanismos eliminam esse crescimento:
-
-1. **Caminho derivado (sem `find` global)**: o diretório `workspaceStorage/<hash>` de cada sessão já é conhecido no Passo 1 de `aggregate.sh` — `tel_storage_dir_of_transcript`/`tel_find_workspace_file` (`lib/common.sh`) passam a montar o caminho do transcript estrutural e do `models.json` diretamente (`--storage-dir`), em vez de varrer `workspaceStorage` inteiro. `extract-usage.sh` e `resolve-model-limits.sh` continuam aceitando invocação manual sem `--storage-dir` (compatibilidade preservada, com o `find` legado como fallback).
-2. **Cache de varredura por sessão** (`~/.1flow/telemetry/scan-cache/<sessionId>.{sig,markers.ndjson}`): antes de chamar `extract-usage.sh` ou escanear marcadores, `aggregate.sh` compara a assinatura atual do transcript (`tel_scan_signature` — `"<bytes>|<mtime>|<collectorVersion>"`, nunca o conteúdo) com a última assinatura em cache. Idêntica → a sessão é pulada por inteiro (nenhum processo novo), reaproveitando os marcadores já extraídos. Qualquer dúvida (assinatura vazia, cache ausente/corrompido, versão do coletor diferente) é tratada como **miss**: reprocessa normalmente, nunca perde turno/marcador por causa do cache (fail-open).
+- **Gravação somente quando há mudança**. Alterações isoladas de horário, HEAD ou estatísticas do diff não regravam o JSON. Esses campos refletem a última atualização das métricas. O hook só prepara o arquivo de métricas para commit quando publica uma nova versão no modo `git`.
+- **Sessões em cache**. O coletor usa tamanho, data de modificação e versão para evitar reextrair sessões inalteradas. Se o arquivo de turnos estiver ausente ou vazio, volta a processar o transcript.
+- **Leitura em lotes**. A agregação usa o identificador de sessão registrado nas novas atribuições da branch. Para atribuições antigas sem esse campo, o coletor ainda percorre os arquivos de turnos locais.
+- **Diff preparado para o commit**. A busca por marcadores AIP processa o diff em fluxo e exclui `.1flow/metrics/` da leitura e das estatísticas de código.
 
 **Diagnóstico**: cada rodada registra o tempo de cada etapa em `collector.log`, via `event.action=collector.timing` (nunca inclui caminho, `sessionId` ou qualquer dado sensível — apenas `stage=<nome>`, `seconds=<n>` e contadores como `sessions=`/`skipped=`):
 
@@ -163,7 +198,7 @@ Etapas registradas: `resolve_storage`, `sort`, `extract` (com `sessions=`/`skipp
 rm -rf ~/.1flow/telemetry/scan-cache
 ```
 
-**Não resolvido nesta etapa** (ver o plano acima, seção "Decisões e Escopo"): `turns/*.json` e `claims.json` continuam crescendo sem poda, e são compartilhados por **todos** os repositórios 1Flow da máquina — tratado em uma etapa futura, ou substituído pela migração do envio de métricas direto via API.
+Os arquivos `turns/*.json` e `claims.json` continuam compartilhados pelos repositórios da máquina e crescem sem limpeza automática. O tamanho do histórico da branch e do arquivo de atribuições ainda influencia o tempo de coleta.
 
 ## Instalação e opt-out
 
@@ -284,13 +319,13 @@ jq '{watermark, nTurns: (.turns|length), nMarkers: (.markers|length)}' ~/.1flow/
 
 # Conferir o arquivo de métricas da branch atual:
 jq '{branch: .scope.branch, totals, byModel: [.byModel[].modelId], byAgent: [.byAgent[].agentName]}' \
-  ".1flow/metrics/$(git branch --show-current | tr '/' '-').json"
+  "$(bash .github/hooks/usage-telemetry/aggregate.sh --path)"
 ```
 
 **Validar isolamento entre branches** (nenhum turno deve aparecer em dois arquivos):
 ```bash
-comm -12 <(jq -r '.sessions[].turns[].requestId' .1flow/metrics/<branch-a>.json | sort) \
-         <(jq -r '.sessions[].turns[].requestId' .1flow/metrics/<branch-b>.json | sort)
+comm -12 <(jq -r '.blocks[].sessions[].turns[].requestId // empty' .1flow/metrics/feature-a.json | sort -u) \
+         <(jq -r '.blocks[].sessions[].turns[].requestId // empty' .1flow/metrics/feature-b.json | sort -u)
 # saída vazia = correto
 ```
 
@@ -383,13 +418,8 @@ Schema completo: `.github/hooks/usage-telemetry/schema/1flow-usage-metrics.schem
 - Requer `jq` e, para resolução de workspace multi-root e extração de marcadores, um interpretador Python funcional (`python3`/`python`/`py -3` no Windows) — sem eles, a coleta degrada graciosamente
 - **`totals.*` inclui, a partir do schema 3.1, o custo de turnos `cancelled`/`error`** (ver [ADR-0008](adr/0008-fidelidade-marcador-e-turnos-incompletos.md)) — não é diretamente comparável, numericamente, com artefatos commitados antes desta versão. Turnos persistidos por coletores anteriores não têm `turnState`/`modeInfo` e caem em `"unknown"`, sem correção retroativa possível
 - **Janela de nascimento da branch (`scope.branchStartMs`/`branchStartSource`) usa uma cascata desde o schema 3.2** (reflog local -> primeiro commit exclusivo -> merge-base -> teto de lookback `ONEFLOW_CLAIM_MAX_LOOKBACK_H`, default 48h — ver [ADR-0009](adr/0009-atribuicao-por-nascimento-de-branch.md)), substituindo a âncora anterior (apenas a data do commit do merge-base), que podia superatribuir turnos de dias/semanas antes do trabalho real começar
-- **`branch=`/`repo=` do marcador passam a VETAR (nunca conceder) a posse de um turno específico** quando divergem do branch/repo atuais, desde o schema 3.2 — marcadores sem `requestId` resolvido não são vetados por este mecanismo (fallback por sessão, limitação conhecida documentada na ADR-0009)
+- **`branch=`/`repo=` do marcador passam a VETAR (nunca conceder) a posse de um turno específico** quando divergem do branch/repo atuais, desde o schema 3.2 — um marcador sem `requestId` que declara outra branch ou repositório é ignorado, sem descartar os demais turnos da sessão
 - **Ledgers contaminados por versões anteriores à ADR-0009 não são corrigidos automaticamente** — requer execução manual de `repair-claims.sh` (ver seção "Reparo do ledger de posse" acima)
-
-## Escopo desta versão
-
-- Piloto no repositório `ai-sdlc-workflow-ui` — espelhamento para `ai-sdlc-workflow-backend` e portabilidade para o repositório `governance` (fonte oficial do 1Flow Framework) ficam para uma fase seguinte, após validação
-- Arquivo JSON versionado é a entrega inicial; um dashboard ou backend remoto pode vir depois, como evolução
 
 ## Referências
 

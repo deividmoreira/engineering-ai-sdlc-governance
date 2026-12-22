@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { runMetrics } from "./metrics";
 import path from "node:path";
 import process from "node:process";
 import { readFile, stat } from "node:fs/promises";
@@ -336,6 +337,12 @@ async function run(): Promise<void> {
       excludes: parsed.excludes
     });
     process.stdout.write(`${parsed.json ? JSON.stringify(report, null, 2) : formatContextBudget(report)}\n`);
+    return;
+  }
+
+  if (parsed.command === "metrics") {
+    const source = await resolveSourceGithubRoot(packageRoot);
+    process.exitCode = await runMetrics(source, parsed.metricsArgs ?? []);
     return;
   }
 

@@ -2,7 +2,7 @@ import type { ConflictPolicy } from "../copy/copyEngine";
 import { renderPanel, type PanelRow } from "./helpPanels";
 
 export interface CliArgs {
-  command: "init" | "help" | "update" | "doctor" | "jira" | "context-budget";
+  command: "init" | "help" | "update" | "doctor" | "jira" | "context-budget" | "metrics";
   presets: string[];
   includes: string[];
   excludes: string[];
@@ -21,6 +21,7 @@ export interface CliArgs {
   fix: boolean;
   registryUrl?: string;
   json: boolean;
+  metricsArgs?: string[];
   jiraSubcommand?: "issue";
   jiraKey?: string;
   jiraRefresh: boolean;
@@ -55,6 +56,7 @@ export function parseCliArgs(argv: string[]): CliArgs {
       argv[0] !== "update" &&
       argv[0] !== "doctor" &&
       argv[0] !== "jira" &&
+      argv[0] !== "metrics" &&
       argv[0] !== "context-budget"
     ) {
       throw new Error(`Comando invalido: ${argv[0]}`);
@@ -80,6 +82,11 @@ export function parseCliArgs(argv: string[]): CliArgs {
     json: false,
     jiraRefresh: false
   };
+
+  if (command === "metrics") {
+    args.metricsArgs = argv.slice(pointer);
+    return args;
+  }
 
   if (command === "jira") {
     const subcommand = argv[pointer];
@@ -255,6 +262,7 @@ const COMMAND_ROWS: PanelRow[] = [
   { label: "init", description: "Instala assets .github no repositorio alvo (comando padrao)" },
   { label: "help", description: "Exibe ajuda e caminhos dos arquivos de documentacao" },
   { label: "update", description: "Verifica e atualiza o pacote onefiserv-ai-flow via npm" },
+  { label: "metrics", description: "Coleta SQLite e envio ao painel (metrics --help)" },
   { label: "doctor", description: "Valida pre-requisitos de ambiente e os assets .github ja instalados no repositorio alvo" },
   { label: "jira issue <jira-id>", description: "Consulta somente a issue informada no fiserv-core-jira (task ou feature)" },
   { label: "context-budget", description: "Mede em bytes os assets de contexto de cada preset, sem instalar" }

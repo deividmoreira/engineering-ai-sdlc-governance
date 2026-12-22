@@ -33,7 +33,7 @@
 # Uso:
 #   jq -n \
 #     --slurpfile prevLedger "$PREV_LEDGER_FILE" \
-#     --slurpfile turnsSessions "$CANDIDATE_TURNS_SESSIONS_FILE" \
+#     --slurpfile turnsSessions "$CANDIDATE_TURNS_NDJSON" \
 #     --slurpfile markerLines "$CANDIDATE_MARKERS_NDJSON_FILE" \
 #     --arg repo "$REPO_NAME" \
 #     --arg remoteHash "$REMOTE_HASH" \
@@ -74,8 +74,6 @@
 # ninguem"). Esta e uma assimetria deliberada: um marcador alucinado ou
 # desatualizado so consegue abrir mao de um turno, jamais capturar um turno
 # de outra branch/repo.
-
-def emptyLedger: { watermark: null, turns: {}, markers: {} };
 
 # branchMatches($declared; $currentBranchSlug; $jiraKey): comparacao
 # TOLERANTE entre o `branchSlug` auto-declarado por um marcador e o slug da
@@ -120,6 +118,10 @@ def ownerMarker($group):
     else ($group | max_by(.ordinal))
     end;
 
+def conflictsWithScope:
+  ((.repoName // null) != null and .repoName != $repo)
+  or ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not));
+
 # Verdadeiro se a entrada do ledger (turno) pertence ao repo+branch atuais —
 # mesma logica de claimedByUs em aggregate.jq, duplicada aqui pois claims.jq
 # roda antes e independentemente daquele arquivo.
@@ -141,8 +143,11 @@ def toEpochMs:
   else null
   end;
 
-($prevLedger[0] // emptyLedger) as $base
-| ($turnsSessions[0] // []) as $sessions
+(if ($prevLedger | length) != 1 then error("ledger vazio ou com vários documentos")
+ elif ($prevLedger[0].turns | type) != "object" or ($prevLedger[0].markers | type) != "object"
+ then error("ledger inválido")
+ else $prevLedger[0] end) as $base
+| $turnsSessions as $sessions
 | ($markerLines // []) as $markers
 
 # --- 1. Watermark efetivo desta rodada (bootstrap = agora, sem reivindicar) --
@@ -156,7 +161,8 @@ def toEpochMs:
 # da janela de nascimento da branch (completedAt >= branchStartMs) — cobre o
 # turno orfao do bootstrap sem reivindicar nada anterior ao merge-base.
 | ($branchStartMs // null) as $branchStartMs
-| ([ $sessions[].turns[]? | select(.requestId != null and .completedAt != null) ]
+| ([ $sessions[] as $session | $session.turns[]? | select(.requestId != null and .completedAt != null)
+     | . + {sessionId: $session.sessionId} ]
     | map(. + { completedAtMs: (.completedAt | toEpochMs) })
     | map(select(.completedAtMs != null))
   ) as $allTurns
@@ -197,10 +203,7 @@ def toEpochMs:
     | map(select((.requestId // null) != null))
     | group_by(.requestId)
     | map(ownerMarker(.))
-    | map(select(
-        ((.repoName // null) != null and .repoName != $repo)
-        or ((.branchSlug // null) != null and (branchMatches(.branchSlug; $branchSlug; $jiraKey) | not))
-      ))
+    | map(select(conflictsWithScope))
     | map({ (.requestId): true })
     | add // {}
   ) as $vetoedRequestIds
@@ -236,14 +239,11 @@ def toEpochMs:
 # $turnsAfterThisRound com nosso branch/repo, logo claimedByUs(...) e falso
 # e o marcador correlacionado a ele nunca e reivindicado.
 #
-# Marcadores SEM requestId resolvido (minoria, ver ADR-0007) mantêm o
-# fallback por sessao (nao ha turno especifico para checar) — documentado em
-# quality.knownLimitations: um marcador nesse caso nao e vetado pelo seu
-# proprio branch=/repo= declarado, apenas herda a posse de QUALQUER turno da
-# sessao que ja seja nosso.
+# Sem requestId, a posse por sessão só vale se o próprio marcador não
+# declarar outra branch ou repositório. O veto não se estende à sessão.
 | ( $base.turns
     + ( $newTurnClaims
-        | map({ (.requestId): { repo: $repo, remoteHash: $remoteHash, branch: $branch, claimedAt: $now } })
+        | map({ (.requestId): { repo: $repo, remoteHash: $remoteHash, branch: $branch, claimedAt: $now, sessionId: .sessionId } })
         | add // {}
       )
   ) as $turnsAfterThisRound
@@ -256,16 +256,16 @@ def toEpochMs:
         (
           if (.requestId // null) != null
           then claimedByUs($turnsAfterThisRound[.requestId])
-          else ($sessionOwnedByUs[.sessionId] // false)
+          else ($sessionOwnedByUs[.sessionId] // false) and (conflictsWithScope | not)
           end
         )
         and (($base.markers[(.sessionId + "#" + (.ordinal|tostring))] // null) == null)
       ))
   ) as $newMarkerClaims
-# Vetados (mesmo raciocinio de observabilidade da secao 2b): marcador com
-# requestId resolvido cujo proprio turno foi vetado nesta rodada.
+# Inclui marcadores conflitantes sem requestId em sessões elegíveis.
 | ( $markers
-    | map(select((.requestId // null) != null and ($vetoedRequestIds[.requestId] // null) != null))
+    | map(select(if .requestId == null then ($sessionOwnedByUs[.sessionId] // false) and conflictsWithScope
+                 else ($vetoedRequestIds[.requestId] // null) != null end))
     | map((.sessionId) + "#" + ((.ordinal) | tostring))
   ) as $vetoedMarkerKeysThisRound
 

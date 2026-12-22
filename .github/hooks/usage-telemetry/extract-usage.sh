@@ -39,6 +39,11 @@ source "${SCRIPT_DIR}/lib/common.sh" 2>/dev/null || exit 0
 
 tel_enabled || exit 0
 
+# O uso manual permanece fail-open. O agregador precisa distinguir uma
+# extração incompleta para não confirmar a assinatura no cache.
+EXTRACT_FAILURE=0
+[[ "${TEL_EXTRACT_STRICT:-}" == 1 ]] && EXTRACT_FAILURE=1
+
 SESSION_ID=""
 TRANSCRIPT_PATH=""
 STORAGE_DIR=""
@@ -51,11 +56,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -z "$SESSION_ID" ]] && exit 0
+[[ -z "$SESSION_ID" ]] && exit "$EXTRACT_FAILURE"
 
 if ! command -v jq &>/dev/null; then
   tel_log_degraded "jq ausente - extracao de tokens/modelo desabilitada para sessao ${SESSION_ID}"
-  exit 0
+  exit "$EXTRACT_FAILURE"
 fi
 
 # ---------------------------------------------------------------------------
@@ -75,7 +80,7 @@ fi
 
 if [[ -z "$SOURCE_FILE" || ! -f "$SOURCE_FILE" ]]; then
   tel_log_degraded "transcript chatSessions nao localizado para sessao ${SESSION_ID}"
-  exit 0
+  exit "$EXTRACT_FAILURE"
 fi
 
 # --storage-dir (Fase 2, LBCO-1452): quando ausente (invocacao manual), deriva
@@ -95,18 +100,18 @@ fi
 # adr/0013-canonicalizacao-branch-marcador-e-estado-via-arquivo.md (emenda
 # ADR-0012, mesmo raciocinio ja aplicado ao ledger em aggregate.sh).
 WORK_DIR=$(mktemp -d 2>/dev/null || printf '/tmp/tel-extract-%s' "$$")
-mkdir -p "$WORK_DIR" 2>/dev/null || exit 0
+mkdir -p "$WORK_DIR" 2>/dev/null || exit "$EXTRACT_FAILURE"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 # ---------------------------------------------------------------------------
 # Cursor incremental (evita reprocessar linhas já folded em execuções anteriores)
 # ---------------------------------------------------------------------------
 CURSORS_DIR="$(tel_home)/cursors"
-mkdir -p "$CURSORS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $CURSORS_DIR"; exit 0; }
+mkdir -p "$CURSORS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $CURSORS_DIR"; exit "$EXTRACT_FAILURE"; }
 CURSOR_FILE="${CURSORS_DIR}/${SESSION_ID}.state.json"
 
 TURNS_DIR="$(tel_home)/turns"
-mkdir -p "$TURNS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $TURNS_DIR"; exit 0; }
+mkdir -p "$TURNS_DIR" 2>/dev/null || { tel_log_degraded "nao foi possivel criar $TURNS_DIR"; exit "$EXTRACT_FAILURE"; }
 TURNS_FILE="${TURNS_DIR}/${SESSION_ID}.json"
 
 PREV_STATE_FILE="${WORK_DIR}/prev_state.json"
@@ -114,7 +119,7 @@ printf 'null' > "$PREV_STATE_FILE"
 PREV_LINES=0
 
 if [[ -f "$CURSOR_FILE" ]]; then
-  if [[ -f "$TURNS_FILE" ]]; then
+  if [[ -s "$TURNS_FILE" ]]; then
     PREV_LINES=$(jq -r '.linesProcessed // 0 | if type == "number" then . else 0 end' "$CURSOR_FILE" 2>/dev/null || echo 0)
     [[ -z "$PREV_LINES" ]] && PREV_LINES=0
     [[ "$PREV_LINES" =~ ^[0-9]+$ ]] || PREV_LINES=0
@@ -135,7 +140,14 @@ fi
 TOTAL_LINES=$(wc -l < "$SOURCE_FILE" 2>/dev/null | tr -d '[:space:]' || echo 0)
 [[ "$TOTAL_LINES" =~ ^[0-9]+$ ]] || TOTAL_LINES=0
 
-if [[ "$TOTAL_LINES" -le "$PREV_LINES" ]]; then
+if [[ "$TOTAL_LINES" -eq 0 ]]; then
+  exit "$EXTRACT_FAILURE"
+elif [[ "$TOTAL_LINES" -le "$PREV_LINES" && "${TEL_EXTRACT_STRICT:-}" == 1 ]]; then
+  # A assinatura mudou, mas o número de linhas não cresceu: o editor
+  # substituiu ou compactou o transcript. Recomece pelo snapshot atual.
+  PREV_LINES=0
+  printf 'null' > "$PREV_STATE_FILE"
+elif [[ "$TOTAL_LINES" -le "$PREV_LINES" ]]; then
   # Nada novo desde a última execução — encerra sem trabalho adicional.
   exit 0
 fi
@@ -163,15 +175,16 @@ fi
 NEW_LINES_FILE="${WORK_DIR}/new_lines.ndjson"
 tail -n "+$((PREV_LINES + 1))" "$SOURCE_FILE" > "$NEW_LINES_FILE" 2>/dev/null || {
   tel_log_degraded "falha ao ler linhas novas do transcript para sessao ${SESSION_ID}"
-  exit 0
+  exit "$EXTRACT_FAILURE"
 }
 
-NEW_STATE=$(jq -n --slurpfile prevIn "$PREV_STATE_FILE" -f "${SCRIPT_DIR}/extract-usage.jq" -- "$NEW_LINES_FILE" 2>>"$(tel_home)/collector.log")
+NEW_STATE_FILE="$WORK_DIR/state.json"
+jq -ne --slurpfile prevIn "$PREV_STATE_FILE" -f "${SCRIPT_DIR}/extract-usage.jq" -- "$NEW_LINES_FILE" > "$NEW_STATE_FILE" 2>>"$(tel_home)/collector.log"
 JQ_EXIT=$?
 
-if [[ $JQ_EXIT -ne 0 || -z "$NEW_STATE" ]]; then
+if [[ $JQ_EXIT -ne 0 || ! -s "$NEW_STATE_FILE" ]]; then
   tel_log_degraded "extract-usage.jq falhou (exit ${JQ_EXIT}) para sessao ${SESSION_ID}"
-  exit 0
+  exit "$EXTRACT_FAILURE"
 fi
 
 # ---------------------------------------------------------------------------
@@ -209,7 +222,7 @@ RESOLVE_SCRIPT="${SCRIPT_DIR}/resolve-model-limits.sh"
 MODEL_LIMITS_FILE="${WORK_DIR}/model_limits.json"
 printf '{}' > "$MODEL_LIMITS_FILE"
 if [[ -x "$RESOLVE_SCRIPT" ]]; then
-  UNIQUE_MODEL_IDS=$(printf '%s' "$NEW_STATE" | jq -r '[.requestsList[].modelId // empty] | unique | .[]' 2>/dev/null || true)
+  UNIQUE_MODEL_IDS=$(jq -r '[.requestsList[].modelId // empty] | unique | .[]' "$NEW_STATE_FILE" 2>/dev/null || true)
   if [[ -n "$UNIQUE_MODEL_IDS" ]]; then
     while IFS= read -r mid; do
       [[ -z "$mid" ]] && continue
@@ -221,7 +234,10 @@ if [[ -x "$RESOLVE_SCRIPT" ]]; then
   fi
 fi
 
-TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
+TURNS_TMP=$(mktemp "$TURNS_DIR/.turns.XXXXXX") || exit "$EXTRACT_FAILURE"
+CURSOR_TMP=""
+trap 'rm -rf "$WORK_DIR"; rm -f "$TURNS_TMP"; [[ -z "$CURSOR_TMP" ]] || rm -f "$CURSOR_TMP"' EXIT
+if ! jq -e \
   --slurpfile limitsIn "$MODEL_LIMITS_FILE" \
   --slurpfile structuralSubagentCallsIn "$SUBAGENT_STATE_FILE" \
   --arg currentRepo "$CURRENT_REPO" \
@@ -284,19 +300,16 @@ TURNS_OUTPUT=$(printf '%s' "$NEW_STATE" | jq \
         }
     ]
   }
-' 2>>"$(tel_home)/collector.log")
-
-# Cursor so avanca DEPOIS de turns/<sessionId>.json ser gravado com sucesso
-# (Fase 1, adr/0013): persistir o cursor antes disso e a causa-raiz da perda
-# permanente de turnos quando a montagem falha (ex.: estouro de linha de
-# comando no Windows antes desta correcao) — o early-exit de TOTAL_LINES <=
-# PREV_LINES, mais acima, nunca mais tentaria novamente.
-if [[ -n "$TURNS_OUTPUT" ]]; then
-  tel_atomic_write "$TURNS_FILE" "$TURNS_OUTPUT"
-  NEW_STATE_WITH_CURSOR=$(printf '%s' "$NEW_STATE" | jq --argjson lines "$TOTAL_LINES" '. + {linesProcessed: $lines}')
-  tel_atomic_write "$CURSOR_FILE" "$NEW_STATE_WITH_CURSOR"
-else
+ ' "$NEW_STATE_FILE" > "$TURNS_TMP" 2>>"$(tel_home)/collector.log"; then
   tel_log_degraded "nao foi possivel montar turns/${SESSION_ID}.json"
+  exit "$EXTRACT_FAILURE"
 fi
 
+# Prepare ambos antes da publicação. O cursor só avança depois dos turnos.
+CURSOR_TMP=$(mktemp "$CURSORS_DIR/.cursor.XXXXXX") || exit "$EXTRACT_FAILURE"
+if ! jq -e --argjson lines "$TOTAL_LINES" '. + {linesProcessed: $lines}' "$NEW_STATE_FILE" > "$CURSOR_TMP" ||
+   ! mv -f "$TURNS_TMP" "$TURNS_FILE" || ! mv -f "$CURSOR_TMP" "$CURSOR_FILE"; then
+  tel_log_degraded "falha ao publicar turnos ou cursor da sessão"
+  exit "$EXTRACT_FAILURE"
+fi
 exit 0
